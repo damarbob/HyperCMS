@@ -5,6 +5,8 @@ return [
     'skipToContent'  => 'Skip to the content',
     'openMenu'       => 'Open the menu',
     'closeMenu'      => 'Close the menu',
+    'expandMenu'     => 'Expand the menu',
+    'collapseMenu'   => 'Collapse the menu',
     'mainNav'        => 'Main',
     'breadcrumb'     => 'Breadcrumb',
     'searchOrJump'   => 'Search or jump to',

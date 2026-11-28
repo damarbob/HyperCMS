@@ -93,6 +93,29 @@ final class RailMenuTest extends CIUnitTestCase
         $this->assertSame('Product', $items[1]['text']);
     }
 
+    public function testAnItemWithAnUnknownIconCarriesTheLettersOfItsName(): void
+    {
+        $items = RailMenu::prepare($this->menu(), '/')[2]['items'];
+
+        $this->assertNull($items[0]['monogram'], 'A known icon needs no letters.');
+        $this->assertSame('Pr', $items[1]['monogram']);
+        $this->assertSame('BC', RailMenu::monogram('blog category'));
+        $this->assertSame('Ét', RailMenu::monogram('étude'));
+        $this->assertSame('A', RailMenu::monogram('a'));
+        $this->assertSame('', RailMenu::monogram(''));
+    }
+
+    public function testASubmenuItemIsDrawnLikeAnItem(): void
+    {
+        $menu = $this->menu();
+        $menu['Others']['settings']['submenu']['models']['icon'] = 'models';
+
+        $children = RailMenu::prepare($menu, '/admin/settings')[3]['items'][0]['children'];
+
+        $this->assertSame(['Ge', null], array_column($children, 'monogram'));
+        $this->assertSame(['doc', 'models'], array_column($children, 'icon'));
+    }
+
     public function testAGroupWithNothingDrawableIsLeftOut(): void
     {
         $groups = RailMenu::prepare(['Empty' => [], 'Odd' => ['x' => ['text' => 'No url']], 'Real' => ['a' => ['url' => '/admin/a', 'text' => 'A']]], '/admin/a');

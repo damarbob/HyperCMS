@@ -89,12 +89,14 @@ final class AdminShell
                     'tooltip_placement' => 'right',
                     'submenu' => [
                         'settings-general' => [
+                            'icon' => 'settings',
                             'url' => base_url('admin/settings'),
                             'text' => lang("Admin.general"),
                             'tooltip_content' => lang("Admin.general"),
                             'tooltip_placement' => 'right'
                         ],
                         'settings-models' => [
+                            'icon' => 'models',
                             'url' => base_url('admin/settings/models'),
                             'text' => lang("Admin.models"),
                             'tooltip_content' => lang("Admin.models"),
@@ -102,6 +104,7 @@ final class AdminShell
                             'ability' => 'models.manage'
                         ],
                         'settings-roles' => [
+                            'icon' => 'users',
                             'url' => base_url('admin/roles'),
                             'text' => lang("Roles.title"),
                             'tooltip_content' => lang("Roles.title"),
@@ -109,6 +112,7 @@ final class AdminShell
                             'ability' => 'roles.manage'
                         ],
                         'settings-abilities' => [
+                            'icon' => 'key',
                             'url' => base_url('admin/abilities'),
                             'text' => lang("Roles.abTitle"),
                             'tooltip_content' => lang("Roles.abTitle"),

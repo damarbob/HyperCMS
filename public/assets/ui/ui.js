@@ -127,12 +127,76 @@
       Alpine.store('toasts').push(event.detail.type, event.detail.message);
     });
 
-    // The shell opens and closes the rail on a phone.
-    Alpine.data('shell', function () {
+    // One button works the rail. On a narrow screen the rail is a drawer over the page that starts closed. On a wide screen
+    // it is a column that collapses to its icons and starts the way this browser last left it, which a cookie remembers so
+    // that the server can draw the next page that way.
+    Alpine.data('shell', function (mini) {
+      // The same width as the narrow layout in base.css.
+      var width = window.matchMedia('(max-width: 900px)');
+
       return {
         menu: false,
-        toggle: function () { this.menu = !this.menu; },
-        close: function () { this.menu = false; },
+        mini: mini === true,
+        narrow: width.matches,
+        // The name shown beside an item of the collapsed rail, and where.
+        tip: null,
+        init: function () {
+          var self = this;
+          width.addEventListener('change', function (event) {
+            self.narrow = event.matches;
+            self.menu = false;
+            self.tip = null;
+          });
+        },
+        get expanded() { return this.narrow ? this.menu : !this.mini; },
+        // Which of the button's labels says what it will do.
+        get action() {
+          if (this.narrow) return this.menu ? 'close' : 'open';
+          return this.mini ? 'expand' : 'collapse';
+        },
+        toggle: function () {
+          if (!this.narrow) {
+            this.mini = !this.mini;
+            this.tip = null;
+            document.cookie = 'hyper_rail=' + (this.mini ? 'mini' : 'full') + '; path=/; max-age=31536000; SameSite=Lax';
+            return;
+          }
+          if (this.menu) {
+            this.close();
+            return;
+          }
+          this.menu = true;
+          // The drawer comes before the button in the page, so Tab alone would not reach it.
+          this.$nextTick(function () {
+            var first = document.querySelector('#rail a');
+            if (first) first.focus();
+          });
+        },
+        showTip: function (event) {
+          var link = !this.narrow && this.mini ? event.target.closest('a') : null;
+          var text = link ? link.querySelector('.text') : null;
+          if (!text) {
+            this.tip = null;
+            return;
+          }
+          var count = link.querySelector('.count');
+          var box = link.getBoundingClientRect();
+          this.tip = {
+            text: text.textContent,
+            count: count ? count.textContent : '',
+            top: box.top + box.height / 2,
+            left: box.right + 12,
+          };
+        },
+        hideTip: function () { this.tip = null; },
+        // Escape and a tap on the shaded area come here.
+        close: function () {
+          this.tip = null;
+          if (!this.menu) return;
+          var inside = document.getElementById('rail').contains(document.activeElement);
+          this.menu = false;
+          if (inside) this.$refs.toggle.focus();
+        },
       };
     });
 

@@ -110,6 +110,7 @@
 
     /* Layout */
     --rail: 232px;
+    --rail-mini: 60px;
     --bar: 52px;
     --measure: 46rem;
 
