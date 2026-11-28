@@ -95,7 +95,7 @@ $initials = mb_strtoupper(mb_substr($username !== '' ? $username : '?', 0, 2));
         <div class="main">
             <div class="progress" aria-hidden="true"></div>
             <header class="topbar">
-                <button class="icon-btn menu-toggle" type="button" @click="toggle()" :aria-expanded="expanded" aria-controls="rail"
+                <button class="icon-btn menu-toggle" type="button" x-ref="toggle" @click="toggle()" :aria-expanded="expanded" aria-controls="rail"
                     aria-label="<?= attr(lang('Ui.openMenu')) ?>" data-open="<?= attr(lang('Ui.openMenu')) ?>" data-close="<?= attr(lang('Ui.closeMenu')) ?>"
                     data-expand="<?= attr(lang('Ui.expandMenu')) ?>" data-collapse="<?= attr(lang('Ui.collapseMenu')) ?>"
                     :aria-label="$el.dataset[action]" :title="$el.dataset[action]"><?= icon('menu') ?></button>

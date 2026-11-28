@@ -157,9 +157,23 @@
             document.cookie = 'hyper_rail=' + (this.mini ? 'mini' : 'full') + '; path=/; max-age=31536000; SameSite=Lax';
             return;
           }
-          this.menu = !this.menu;
+          if (this.menu) {
+            this.close();
+            return;
+          }
+          this.menu = true;
+          // The drawer comes before the button in the page, so Tab alone would not reach it.
+          this.$nextTick(function () {
+            var first = document.querySelector('#rail a');
+            if (first) first.focus();
+          });
         },
-        close: function () { this.menu = false; },
+        close: function () {
+          if (!this.menu) return;
+          var inside = document.getElementById('rail').contains(document.activeElement);
+          this.menu = false;
+          if (inside) this.$refs.toggle.focus();
+        },
       };
     });
 
