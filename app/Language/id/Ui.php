@@ -5,6 +5,8 @@ return [
     'skipToContent'  => 'Langsung ke konten',
     'openMenu'       => 'Buka menu',
     'closeMenu'      => 'Tutup menu',
+    'expandMenu'     => 'Lebarkan menu',
+    'collapseMenu'   => 'Ciutkan menu',
     'mainNav'        => 'Utama',
     'breadcrumb'     => 'Jejak halaman',
     'searchOrJump'   => 'Cari atau pindah ke',

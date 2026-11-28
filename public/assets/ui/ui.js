@@ -127,11 +127,38 @@
       Alpine.store('toasts').push(event.detail.type, event.detail.message);
     });
 
-    // The shell opens and closes the rail on a phone.
-    Alpine.data('shell', function () {
+    // One button works the rail. On a narrow screen the rail is a drawer over the page that starts closed. On a wide screen
+    // it is a column that collapses to its icons and starts the way this browser last left it, which a cookie remembers so
+    // that the server can draw the next page that way.
+    Alpine.data('shell', function (mini) {
+      // The same width as the narrow layout in base.css.
+      var width = window.matchMedia('(max-width: 900px)');
+
       return {
         menu: false,
-        toggle: function () { this.menu = !this.menu; },
+        mini: mini === true,
+        narrow: width.matches,
+        init: function () {
+          var self = this;
+          width.addEventListener('change', function (event) {
+            self.narrow = event.matches;
+            self.menu = false;
+          });
+        },
+        get expanded() { return this.narrow ? this.menu : !this.mini; },
+        // Which of the button's labels says what it will do.
+        get action() {
+          if (this.narrow) return this.menu ? 'close' : 'open';
+          return this.mini ? 'expand' : 'collapse';
+        },
+        toggle: function () {
+          if (!this.narrow) {
+            this.mini = !this.mini;
+            document.cookie = 'hyper_rail=' + (this.mini ? 'mini' : 'full') + '; path=/; max-age=31536000; SameSite=Lax';
+            return;
+          }
+          this.menu = !this.menu;
+        },
         close: function () { this.menu = false; },
       };
     });

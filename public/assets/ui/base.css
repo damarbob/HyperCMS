@@ -73,16 +73,18 @@
   .skip:focus { transform: none; text-decoration: none; }
 
   /* The rail sits on the canvas and the work sits on a rounded sheet that scrolls by itself. */
-  .shell { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100dvh; overflow: hidden; }
+  .shell { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100dvh; overflow: hidden; }
 
   /* The rail scrolls when the menu is longer than the window, but draws no scrollbar. A soft shade at the top or the bottom
      edge shows that more is there. The first two gradients are canvas coloured covers that scroll with the content and hide
      the shade at the end of the list, and the last two are the shade, which stays put. */
   .rail {
+    position: relative;
     display: flex;
     flex-direction: column;
+    width: var(--rail);
     padding: var(--s3) var(--s2) var(--s3) var(--s3);
-    overflow-y: auto;
+    overflow: hidden auto;
     overscroll-behavior: contain;
     scrollbar-width: none;
     background:
@@ -102,6 +104,7 @@
 
   .rail nav { display: flex; flex-direction: column; gap: 2px; }
   .rail .group { margin: var(--s4) var(--s2) 4px; font-size: var(--t-xs); color: var(--ink-3); font-weight: 500; }
+  .rail .subs { display: flex; flex-direction: column; gap: 2px; }
   .rail a {
     display: flex;
     align-items: center;
@@ -116,7 +119,10 @@
   .rail a:hover { background: color-mix(in srgb, var(--sheet) 60%, transparent); color: var(--ink); }
   .rail a .count { margin-left: auto; font-size: var(--t-xs); color: var(--ink-3); }
   .rail a[aria-current="page"] { background: var(--sheet); border-color: var(--line); color: var(--ink); font-weight: 550; box-shadow: var(--shadow-raise); }
-  .rail a[aria-current="page"] .icon { color: var(--action); }
+  .rail a[aria-current="page"] .icon, .rail a[aria-current="page"] .monogram { color: var(--action); }
+  .rail a.sub { padding-left: 34px; }
+  .rail a.sub .icon, .rail a .monogram { display: none; }
+  .brand .text, .rail a .text, .rail .group, .rail .foot .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rail .foot { margin-top: auto; padding: var(--s3) var(--s2) 0; font-size: var(--t-sm); color: var(--ink-3); display: flex; align-items: center; gap: var(--s2); }
   .rail .foot .pip { width: 7px; height: 7px; border-radius: 50%; background: var(--mark); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mark) 30%, transparent); }
 
@@ -160,8 +166,6 @@
   .who { display: flex; align-items: center; gap: var(--s2); font-size: var(--t-sm); color: var(--ink-2); }
   .avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--sheet); display: grid; place-items: center; font-size: var(--t-xs); font-weight: 600; flex: none; }
 
-  .menu-toggle { display: none; }
-
   .page { padding: var(--s5) var(--s6) var(--s6); display: flex; flex-direction: column; gap: var(--s5); min-width: 0; flex: 1; }
   .page:focus { outline: none; }
 
@@ -171,6 +175,24 @@
   .page-head .actions { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
 
   .scrim { display: none; }
+
+  /* A collapsed rail keeps one icon for each item and gives its other room to the sheet. The words stay in the page for a
+     screen reader. This is the wide layout only, because a narrow screen has the drawer below. */
+  @media not all and (max-width: 900px) {
+    .rail { transition: width var(--slow) var(--ease); }
+    .rail-mini .rail { width: var(--rail-mini); padding-left: var(--s2); }
+    .rail-mini .brand .text, .rail-mini .rail a .text, .rail-mini .rail a .count, .rail-mini .rail .foot .text {
+      position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+    }
+    .rail-mini .rail a { justify-content: center; gap: 0; padding-inline: 0; }
+    /* A group name becomes a line between the groups. */
+    .rail-mini .rail .group { flex: none; height: 1px; margin: var(--s2); background: var(--line-strong); font-size: 0; line-height: 0; }
+    .rail-mini .rail .subs { background: color-mix(in srgb, var(--ink) 6%, transparent); border-radius: var(--r-md); }
+    .rail-mini .rail a.sub .icon { display: block; width: 14px; height: 14px; }
+    .rail-mini .rail a .monogram { display: block; min-width: 16px; font-size: var(--t-xs); line-height: 16px; font-weight: 600; text-align: center; }
+    .rail-mini .rail a.marked .icon { display: none; }
+    .rail-mini .rail .foot { justify-content: center; padding-inline: 0; }
+  }
 
   /* A thin bar at the top of the sheet while htmx waits for the server. */
   .progress { position: sticky; top: 0; height: 2px; margin-bottom: -2px; z-index: calc(var(--z-bar) + 1); background: transparent; overflow: hidden; pointer-events: none; }
@@ -208,7 +230,6 @@
     .scrim.open { display: block; position: fixed; inset: 0; background: var(--scrim); z-index: calc(var(--z-rail) - 1); }
     .main { margin: 0; border-radius: 0; border: 0; min-height: 100vh; overflow: visible; }
     .topbar { padding: 0 var(--s3); gap: var(--s2); }
-    .menu-toggle { display: inline-grid; }
     .jump { display: none; }
     .who span { display: none; }
     .page { padding: var(--s4) var(--s3) var(--s5); }

@@ -14,7 +14,20 @@ $theme       = admin_theme();
 $version     = esc((string) $hyperConfig->appVersion, 'url');
 $asset       = static fn (string $path): string => attr(base_url('assets/' . $path) . '?v=' . $version);
 
-$rail = RailMenu::prepare($menu ?? [], (string) parse_url(current_url(), PHP_URL_PATH));
+$rail       = RailMenu::prepare($menu ?? [], (string) parse_url(current_url(), PHP_URL_PATH));
+$railMini   = service('request')->getCookie('hyper_rail') === 'mini';
+
+// One link of the rail. The collapsed rail shows only the icon, or the letters of the name when the icon is unknown.
+$railLink = static function (array $item, string $class = ''): string {
+    $class = trim($class . ($item['monogram'] !== null ? ' marked' : ''));
+
+    return '<a href="' . attr($item['url']) . '"' . ($class !== '' ? ' class="' . $class . '"' : '') . ($item['current'] ? ' aria-current="page"' : '') . '>'
+        . icon($item['icon'])
+        . ($item['monogram'] !== null ? '<b class="monogram" aria-hidden="true">' . esc($item['monogram']) . '</b>' : '')
+        . '<span class="text">' . esc($item['text']) . '</span>'
+        . (isset($item['count']) ? '<span class="count">' . esc((string) $item['count']) . '</span>' : '')
+        . '</a>';
+};
 
 // Messages the last request queued for this page become toasts.
 $flash = [];
@@ -52,38 +65,40 @@ $initials = mb_strtoupper(mb_substr($username !== '' ? $username : '?', 0, 2));
 <body>
     <a class="skip" href="#content"><?= esc(lang('Ui.skipToContent')) ?></a>
 
-    <div class="shell" x-data="shell" @keydown.escape.window="close()">
+    <div class="shell<?= $railMini ? ' rail-mini' : '' ?>" x-data="shell(<?= $railMini ? 'true' : 'false' ?>)" :class="{ 'rail-mini': mini }" @keydown.escape.window="close()">
         <aside class="rail" id="rail" :class="{ open: menu }" aria-label="<?= attr(lang('Ui.mainNav')) ?>">
             <a class="brand" href="<?= attr(base_url('admin/dashboard')) ?>">
                 <span class="logo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l2.2 5.1 5.5.5-4.2 3.7 1.3 5.4L10 13.4l-4.8 2.8 1.3-5.4L2.3 7.1l5.5-.5z" /></svg></span>
-                <?= esc($hyperConfig->appName) ?>
+                <span class="text"><?= esc($hyperConfig->appName) ?></span>
             </a>
 
             <nav>
                 <?php foreach ($rail as $group) : ?>
                     <?php if ($group['label'] !== '') : ?><div class="group"><?= esc($group['label']) ?></div><?php endif ?>
                     <?php foreach ($group['items'] as $item) : ?>
-                        <a href="<?= attr($item['url']) ?>"<?= $item['current'] ? ' aria-current="page"' : '' ?>>
-                            <?= icon($item['icon']) ?><span><?= esc($item['text']) ?></span>
-                            <?php if ($item['count'] !== null) : ?><span class="count"><?= esc((string) $item['count']) ?></span><?php endif ?>
-                        </a>
+                        <?= $railLink($item) ?>
                         <?php if ($item['open'] && $item['children'] !== []) : ?>
-                            <?php foreach ($item['children'] as $child) : ?>
-                                <a href="<?= attr($child['url']) ?>" style="padding-left: 34px"<?= $child['current'] ? ' aria-current="page"' : '' ?>><span><?= esc($child['text']) ?></span></a>
-                            <?php endforeach ?>
+                            <div class="subs">
+                                <?php foreach ($item['children'] as $child) : ?>
+                                    <?= $railLink($child, 'sub') ?>
+                                <?php endforeach ?>
+                            </div>
                         <?php endif ?>
                     <?php endforeach ?>
                 <?php endforeach ?>
             </nav>
 
-            <div class="foot"><span class="pip"></span><?= esc(lang('Ui.version', ['version' => $hyperConfig->appVersion])) ?></div>
+            <div class="foot"><span class="pip"></span><span class="text"><?= esc(lang('Ui.version', ['version' => $hyperConfig->appVersion])) ?></span></div>
         </aside>
         <div class="scrim" :class="{ open: menu }" @click="close()"></div>
 
         <div class="main">
             <div class="progress" aria-hidden="true"></div>
             <header class="topbar">
-                <button class="icon-btn menu-toggle" type="button" @click="toggle()" :aria-expanded="menu" aria-controls="rail" aria-label="<?= attr(lang('Ui.openMenu')) ?>"><?= icon('menu') ?></button>
+                <button class="icon-btn menu-toggle" type="button" @click="toggle()" :aria-expanded="expanded" aria-controls="rail"
+                    aria-label="<?= attr(lang('Ui.openMenu')) ?>" data-open="<?= attr(lang('Ui.openMenu')) ?>" data-close="<?= attr(lang('Ui.closeMenu')) ?>"
+                    data-expand="<?= attr(lang('Ui.expandMenu')) ?>" data-collapse="<?= attr(lang('Ui.collapseMenu')) ?>"
+                    :aria-label="$el.dataset[action]" :title="$el.dataset[action]"><?= icon('menu') ?></button>
 
                 <?php if ($crumbs !== []) : ?>
                     <nav aria-label="<?= attr(lang('Ui.breadcrumb')) ?>">
