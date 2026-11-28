@@ -176,6 +176,24 @@
 
   .scrim { display: none; }
 
+  .rail-tip {
+    position: fixed;
+    z-index: var(--z-rail);
+    transform: translateY(-50%);
+    display: flex;
+    gap: var(--s2);
+    padding: 4px var(--s2);
+    border-radius: var(--r-sm);
+    background: var(--inverse);
+    color: var(--inverse-ink);
+    box-shadow: var(--shadow-float);
+    font-size: var(--t-sm);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .rail-tip .count { opacity: 0.7; }
+  .rail-tip .count:empty { display: none; }
+
   /* A collapsed rail keeps one icon for each item and gives its other room to the sheet. The words stay in the page for a
      screen reader. This is the wide layout only, because a narrow screen has the drawer below. */
   @media not all and (max-width: 900px) {

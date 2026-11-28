@@ -138,11 +138,14 @@
         menu: false,
         mini: mini === true,
         narrow: width.matches,
+        // The name shown beside an item of the collapsed rail, and where.
+        tip: null,
         init: function () {
           var self = this;
           width.addEventListener('change', function (event) {
             self.narrow = event.matches;
             self.menu = false;
+            self.tip = null;
           });
         },
         get expanded() { return this.narrow ? this.menu : !this.mini; },
@@ -154,6 +157,7 @@
         toggle: function () {
           if (!this.narrow) {
             this.mini = !this.mini;
+            this.tip = null;
             document.cookie = 'hyper_rail=' + (this.mini ? 'mini' : 'full') + '; path=/; max-age=31536000; SameSite=Lax';
             return;
           }
@@ -168,7 +172,26 @@
             if (first) first.focus();
           });
         },
+        showTip: function (event) {
+          var link = !this.narrow && this.mini ? event.target.closest('a') : null;
+          var text = link ? link.querySelector('.text') : null;
+          if (!text) {
+            this.tip = null;
+            return;
+          }
+          var count = link.querySelector('.count');
+          var box = link.getBoundingClientRect();
+          this.tip = {
+            text: text.textContent,
+            count: count ? count.textContent : '',
+            top: box.top + box.height / 2,
+            left: box.right + 12,
+          };
+        },
+        hideTip: function () { this.tip = null; },
+        // Escape and a tap on the shaded area come here.
         close: function () {
+          this.tip = null;
           if (!this.menu) return;
           var inside = document.getElementById('rail').contains(document.activeElement);
           this.menu = false;

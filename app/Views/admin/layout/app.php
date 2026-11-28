@@ -66,7 +66,8 @@ $initials = mb_strtoupper(mb_substr($username !== '' ? $username : '?', 0, 2));
     <a class="skip" href="#content"><?= esc(lang('Ui.skipToContent')) ?></a>
 
     <div class="shell<?= $railMini ? ' rail-mini' : '' ?>" x-data="shell(<?= $railMini ? 'true' : 'false' ?>)" :class="{ 'rail-mini': mini }" @keydown.escape.window="close()">
-        <aside class="rail" id="rail" :class="{ open: menu }" aria-label="<?= attr(lang('Ui.mainNav')) ?>">
+        <aside class="rail" id="rail" :class="{ open: menu }" aria-label="<?= attr(lang('Ui.mainNav')) ?>"
+            @mouseover="showTip($event)" @focusin="showTip($event)" @mouseleave="hideTip()" @focusout="hideTip()" @scroll.passive="hideTip()">
             <a class="brand" href="<?= attr(base_url('admin/dashboard')) ?>">
                 <span class="logo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l2.2 5.1 5.5.5-4.2 3.7 1.3 5.4L10 13.4l-4.8 2.8 1.3-5.4L2.3 7.1l5.5-.5z" /></svg></span>
                 <span class="text"><?= esc($hyperConfig->appName) ?></span>
@@ -90,6 +91,10 @@ $initials = mb_strtoupper(mb_substr($username !== '' ? $username : '?', 0, 2));
 
             <div class="foot"><span class="pip"></span><span class="text"><?= esc(lang('Ui.version', ['version' => $hyperConfig->appVersion])) ?></span></div>
         </aside>
+        <!-- The name of an item of the collapsed rail. It is outside the rail, which would cut it off. -->
+        <div class="rail-tip" aria-hidden="true" x-cloak x-show="tip" :style="tip ? { top: tip.top + 'px', left: tip.left + 'px' } : {}">
+            <span x-text="tip ? tip.text : ''"></span><span class="count" x-text="tip ? tip.count : ''"></span>
+        </div>
         <div class="scrim" :class="{ open: menu }" @click="close()"></div>
 
         <div class="main">
