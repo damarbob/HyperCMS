@@ -4,6 +4,7 @@ namespace App\Controllers\API\v1;
 
 use App\Data\Entries\FieldFilters;
 use App\Data\Entries\ScanLimitExceeded;
+use App\Data\Entries\SecretFields;
 use App\Filters\ApiAuthFilter;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\RESTful\ResourceController;
@@ -19,7 +20,7 @@ use Throwable;
  * The routes in `Routes.php` put this behind the `api-auth` filter, so a request needs a valid
  * `Authorization: Bearer <token>` header or a signed-in admin session. A token must carry the
  * `entries.read` scope, and the user must be in a group that may open the admin entries pages.
- * Writing entries is not supported here yet.
+ * Writing entries is not supported here yet. The values of password fields are never part of an answer.
  */
 class EntriesResource extends ResourceController
 {
@@ -100,7 +101,7 @@ class EntriesResource extends ResourceController
         $total = $result['total'];
 
         return $this->respond([
-            'data'  => $result['data'],
+            'data'  => SecretFields::remove($result['data']),
             'pager' => [
                 'current_page' => $page,
                 'total_pages'  => (int) ceil($total / $limit),
@@ -135,6 +136,11 @@ class EntriesResource extends ResourceController
         // A model this caller may not read is answered like one with no entries, as `model_id` always was.
         $store   = service('entryStore');
         $indexed = in_array($modelId, array_map('intval', $hidden), true) ? [] : $store->indexedFields($modelId);
+        // Sorting or filtering on a password would tell a caller what it holds, so those fields count as not indexed.
+        if ($indexed !== []) {
+            $model   = service('modelStore')->findArray($modelId);
+            $indexed = array_diff_key($indexed, array_flip(SecretFields::ids($model ? (string) $model['fields'] : null)));
+        }
         $dir     = $order === 'ASC' ? SortDirection::Asc : SortDirection::Desc;
 
         try {
@@ -171,7 +177,7 @@ class EntriesResource extends ResourceController
         $total = $result['total'];
 
         return $this->respond([
-            'data'  => $result['data'],
+            'data'  => SecretFields::remove($result['data']),
             'pager' => [
                 'current_page' => $page,
                 'total_pages'  => $total === null ? null : (int) ceil($total / $limit),
@@ -198,7 +204,7 @@ class EntriesResource extends ResourceController
             return $this->failNotFound('Entry not found.');
         }
 
-        return $this->respond($entry);
+        return $this->respond(SecretFields::remove([$entry])[0]);
     }
 
     /**
