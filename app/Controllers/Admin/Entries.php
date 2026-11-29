@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\AdminController;
+use App\Data\EditConflict;
 use App\Fields\FieldTypes;
 use App\Libraries\AllEntriesPage;
 use App\Libraries\ModelListPage;
@@ -112,8 +113,17 @@ class Entries extends AdminController
             return $this->form($model, $entry, $values, $errors, lang('Entries.fixErrors'), 422);
         }
 
+        // The form names the version it was drawn from, so a save never replaces one the person has not seen.
+        $revision = $this->request->getPost('revision');
+        $revision = is_string($revision) && ctype_digit($revision) && (int) $revision > 0 ? (int) $revision : null;
+
         try {
-            service('entryStore')->update((int) $id, ['fields' => json_encode($values, self::JSON_FLAGS)], (int) auth()->user()->id);
+            service('entryStore')->update((int) $id, ['fields' => json_encode($values, self::JSON_FLAGS)], (int) auth()->user()->id, $revision);
+        } catch (EditConflict $e) {
+            // The form keeps what was typed and now names the newer version, so saving again replaces it on purpose.
+            $live = service('entryStore')->findArray((int) $id);
+
+            return $this->form($model, is_array($live) ? $live : $entry, $values, [], $this->conflictMessage($e), 409, '', true);
         } catch (InvalidArgumentException | RuntimeException $e) {
             return $this->form($model, $entry, $values, [], $e->getMessage(), 422);
         }
@@ -481,6 +491,16 @@ class Entries extends AdminController
         return [$values, $errors];
     }
 
+    private function conflictMessage(EditConflict $conflict): string
+    {
+        $date = FieldTypes::core()->get('datetime')->cell($conflict->savedAt(), ['id' => 'x', 'type' => 'datetime']);
+
+        return lang('Entries.editConflict', [
+            'name' => $conflict->editor() ?? lang('Entries.someoneElse'),
+            'date' => html_entity_decode(strip_tags($date), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+        ]);
+    }
+
     /**
      * Draw the form, as a whole page or, for htmx, as the form alone.
      *
@@ -489,7 +509,7 @@ class Entries extends AdminController
      * @param array<string, mixed>      $values
      * @param array<string, string>     $errors
      */
-    private function form(array $model, ?array $entry, array $values, array $errors, string $message = '', int $status = 200, string $saved = '')
+    private function form(array $model, ?array $entry, array $values, array $errors, string $message = '', int $status = 200, string $saved = '', bool $conflict = false)
     {
         $id   = (int) $model['id'];
         $mode = $entry === null ? 'new' : 'edit';
@@ -505,6 +525,7 @@ class Entries extends AdminController
             'listUrl'     => base_url("admin/model/$id"),
             'can'         => ['update' => can($mode === 'new' ? 'entries.create' : 'entries.update', $id), 'delete' => can('entries.delete', $id), 'history' => can('entries.history', $id)],
             'message'     => $message,
+            'conflict'    => $conflict,
         ];
 
         // A module puts its own button beside the save button, as the paging system puts the editor button.
@@ -512,7 +533,7 @@ class Entries extends AdminController
 
         if ($this->isHtmx() && ! $this->request->hasHeader('HX-History-Restore-Request')) {
             $response = $this->response->setStatusCode($status)->setBody(view('admin/partials/entry_form', $data));
-            $toast    = $status === 422 ? ['type' => 'bad', 'message' => $message] : ($saved !== '' ? ['type' => 'ok', 'message' => $saved] : null);
+            $toast    = in_array($status, [409, 422], true) ? ['type' => 'bad', 'message' => $message] : ($saved !== '' ? ['type' => 'ok', 'message' => $saved] : null);
 
             return $toast === null ? $response : $response->setHeader('HX-Trigger', json_encode(['hyper:toast' => $toast], JSON_UNESCAPED_UNICODE));
         }

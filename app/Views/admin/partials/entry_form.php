@@ -12,6 +12,7 @@
  * @var App\Fields\FieldTypes     $types
  * @var array<string, bool>       $can
  * @var string                    $toolbar     HTML that modules add beside the save button.
+ * @var bool                      $conflict    Whether the save was refused because a newer version is live.
  */
 
 $isNew    = $mode === 'new';
@@ -40,12 +41,19 @@ $stamp = static fn (?string $value): string => $value === null || $value === '' 
 
     <div class="form-grid">
         <form id="entry-form" method="post" action="<?= attr($formUrl) ?>" novalidate class="fields"
-            x-data="{ dirty: <?= $errors !== [] ? 'true' : 'false' ?> }" @input="dirty = true" @change="dirty = true"
+            x-data="{ dirty: <?= $errors !== [] || $message !== '' ? 'true' : 'false' ?> }" @input="dirty = true" @change="dirty = true"
             <?php if ($can['update']) : ?>hx-post="<?= attr($formUrl) ?>" hx-target="#entry" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]"<?php endif ?>>
             <?= csrf_field() ?>
+            <?php if (! $isNew) : ?><input type="hidden" name="revision" value="<?= (int) ($entry['data_id'] ?? 0) ?>"><?php endif ?>
 
             <?php if ($message !== '') : ?>
-                <div class="alert" role="alert"><?= icon('alert') ?><span><?= esc($message) ?></span></div>
+                <div class="alert" role="alert">
+                    <?= icon('alert') ?>
+                    <span>
+                        <?= esc($message) ?>
+                        <?php if ($conflict) : ?><a href="<?= attr($formUrl . '/edit') ?>" target="_blank" rel="noopener"><?= esc(lang('Entries.openTheirs')) ?></a><?php endif ?>
+                    </span>
+                </div>
             <?php endif ?>
 
             <?php if ($definitions === []) : ?>

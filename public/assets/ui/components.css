@@ -238,6 +238,7 @@
   .alert.warn { background: var(--warn-tint); color: var(--warn); }
   .alert .icon { margin-top: 2px; }
   .alert ul { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+  .alert a { color: inherit; font-weight: 600; text-decoration: underline; }
 }
 
 @layer components {
