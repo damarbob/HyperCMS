@@ -15,7 +15,7 @@
                     "sd_model_id": 2,
                     "name": "Product",
                     "current_revision_id": 2,
-                    "write_version": 5,
+                    "write_version": 4,
                     "creator_id": 1,
                     "editor_id": 1,
                     "deleter_id": 1,
@@ -182,6 +182,17 @@
                     "deleted": 1
                 },
                 {
+                    "id": 37,
+                    "model_id": 2,
+                    "in_sd": 0,
+                    "current_revision_id": 37,
+                    "payload_bytes": 0,
+                    "creator_id": 1,
+                    "editor_id": 1,
+                    "deleter_id": 1,
+                    "deleted": 1
+                },
+                {
                     "id": 38,
                     "model_id": 3,
                     "in_sd": 0,
@@ -296,6 +307,12 @@
                     "creator_id": 1
                 },
                 {
+                    "id": 37,
+                    "entry_id": 37,
+                    "fields": "{\"sku\":\"SKU-012\",\"price\":null,\"category\":\"b\",\"added\":\"2026-03-12 08:00:00\"}",
+                    "creator_id": 1
+                },
+                {
                     "id": 38,
                     "entry_id": 38,
                     "fields": "{\"title\":\"Link 1\",\"related_model\":1}",
@@ -326,11 +343,11 @@
                 {
                     "from": {
                         "id": "write_version",
-                        "value": 15
+                        "value": 16
                     },
                     "to": {
                         "id": "write_version",
-                        "value": 17
+                        "value": 18
                     }
                 }
             ]

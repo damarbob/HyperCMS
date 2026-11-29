@@ -20,7 +20,7 @@
                         "sd_model_id": 4,
                         "name": "Scratch",
                         "current_revision_id": 4,
-                        "write_version": 1,
+                        "write_version": 0,
                         "creator_id": 1,
                         "editor_id": 1,
                         "deleter_id": 1,
@@ -40,6 +40,90 @@
                 }
             ]
         },
+        "hyper_entries": {
+            "changed": [
+                {
+                    "from": {
+                        "id": 41,
+                        "model_id": 4,
+                        "in_sd": 0,
+                        "current_revision_id": 41,
+                        "payload_bytes": 0,
+                        "creator_id": 1,
+                        "editor_id": 1,
+                        "deleter_id": 1,
+                        "deleted": 1
+                    },
+                    "to": {
+                        "id": 41,
+                        "model_id": 4,
+                        "in_sd": 1,
+                        "current_revision_id": 41,
+                        "payload_bytes": 14,
+                        "creator_id": 1,
+                        "editor_id": 1,
+                        "deleter_id": 1,
+                        "deleted": 0
+                    }
+                },
+                {
+                    "from": {
+                        "id": 42,
+                        "model_id": 4,
+                        "in_sd": 0,
+                        "current_revision_id": 42,
+                        "payload_bytes": 0,
+                        "creator_id": 1,
+                        "editor_id": 1,
+                        "deleter_id": 1,
+                        "deleted": 1
+                    },
+                    "to": {
+                        "id": 42,
+                        "model_id": 4,
+                        "in_sd": 1,
+                        "current_revision_id": 42,
+                        "payload_bytes": 14,
+                        "creator_id": 1,
+                        "editor_id": 1,
+                        "deleter_id": 1,
+                        "deleted": 0
+                    }
+                }
+            ]
+        },
+        "hyper_entry_revisions": {
+            "changed": [
+                {
+                    "from": {
+                        "id": 41,
+                        "entry_id": 41,
+                        "fields": "{\"note\":\"one\"}",
+                        "creator_id": 1
+                    },
+                    "to": {
+                        "id": 41,
+                        "entry_id": 41,
+                        "fields": null,
+                        "creator_id": 1
+                    }
+                },
+                {
+                    "from": {
+                        "id": 42,
+                        "entry_id": 42,
+                        "fields": "{\"note\":\"two\"}",
+                        "creator_id": 1
+                    },
+                    "to": {
+                        "id": 42,
+                        "entry_id": 42,
+                        "fields": null,
+                        "creator_id": 1
+                    }
+                }
+            ]
+        },
         "hyper_counters": {
             "changed": [
                 {
@@ -49,8 +133,24 @@
                     },
                     "to": {
                         "id": "write_version",
-                        "value": 15
+                        "value": 16
                     }
+                }
+            ]
+        },
+        "sd_entry_data": {
+            "added": [
+                {
+                    "id": 41,
+                    "model_id": 4,
+                    "fields": "{\"note\": \"one\"}",
+                    "deleted": 0
+                },
+                {
+                    "id": 42,
+                    "model_id": 4,
+                    "fields": "{\"note\": \"two\"}",
+                    "deleted": 0
                 }
             ]
         }
