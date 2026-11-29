@@ -33,6 +33,7 @@ return [
     'restore'          => 'Restore',
     'emptyTrash'       => 'Empty the trash of every model',
     'confirmTrash'     => 'Move the selected entries to the trash? You can restore them from the trash until it is emptied.',
+    'confirmTrashOne'  => 'Move this entry to the trash? You can restore it from the trash until it is emptied.',
     'confirmEmptyTrash' => 'Delete everything in the trash of every model for good? This cannot be undone.',
     'trashed'          => 'Moved to the trash.',
     'restored'         => 'Restored.',

@@ -2,13 +2,14 @@
 
 namespace DataComparison\Controllers;
 
+use App\Data\Entries\SecretFields;
 use App\Filters\ApiAuthFilter;
 use App\Modules\ModuleController;
 
 /**
  * The data of the source that is this site: the fields of the entries that are asked for, as `{id, fields}` rows. A person
  * who is signed in reads it through the admin, and a token reads it at the address of the earlier versions. Either way only
- * entries of models that the caller may read come back.
+ * entries of models that the caller may read come back, and never the values of their password fields.
  */
 class Data extends ModuleController
 {
@@ -37,6 +38,6 @@ class Data extends ModuleController
             }
 
             return ['id' => $row['id'], 'fields' => $flat];
-        }, $rows)]);
+        }, SecretFields::remove($rows))]);
     }
 }

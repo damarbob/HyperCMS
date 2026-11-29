@@ -53,6 +53,17 @@ final class EntryListQueryTest extends CIUnitTestCase
         $this->assertSame('asc', $this->query->parse(['sort' => 'title', 'dir' => 'sideways'], $this->fields)['dir'], 'An odd direction falls back to the default.');
     }
 
+    public function testAPasswordCanBeNeitherSortedNorFiltered(): void
+    {
+        $fields = [['id' => 'wifi', 'type' => 'text', 'format' => 'password', 'filterable' => true]];
+
+        $request = $this->query->parse(['sort' => 'wifi', 'f' => ['wifi' => ['eq' => 'hunter2']]], $fields);
+
+        $this->assertSame('', $request['sort']);
+        $this->assertSame([], $request['filter']);
+        $this->assertFalse($this->query->sortable($fields[0]));
+    }
+
     public function testThePageAndTheRowsPerPageAreHeldToSaneValues(): void
     {
         $this->assertSame(1, $this->query->parse(['page' => '-4'], $this->fields)['page']);

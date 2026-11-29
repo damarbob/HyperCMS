@@ -134,7 +134,20 @@ class Filters extends BaseFilters
                 'auth/*',
                 'api/v1/auth/*',
             ]
-        ]
+        ],
+        // The pages where a signed-in person acts may not be framed by another site, which could trick them into clicking.
+        // The public site and the API keep their own headers.
+        'secureheaders' => [
+            'after' => [
+                'admin',
+                'admin/*',
+                'auth/*',
+                'install',
+                'install/*',
+                'upgrade',
+                'upgrade/*',
+            ]
+        ],
     ];
 
     public function __construct()

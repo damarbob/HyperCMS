@@ -54,6 +54,21 @@
 # app.CSPEnabled = false
 
 #--------------------------------------------------------------------
+# EMAIL
+#--------------------------------------------------------------------
+
+# Two-factor sign in and the sign in link sent by email need a sender address.
+# email.fromEmail = ''
+# email.fromName = ''
+# The way mail is sent: mail, sendmail or smtp.
+# email.protocol = 'mail'
+# email.SMTPHost = ''
+# email.SMTPUser = ''
+# email.SMTPPass = ''
+# email.SMTPPort = 25
+# email.SMTPCrypto = 'tls'
+
+#--------------------------------------------------------------------
 # DATABASE
 #--------------------------------------------------------------------
 

@@ -7,29 +7,8 @@
             "two_factor": "1"
         }
     },
-    "status": 303,
-    "location": "/admin/settings",
-    "body": "",
-    "changes": {
-        "settings": {
-            "added": [
-                {
-                    "id": 2,
-                    "class": "Config\\App",
-                    "key": "datatableEntriesPerPage",
-                    "value": "25",
-                    "type": "integer",
-                    "context": "user:1"
-                },
-                {
-                    "id": 3,
-                    "class": "Config\\Hyper",
-                    "key": "twoFactor",
-                    "value": "1",
-                    "type": "boolean",
-                    "context": null
-                }
-            ]
-        }
-    }
+    "status": 422,
+    "location": null,
+    "body": "Pengaturan Langsung ke konten Hyper CMS Dasbor AI Voltic AI Data Model Entri Perbandingan Data Content Article21 Product12 Linked3 Restricted1 Lainnya Token akses Pengguna Media Pengaturan Umum Model ",
+    "changes": []
 }

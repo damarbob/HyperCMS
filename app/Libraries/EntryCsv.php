@@ -2,6 +2,7 @@
 
 namespace App\Libraries;
 
+use App\Data\Entries\SecretFields;
 use App\Data\Files;
 
 /**
@@ -18,6 +19,11 @@ final class EntryCsv
      */
     public static function value(mixed $value, array $definition): string
     {
+        // An export is a file that gets passed around, so a password is never written into it.
+        if (SecretFields::is($definition)) {
+            return '';
+        }
+
         $text = match (true) {
             $value === null                       => '',
             is_bool($value)                       => lang($value ? 'Fields.yes' : 'Fields.no'),

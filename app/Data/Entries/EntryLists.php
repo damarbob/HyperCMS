@@ -608,18 +608,45 @@ class EntryLists
     }
 
     /**
-     * Read the fields of a chunk of live candidates from StarDust.
+     * Read the fields of a chunk of live candidates from StarDust, without the secret ones. A search, a find filter or a
+     * sort looks only at what is read here, so none of them can tell what a password holds.
      *
      * @return array<int, array{fields: array}>
      */
     private function readLive(array $chunk): array
     {
+        $secret  = $this->secretsOf($chunk);
+        $modelOf = array_column($chunk, 'model_id', 'id');
+
         $read = [];
         foreach ($this->payloads()->read($chunk) as $id => $fields) {
-            $read[$id] = ['fields' => $fields];
+            $read[$id] = ['fields' => array_diff_key($fields, $secret[(int) ($modelOf[$id] ?? 0)] ?? [])];
         }
 
         return $read;
+    }
+
+    /**
+     * The secret fields of the models of a chunk, by model id and then by field id.
+     *
+     * @return array<int, array<string, int>>
+     */
+    private function secretsOf(array $chunk): array
+    {
+        $models = array_values(array_unique(array_map('intval', array_column($chunk, 'model_id'))));
+        if ($models === []) {
+            return [];
+        }
+
+        $secret = [];
+        foreach ($this->db()->table('hyper_models')->select('id, fields')->whereIn('id', $models)->get()->getResultArray() as $row) {
+            $ids = SecretFields::ids($row['fields']);
+            if ($ids !== []) {
+                $secret[(int) $row['id']] = array_flip($ids);
+            }
+        }
+
+        return $secret;
     }
 
     /**
@@ -629,16 +656,24 @@ class EntryLists
      */
     private function readSnapshots(array $chunk): array
     {
-        $ids = array_map(static fn (array $row): int => (int) $row['id'], $chunk);
+        $ids    = array_map(static fn (array $row): int => (int) $row['id'], $chunk);
+        $secret = $this->secretsOf($chunk);
 
         $read = [];
         foreach ($this->db()->table('hyper_entries AS e')
-            ->select('e.id, r.fields')
+            ->select('e.id, e.model_id, r.fields')
             ->join('hyper_entry_revisions AS r', 'e.current_revision_id = r.id')
             ->whereIn('e.id', $ids)
             ->get()
             ->getResultArray() as $row) {
-            $read[(int) $row['id']] = ['fields' => $this->decode($row['fields']), 'text' => (string) $row['fields']];
+            $fields = $this->decode($row['fields']);
+            $text   = (string) $row['fields'];
+            $hidden = $secret[(int) $row['model_id']] ?? [];
+            if ($hidden !== []) {
+                $fields = array_diff_key($fields, $hidden);
+                $text   = FieldRules::fieldsText($fields);
+            }
+            $read[(int) $row['id']] = ['fields' => $fields, 'text' => $text];
         }
 
         return $read;

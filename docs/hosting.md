@@ -116,6 +116,23 @@ Until a secret of at least 32 characters is set, the address answers 404, as if 
 
 Make a model, add a text field, tick "filterable" and save. The model page shows the field as being indexed. Within a minute or two of the first call it changes to ready. If it never does, open the tick address by hand and read the answer, or look at the files in `writable/logs`.
 
+## Sending email
+
+HyperCMS sends email for two-factor sign in and for the sign in link someone asks for when they can't use their password. Neither works until the site has a sender address. Set it in `.env`. Add the mail server too if the host's own mail function does not deliver.
+
+```ini
+email.fromEmail = "no-reply@your-site.example"
+email.fromName = "Your site"
+email.protocol = "smtp"
+email.SMTPHost = "mail.your-site.example"
+email.SMTPUser = "no-reply@your-site.example"
+email.SMTPPass = "the-mailbox-password"
+email.SMTPPort = 587
+email.SMTPCrypto = "tls"
+```
+
+With Docker, write the names with underscores, such as `email_fromEmail`.
+
 ## Sharing a database, the table prefix
 
 A host that gives you one database usually shares it with other software, and a table called `users` or `settings` may already be there. Set a table prefix, such as `blog_`, and every table of the site carries it, including the account tables and the data engine's tables, so the site has `blog_users`, `blog_hyper_models` and `blog_sd_entry_data`.

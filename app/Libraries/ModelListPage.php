@@ -2,6 +2,7 @@
 
 namespace App\Libraries;
 
+use App\Data\Entries\SecretFields;
 use App\Fields\FieldTypes;
 
 /**
@@ -110,7 +111,7 @@ final class ModelListPage
         $data = $this->build($model, $input, $defaultPerPage);
         $id   = (int) $model['id'];
 
-        $data['can']   = ['create' => can('entries.create', $id), 'delete' => can('entries.delete', $id), 'purge' => can('entries.purge')];
+        $data['can']   = ['create' => can('entries.create', $id), 'delete' => can('entries.delete', $id), 'purge' => can('entries.purge'), 'manageModels' => can('models.manage')];
         $data['id']    = $id;
         $data['links'] = ['new' => $data['urls']['new']];
 
@@ -266,7 +267,7 @@ final class ModelListPage
         $html = '';
         foreach ($fields as $field) {
             $type = $this->types->get((string) ($field['type'] ?? ''));
-            if ($type === null || empty($field['filterable'])) {
+            if ($type === null || empty($field['filterable']) || SecretFields::is($field)) {
                 continue;
             }
 

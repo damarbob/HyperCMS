@@ -4,6 +4,7 @@ namespace App\Libraries;
 
 use App\Data\Entries\FieldFilters;
 use App\Data\Entries\ScanLimitExceeded;
+use App\Data\Entries\SecretFields;
 use App\Data\EntryStore;
 use App\Fields\FieldTypes;
 use InvalidArgumentException;
@@ -46,7 +47,8 @@ final class EntryListQuery
     {
         $type = $field['type'] ?? '';
 
-        return in_array($type, self::SORTABLE, true) && ! ($type === 'choice' && ! empty($field['multiple']));
+        // The order of a list would tell what its passwords hold.
+        return in_array($type, self::SORTABLE, true) && ! ($type === 'choice' && ! empty($field['multiple'])) && ! SecretFields::is($field);
     }
 
     /**
@@ -85,7 +87,7 @@ final class EntryListQuery
         foreach (is_array($query['f'] ?? null) ? $query['f'] : [] as $id => $conditions) {
             $field = $byId[(string) $id] ?? null;
             $type  = $field === null ? null : $this->types->get((string) ($field['type'] ?? ''));
-            if ($type === null || empty($field['filterable']) || ! is_array($conditions)) {
+            if ($type === null || empty($field['filterable']) || SecretFields::is($field) || ! is_array($conditions)) {
                 continue;
             }
             $allowed = array_column($type->filters($field), 'op');

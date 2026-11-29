@@ -52,6 +52,14 @@
                 "args": [
                     [
                         [
+                            "App\\Filters\\InstallRedirect",
+                            []
+                        ],
+                        [
+                            "App\\Filters\\UpgradeRedirect",
+                            []
+                        ],
+                        [
                             "CodeIgniter\\Filters\\CSRF",
                             []
                         ],
