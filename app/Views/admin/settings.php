@@ -8,6 +8,7 @@
  * @var bool      $twoFactor
  * @var bool      $hasSender
  * @var string    $siteName
+ * @var bool      $registration
  * @var string    $error
  */
 ?>
@@ -47,6 +48,15 @@
                     <input id="s-site-name" class="input" type="text" name="site_name" value="<?= attr($siteName) ?>" maxlength="60" required aria-describedby="s-site-name-help">
                     <p class="help" id="s-site-name-help"><?= esc(lang('Profile.siteNameText')) ?></p>
                 </div>
+                <input type="hidden" name="registration" value="0">
+                <label class="switch">
+                    <input type="checkbox" name="registration" value="1"<?= $registration ? ' checked' : '' ?>>
+                    <span>
+                        <strong><?= esc(lang('Profile.registrationSetting')) ?></strong>
+                        <span class="muted"><?= esc(lang('Profile.registrationSettingText')) ?></span>
+                        <span class="muted"><?= esc(lang('Profile.registrationSettingEnv')) ?></span>
+                    </span>
+                </label>
                 <label class="switch">
                     <input type="checkbox" name="two_factor" value="1"<?= $twoFactor ? ' checked' : '' ?>>
                     <span>

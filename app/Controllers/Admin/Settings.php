@@ -55,6 +55,12 @@ class Settings extends AdminController
             if ($siteName !== null && $siteName !== site_name()) {
                 service('settings')->set('Hyper.appName', $siteName);
             }
+
+            // The form sends 0 before the switch, so a form that has neither leaves registration as it is. It is saved only
+            // when it changes, because a saved value wins over `.env` from then on.
+            if (isset($post['registration']) && ! empty($post['registration']) !== (bool) setting('Auth.allowRegistration')) {
+                service('settings')->set('Auth.allowRegistration', ! empty($post['registration']));
+            }
         }
 
         return redirect()->to(base_url('admin/settings'))->with('success', lang('Admin.settingsSuccessfullySaved'));
@@ -88,6 +94,7 @@ class Settings extends AdminController
             'twoFactor' => (bool) service('settings')->get('Hyper.twoFactor'),
             'hasSender' => $this->hasSender(),
             'siteName'  => is_string($typed['site_name'] ?? null) ? $typed['site_name'] : site_name(),
+            'registration' => isset($typed['registration']) ? ! empty($typed['registration']) : (bool) setting('Auth.allowRegistration'),
             'error'     => $error,
         ]);
 

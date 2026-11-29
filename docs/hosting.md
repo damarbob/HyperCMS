@@ -133,6 +133,12 @@ email.SMTPCrypto = "tls"
 
 With Docker, write the names with underscores, such as `email_fromEmail`.
 
+## Letting people register
+
+Registration is off after an install. A person who manages settings can turn it on or off on the settings page. A new account gets the default role, which can do nothing in the admin until someone gives it more.
+
+The same switch exists as `auth.allowRegistration` in `.env`. Once the settings page has saved it, the saved value wins and the line in `.env` no longer has an effect.
+
 ## Sharing a database, the table prefix
 
 A host that gives you one database usually shares it with other software, and a table called `users` or `settings` may already be there. Set a table prefix, such as `blog_`, and every table of the site carries it, including the account tables and the data engine's tables, so the site has `blog_users`, `blog_hyper_models` and `blog_sd_entry_data`.
