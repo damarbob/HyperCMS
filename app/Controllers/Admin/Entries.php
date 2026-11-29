@@ -310,7 +310,7 @@ class Entries extends AdminController
         return $this->isHtmx() ? $this->response->setHeader('HX-Redirect', $to)->setStatusCode(204) : redirect()->to($to);
     }
     /**
-     * Delete everything in the trash of every model for good. Only a person who may purge can do it.
+     * Delete everything in the trash of this model for good. Only a person who may purge can do it.
      */
     public function purge($modelId)
     {
@@ -323,7 +323,7 @@ class Entries extends AdminController
         }
 
         try {
-            service('entryStore')->emptyTrash();
+            service('entryStore')->emptyTrash((int) $modelId);
         } catch (InvalidArgumentException | RuntimeException $e) {
             return $this->list($model, 'bad', $e->getMessage());
         }
