@@ -86,7 +86,12 @@
         // Files go one request each, so a big batch shows its progress and one refused file does not stop the others.
         upload: function (list) {
           var self = this;
-          var files = Array.prototype.slice.call(list || []);
+          // A file over the limit is refused here, so it is not sent only to be turned away.
+          var files = Array.prototype.slice.call(list || []).filter(function (file) {
+            if (!config.maxBytes || file.size <= config.maxBytes) return true;
+            toast('bad', fill(config.texts.tooLarge, { name: file.name, limit: config.maxText }));
+            return false;
+          });
           if (!files.length) return;
 
           var headers = { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' };

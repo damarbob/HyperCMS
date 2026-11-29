@@ -13,6 +13,7 @@
  * @var callable                    $link
  * @var list<string>                $allFolders
  * @var string                      $base
+ * @var int                         $uploadLimit The most bytes of one file, 0 for no limit.
  */
 
 $picker = $mode === 'picker';
@@ -34,6 +35,8 @@ $empty     = $files === [] && $folders === [];
         'refresh'  => $link(),
         'upload'   => $url('upload'),
         'folder'   => $state['folder'],
+        'maxBytes' => $uploadLimit,
+        'maxText'  => $uploadLimit > 0 ? number_to_size($uploadLimit, 1) : '',
         'texts'    => [
             'selected'   => lang('Media.selectedCount'),
             'uploading'  => lang('Media.uploading'),
@@ -41,6 +44,7 @@ $empty     = $files === [] && $folders === [];
             'uploadedOne' => lang('Media.uploadedOne'),
             'linkCopied' => lang('Media.linkCopied'),
             'failed'     => lang('Media.uploadFailed'),
+            'tooLarge'   => lang('Media.tooLarge'),
         ],
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>)"
     @dragover.prevent="dragging = true" @dragleave.self="dragging = false" @drop.prevent="dragging = false; upload($event.dataTransfer.files)"
@@ -91,6 +95,7 @@ $empty     = $files === [] && $folders === [];
                 <?= ui('button', ['label' => lang('Media.renameFolder'), 'icon' => 'edit', 'variant' => 'quiet', 'attrs' => ['type' => 'button', '@click' => 'ask(\'renameFolder\')']]) ?>
                 <?= ui('button', ['label' => lang('Media.deleteFolder'), 'icon' => 'trash', 'variant' => 'quiet', 'attrs' => ['type' => 'button', 'hx-post' => $url('folders/delete'), 'hx-confirm' => lang('Media.confirmDeleteFolder')]]) ?>
             <?php endif ?>
+            <?php if ($uploadLimit > 0) : ?><span class="muted media-limit"><?= esc(lang('Media.upTo', ['limit' => number_to_size($uploadLimit, 1)])) ?></span><?php endif ?>
             <span class="media-count"><?= esc($total === 1 ? lang('Media.oneFile') : lang('Media.filesCount', ['count' => $total])) ?></span>
         </div>
 

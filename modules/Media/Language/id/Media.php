@@ -58,6 +58,7 @@ return [
     'uploaded'          => '{count} berkas sudah diunggah.',
     'uploadFailed'      => '{name} tidak bisa diunggah.',
     'tooLarge'          => '{name} melebihi batas {limit} per berkas.',
+    'upTo'              => 'Maksimal {limit} per berkas',
 
     // Pesan
     'folderCreated'     => 'Folder {name} sudah dibuat.',

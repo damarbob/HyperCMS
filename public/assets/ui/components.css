@@ -421,6 +421,7 @@
   .media-crumbs [aria-current] { color: var(--ink); font-weight: 550; }
   .media-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
   .media-count { margin-left: auto; color: var(--ink-3); font-size: var(--t-sm); }
+  .media-limit { font-size: var(--t-sm); }
   .media-status { margin: 0; color: var(--ink-2); font-size: var(--t-sm); }
 
   .media-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: var(--s3); }
