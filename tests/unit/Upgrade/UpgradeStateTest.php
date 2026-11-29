@@ -62,6 +62,33 @@ final class UpgradeStateTest extends CIUnitTestCase
         $this->assertFalse($state->known(7), 'A release with another step must look again.');
     }
 
+    public function testAMigrationThatHasNotRunMakesTheSiteBehind(): void
+    {
+        $this->assertTrue(UpgradeState::behind(false, true, 6, 6, true), 'Current data and a waiting migration.');
+        $this->assertFalse(UpgradeState::behind(false, true, 6, 6, false));
+    }
+
+    public function testANewMigrationFileMakesTheMarkerLookAgain(): void
+    {
+        $migrations = $this->dir . DIRECTORY_SEPARATOR . 'migrations';
+        mkdir($migrations);
+        touch($migrations . DIRECTORY_SEPARATOR . '2026-11-24-100000_CreateFiles.php');
+
+        $state = new UpgradeState($this->dir, $migrations);
+        $state->remember(6);
+        $this->assertTrue($state->known(6));
+
+        touch($migrations . DIRECTORY_SEPARATOR . '2026-11-29-100000_AddAlt.php');
+
+        $this->assertFalse($state->known(6), 'A release with a new migration must look again.');
+
+        $state->remember(6);
+        $this->assertTrue($state->known(6));
+
+        array_map('unlink', glob($migrations . DIRECTORY_SEPARATOR . '*.php'));
+        rmdir($migrations);
+    }
+
     public function testTheKeyIsMadeOnceAndChecked(): void
     {
         $state = new UpgradeState($this->dir);
