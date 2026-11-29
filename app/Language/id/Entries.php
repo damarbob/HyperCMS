@@ -23,6 +23,8 @@ return [
     'clearFilters'     => 'Bersihkan filter',
     'newEntry'         => '{model} baru',
     'exportCsv'        => 'Ekspor CSV',
+    'exportFailed'     => 'Berkas ekspor tidak bisa dibuat.',
+    'exportCapped'     => 'Ekspor berhenti di {count} entri, batas satu berkas. Persempit pencarian atau tambahkan filter untuk mengekspor sisanya.',
     'history'          => 'Riwayat versi',
     'entryCount'       => '{count} entri',
     'oneEntry'         => '1 entri',

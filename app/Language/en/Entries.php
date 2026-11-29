@@ -23,6 +23,8 @@ return [
     'clearFilters'     => 'Clear the filters',
     'newEntry'         => 'New {model}',
     'exportCsv'        => 'Export CSV',
+    'exportFailed'     => 'The export file could not be made.',
+    'exportCapped'     => 'The export stopped at {count} entries, the most one file holds. Narrow the search or add a filter to export the rest.',
     'history'          => 'Version history',
     'entryCount'       => '{count} entries',
     'oneEntry'         => '1 entry',

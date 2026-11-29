@@ -16,6 +16,11 @@ use App\Modules\Slots\ModelListNew;
  */
 class Model extends AdminController
 {
+    /**
+     * The most pages of 100 entries one export reads, so one request cannot read a whole database.
+     */
+    private const EXPORT_PAGES = 1000;
+
     public function index($id)
     {
         $model = $this->openModel($id);
@@ -66,33 +71,61 @@ class Model extends AdminController
         $header[] = lang('Entries.edited');
         $header[] = lang('Entries.editedBy');
 
-        // The rows come a page at a time, and the file stops at a fixed number so one request cannot read a whole database.
-        $rows = [];
-        for ($request['page'] = 1; $request['page'] <= 1000; $request['page']++) {
-            $result = $query->run((int) $id, $request);
-            if ($result['error'] !== '') {
-                return redirect()->to(base_url('admin/model/' . (int) $id))->with('error', $result['error']);
+        // The rows go to a file as each page is read, so only one page is held in memory at a time.
+        $path   = WRITEPATH . 'cache/export-' . bin2hex(random_bytes(16)) . '.csv';
+        $handle = fopen($path, 'wb');
+        if ($handle === false) {
+            return redirect()->to(base_url('admin/model/' . (int) $id))->with('error', lang('Entries.exportFailed'));
+        }
+        // The file has been sent, or given up on, by the time the script ends.
+        register_shutdown_function(static function () use ($path): void {
+            if (is_file($path)) {
+                @unlink($path);
             }
-            foreach ($result['rows'] as $row) {
-                $line = [(string) $row['id']];
-                foreach ($fields as $field) {
-                    $line[] = EntryCsv::value($row['fields'][$field['id']] ?? null, $field);
+        });
+
+        $written = 0;
+        $result  = ['matching' => 0];
+
+        try {
+            fwrite($handle, EntryCsv::BOM);
+            EntryCsv::writeTo($handle, $header);
+
+            for ($request['page'] = 1; $request['page'] <= self::EXPORT_PAGES; $request['page']++) {
+                $result = $query->run((int) $id, $request);
+                if ($result['error'] !== '') {
+                    return redirect()->to(base_url('admin/model/' . (int) $id))->with('error', $result['error']);
                 }
-                $line[] = (string) $row['date_modified'];
-                $line[] = EntryCsv::safe((string) ($row['edited_by'] ?? ''));
-                $rows[] = $line;
+                foreach ($result['rows'] as $row) {
+                    $line = [(string) $row['id']];
+                    foreach ($fields as $field) {
+                        $line[] = EntryCsv::value($row['fields'][$field['id']] ?? null, $field);
+                    }
+                    $line[] = (string) $row['date_modified'];
+                    $line[] = EntryCsv::safe((string) ($row['edited_by'] ?? ''));
+                    EntryCsv::writeTo($handle, $line);
+                    $written++;
+                }
+                if (count($result['rows']) < $request['per']) {
+                    break;
+                }
             }
-            if (count($result['rows']) < $request['per']) {
-                break;
-            }
+        } finally {
+            fclose($handle);
+        }
+
+        // Every page was full to the end of the last one, so there may be entries the file does not hold. The warning shows
+        // on the next page the person opens, since a download leaves them where they are.
+        if ($request['page'] > self::EXPORT_PAGES && ($result['matching'] === null || $result['matching'] > $written)) {
+            session()->setFlashdata('warning', lang('Entries.exportCapped', ['count' => $written]));
         }
 
         $name = preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) $model['name']) ?: 'entries';
 
         return $this->response
-            ->setHeader('Content-Type', 'text/csv; charset=utf-8')
-            ->setHeader('Content-Disposition', 'attachment; filename="' . $name . '-' . date('Y-m-d') . '.csv"')
-            ->setBody(EntryCsv::write($header, $rows));
+            ->download($path, null)
+            ->setFileName($name . '-' . date('Y-m-d') . '.csv')
+            ->setContentType('text/csv', 'utf-8');
     }
 
     /**
