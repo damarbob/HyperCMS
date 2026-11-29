@@ -72,6 +72,8 @@ return [
     'versions'         => 'Versi',
     'seeHistory'       => 'Lihat riwayat versi',
     'trashThis'        => 'Pindahkan ke tempat sampah',
+    'duplicate'        => 'Duplikat',
+    'copyTitle'        => '{model} baru, disalin dari {name}',
     'trashedNotice'    => 'Entri ini ada di tempat sampah. Pulihkan dulu sebelum mengubahnya.',
     'noModel'          => 'Model itu tidak ada.',
     'noEntry'          => 'Entri itu tidak ada.',

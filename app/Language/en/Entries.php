@@ -72,6 +72,8 @@ return [
     'versions'         => 'Versions',
     'seeHistory'       => 'See the version history',
     'trashThis'        => 'Move to the trash',
+    'duplicate'        => 'Duplicate',
+    'copyTitle'        => 'New {model}, copied from {name}',
     'trashedNotice'    => 'This entry is in the trash. Restore it to edit it.',
     'noModel'          => 'There is no such model.',
     'noEntry'          => 'There is no such entry.',

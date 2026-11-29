@@ -4,6 +4,7 @@ namespace App\Controllers\Admin;
 
 use App\Controllers\AdminController;
 use App\Data\EditConflict;
+use App\Data\Entries\SecretFields;
 use App\Fields\FieldTypes;
 use App\Libraries\AllEntriesPage;
 use App\Libraries\ModelListPage;
@@ -70,6 +71,35 @@ class Entries extends AdminController
         }
 
         return $this->form($model, $entry, $this->valuesOf($entry), []);
+    }
+
+    /**
+     * The form of a new entry, filled with the values of an existing one. Nothing is written until it is created.
+     *
+     * Passwords start empty, and so do files for a person who may not use the media library, since a save would not keep
+     * them.
+     */
+    public function duplicate($modelId, $id)
+    {
+        $model = $this->model($modelId, 'entries.create');
+        if (! is_array($model)) {
+            return $model;
+        }
+        $entry = $this->entry($model, $id);
+        if (! is_array($entry)) {
+            return $entry;
+        }
+
+        $stored = $this->valuesOf($entry);
+        $values = [];
+        foreach ($this->definition($model) as $field) {
+            $left = SecretFields::is($field) || (($field['type'] ?? '') === 'file' && ! can('media.manage'));
+            $values[$field['id']] = $left ? null : ($stored[$field['id']] ?? null);
+        }
+
+        $heading = lang('Entries.copyTitle', ['model' => $model['name'], 'name' => $this->labelOf($model, $stored, (int) $id)]);
+
+        return $this->form($model, null, $values, [], heading: $heading);
     }
 
     public function create($modelId)
@@ -566,11 +596,15 @@ class Entries extends AdminController
      * @param array<string, mixed>      $values
      * @param array<string, string>     $errors
      */
-    private function form(array $model, ?array $entry, array $values, array $errors, string $message = '', int $status = 200, string $saved = '', bool $conflict = false)
+    private function form(array $model, ?array $entry, array $values, array $errors, string $message = '', int $status = 200, string $saved = '', bool $conflict = false, string $heading = '')
     {
         $id   = (int) $model['id'];
         $mode = $entry === null ? 'new' : 'edit';
+        if ($heading === '') {
+            $heading = lang($mode === 'new' ? 'Entries.newTitle' : 'Entries.editTitle', ['model' => $model['name']]);
+        }
         $data = [
+            'heading'     => $heading,
             'model'       => $model,
             'entry'       => $entry,
             'mode'        => $mode,
@@ -580,7 +614,7 @@ class Entries extends AdminController
             'types'       => FieldTypes::core(),
             'formUrl'     => $mode === 'new' ? base_url("admin/model/$id") : base_url("admin/model/$id/{$entry['id']}"),
             'listUrl'     => base_url("admin/model/$id"),
-            'can'         => ['update' => can($mode === 'new' ? 'entries.create' : 'entries.update', $id), 'delete' => can('entries.delete', $id), 'history' => can('entries.history', $id)],
+            'can'         => ['update' => can($mode === 'new' ? 'entries.create' : 'entries.update', $id), 'delete' => can('entries.delete', $id), 'history' => can('entries.history', $id), 'create' => can('entries.create', $id)],
             'message'     => $message,
             'conflict'    => $conflict,
         ];
@@ -595,9 +629,8 @@ class Entries extends AdminController
             return $toast === null ? $response : $response->setHeader('HX-Trigger', json_encode(['hyper:toast' => $toast], JSON_UNESCAPED_UNICODE));
         }
 
-        $name = $mode === 'new' ? lang('Entries.newTitle', ['model' => $model['name']]) : lang('Entries.editTitle', ['model' => $model['name']]);
         $this->data = array_merge($this->data, $data, [
-            'title'  => $name,
+            'title'  => $heading,
             'crumbs' => [[lang('Admin.entries'), base_url('admin/entries')], [$model['name'], $data['listUrl']], [$mode === 'new' ? lang('Entries.create') : $this->labelOf($model, $values, (int) ($entry['id'] ?? 0)), null]],
         ]);
 

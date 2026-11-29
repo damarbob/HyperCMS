@@ -3,6 +3,7 @@
  * The whole entry screen below the top bar: the title, the form, the details beside it and the bar that offers to save.
  * A save swaps this part, so the title and the details show the new version and an error shows under its field.
  *
+ * @var string                    $heading     The title of the screen.
  * @var array<string, mixed>      $model
  * @var array<string, mixed>|null $entry
  * @var string                    $mode        `new` or `edit`
@@ -16,7 +17,6 @@
  */
 
 $isNew    = $mode === 'new';
-$name     = $isNew ? lang('Entries.newTitle', ['model' => $model['name']]) : lang('Entries.editTitle', ['model' => $model['name']]);
 $entryId  = (int) ($entry['id'] ?? 0);
 $labelKey = $model['label_field'] ?? null;
 $subtitle = '';
@@ -29,12 +29,13 @@ $stamp = static fn (?string $value): string => $value === null || $value === '' 
 <div id="entry" class="stack" style="gap: var(--s5)">
     <div class="page-head">
         <div>
-            <h1><?= esc($name) ?></h1>
+            <h1><?= esc($heading) ?></h1>
             <?php if ($subtitle !== '') : ?><p><?= esc($subtitle) ?><?= ! empty($entry['edited_by']) ? ' · ' . esc(lang('Entries.by', ['name' => (string) $entry['edited_by']])) : '' ?></p><?php endif ?>
         </div>
         <div class="actions">
             <?= $toolbar ?>
             <?php if (! $isNew && $can['history']) : ?><?= ui('button', ['label' => lang('Entries.history'), 'href' => base_url('admin/model/' . (int) $model['id'] . '/' . $entryId . '/history'), 'icon' => 'history']) ?><?php endif ?>
+            <?php if (! $isNew && $can['create']) : ?><?= ui('button', ['label' => lang('Entries.duplicate'), 'href' => base_url('admin/model/' . (int) $model['id'] . '/' . $entryId . '/duplicate'), 'icon' => 'copy']) ?><?php endif ?>
             <?php if ($can['update']) : ?><?= ui('button', ['label' => $isNew ? lang('Entries.create') : lang('Entries.save'), 'type' => 'submit', 'variant' => 'primary', 'attrs' => ['form' => 'entry-form']]) ?><?php endif ?>
         </div>
     </div>
