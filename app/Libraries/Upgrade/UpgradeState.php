@@ -3,15 +3,17 @@
 namespace App\Libraries\Upgrade;
 
 use CodeIgniter\Database\BaseConnection;
+use Config\Services;
 use JsonException;
 use Throwable;
 
 /**
  * Knows whether this site's data is behind the code, and keeps what the upgrade page needs between its requests.
  *
- * A site is behind when it still holds the old layout and its upgrade never finished, or when its schema version is lower than
- * the last conversion step. Asking the database on every request would cost a query each time, so a marker file records the
- * version the site was last found to be at. While the marker matches the code, nothing else is read.
+ * A site is behind when it still holds the old layout and its upgrade never finished, when its schema version is lower than
+ * the last conversion step, or when a migration file has not run yet. Asking the database on every request would cost a query
+ * each time, so a marker file records the version and the newest migration file the site was last found at. While the marker
+ * matches the code, nothing else is read. A release that adds a migration changes the newest file, so the site looks again.
  *
  * The upgrade page uses a key file in the same way as the install page. Whoever runs the upgrade must be able to read a file in
  * the writable folder, so a visitor cannot start it.
@@ -26,9 +28,12 @@ final class UpgradeState
 
     private readonly string $folder;
 
-    public function __construct(string $folder)
+    private readonly string $migrations;
+
+    public function __construct(string $folder, ?string $migrations = null)
     {
-        $this->folder = rtrim($folder, '/\\') . DIRECTORY_SEPARATOR;
+        $this->folder     = rtrim($folder, '/\\') . DIRECTORY_SEPARATOR;
+        $this->migrations = rtrim($migrations ?? APPPATH . 'Database' . DIRECTORY_SEPARATOR . 'Migrations', '/\\') . DIRECTORY_SEPARATOR;
     }
 
     public static function current(): self
@@ -38,11 +43,12 @@ final class UpgradeState
 
     /**
      * The rule. The old tables with no finished mark mean an upgrade that never ran or never ended. A schema version below the
-     * latest step means conversions are waiting. Without the counters table there is no version to read.
+     * latest step means conversions are waiting. A migration that has not run is waited for too, since a site with no shell
+     * can only run it from the upgrade page. Without the counters table there is no version to read.
      */
-    public static function behind(bool $oldLayout, bool $finishedMark, ?int $version, int $latest): bool
+    public static function behind(bool $oldLayout, bool $finishedMark, ?int $version, int $latest, bool $pendingMigrations = false): bool
     {
-        if ($oldLayout && ! $finishedMark) {
+        if ($pendingMigrations || ($oldLayout && ! $finishedMark)) {
             return true;
         }
 
@@ -56,12 +62,39 @@ final class UpgradeState
     {
         $path = $this->folder . self::MARKER;
 
-        return is_file($path) && trim((string) @file_get_contents($path)) === (string) $latest;
+        return is_file($path) && trim((string) @file_get_contents($path)) === $this->stamp($latest);
     }
 
     public function remember(int $latest): void
     {
-        @file_put_contents($this->folder . self::MARKER, $latest . "\n", LOCK_EX);
+        @file_put_contents($this->folder . self::MARKER, $this->stamp($latest) . "\n", LOCK_EX);
+    }
+
+    /**
+     * What the marker holds. A different step version or a different newest migration file makes the site look again.
+     */
+    private function stamp(int $latest): string
+    {
+        $files = glob($this->migrations . '*.php') ?: [];
+        sort($files);
+
+        return $latest . ':' . ($files === [] ? '' : basename((string) end($files)));
+    }
+
+    /**
+     * Whether a migration of any namespace has not run on this database, which is what `php spark hyper:migrate --all` would run.
+     */
+    public static function pendingMigrations(BaseConnection $db): bool
+    {
+        $runner = Services::migrations(null, $db, false);
+        $runner->setNamespace(null);
+
+        $waiting = $runner->findMigrations();
+        foreach ($runner->getHistory('') as $history) {
+            unset($waiting[$runner->getObjectUid($history)]);
+        }
+
+        return $waiting !== [];
     }
 
     /**
@@ -84,7 +117,7 @@ final class UpgradeState
             $finished = $counters && $db->table('hyper_counters')->where('name', self::FINISHED)->countAllResults() > 0;
             $version  = $counters ? (new CounterSchemaStore($db))->version() : null;
 
-            $behind = self::behind($oldLayout, $finished, $version, $latest);
+            $behind = self::behind($oldLayout, $finished, $version, $latest, self::pendingMigrations($db));
         } catch (Throwable) {
             return null;
         }
