@@ -59,7 +59,8 @@
         file_picker_callback: window.HyperMedia ? function (callback, value, info) {
           var accept = info.filetype === 'image' ? 'image' : (info.filetype === 'media' ? 'video' : 'any');
           window.HyperMedia.pick({ accept: accept, multiple: false }).then(function (files) {
-            if (files.length) callback(files[0].path, { text: files[0].name, alt: files[0].name, title: files[0].name });
+            // A picture takes the alt text written in the library, and its name while it has none.
+            if (files.length) callback(files[0].path, { text: files[0].name, alt: files[0].alt || files[0].name, title: files[0].name });
           });
         } : undefined,
         setup: function (editor) {

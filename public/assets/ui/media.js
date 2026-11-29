@@ -60,9 +60,9 @@
           var dialog = this.$refs[name];
           if (!dialog) return;
           var input = dialog.querySelector('input');
-          if (name === 'renameFile') {
+          if (name === 'renameFile' || name === 'altText') {
             var file = this.selected()[0];
-            if (file && input) input.value = file.name;
+            if (file && input) input.value = name === 'altText' ? file.alt || '' : file.name;
           } else if (name === 'newFolder' && input) {
             input.value = '';
           }
@@ -86,7 +86,12 @@
         // Files go one request each, so a big batch shows its progress and one refused file does not stop the others.
         upload: function (list) {
           var self = this;
-          var files = Array.prototype.slice.call(list || []);
+          // A file over the limit is refused here, so it is not sent only to be turned away.
+          var files = Array.prototype.slice.call(list || []).filter(function (file) {
+            if (!config.maxBytes || file.size <= config.maxBytes) return true;
+            toast('bad', fill(config.texts.tooLarge, { name: file.name, limit: config.maxText }));
+            return false;
+          });
           if (!files.length) return;
 
           var headers = { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' };
@@ -133,7 +138,7 @@
      * Open the library in a dialog.
      *
      * @param {{accept?: string, multiple?: boolean, title?: string}} options
-     * @returns {Promise<Array<{id:number,name:string,url:string,path:string,mime:string,kind:string}>>} The chosen files, or an empty list.
+     * @returns {Promise<Array<{id:number,name:string,alt:string,url:string,path:string,mime:string,kind:string}>>} The chosen files, or an empty list.
      */
     pick: function (options) {
       options = options || {};

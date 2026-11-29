@@ -13,6 +13,7 @@
  * @var callable                    $link
  * @var list<string>                $allFolders
  * @var string                      $base
+ * @var int                         $uploadLimit The most bytes of one file, 0 for no limit.
  */
 
 $picker = $mode === 'picker';
@@ -34,6 +35,8 @@ $empty     = $files === [] && $folders === [];
         'refresh'  => $link(),
         'upload'   => $url('upload'),
         'folder'   => $state['folder'],
+        'maxBytes' => $uploadLimit,
+        'maxText'  => $uploadLimit > 0 ? number_to_size($uploadLimit, 1) : '',
         'texts'    => [
             'selected'   => lang('Media.selectedCount'),
             'uploading'  => lang('Media.uploading'),
@@ -41,6 +44,7 @@ $empty     = $files === [] && $folders === [];
             'uploadedOne' => lang('Media.uploadedOne'),
             'linkCopied' => lang('Media.linkCopied'),
             'failed'     => lang('Media.uploadFailed'),
+            'tooLarge'   => lang('Media.tooLarge'),
         ],
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>)"
     @dragover.prevent="dragging = true" @dragleave.self="dragging = false" @drop.prevent="dragging = false; upload($event.dataTransfer.files)"
@@ -91,6 +95,7 @@ $empty     = $files === [] && $folders === [];
                 <?= ui('button', ['label' => lang('Media.renameFolder'), 'icon' => 'edit', 'variant' => 'quiet', 'attrs' => ['type' => 'button', '@click' => 'ask(\'renameFolder\')']]) ?>
                 <?= ui('button', ['label' => lang('Media.deleteFolder'), 'icon' => 'trash', 'variant' => 'quiet', 'attrs' => ['type' => 'button', 'hx-post' => $url('folders/delete'), 'hx-confirm' => lang('Media.confirmDeleteFolder')]]) ?>
             <?php endif ?>
+            <?php if ($uploadLimit > 0) : ?><span class="muted media-limit"><?= esc(lang('Media.upTo', ['limit' => number_to_size($uploadLimit, 1)])) ?></span><?php endif ?>
             <span class="media-count"><?= esc($total === 1 ? lang('Media.oneFile') : lang('Media.filesCount', ['count' => $total])) ?></span>
         </div>
 
@@ -120,7 +125,7 @@ $empty     = $files === [] && $folders === [];
                             <input type="checkbox" name="ids[]" value="<?= (int) $file['id'] ?>" data-file="<?= attr(json_encode($file, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>">
                             <span class="thumb">
                                 <?php if ($file['kind'] === 'image') : ?>
-                                    <img src="<?= attr($file['url']) ?>" alt="" loading="lazy" decoding="async">
+                                    <img src="<?= attr($file['thumb']) ?>" alt="" loading="lazy" decoding="async">
                                 <?php else : ?>
                                     <?= icon($file['kind'] === 'document' ? 'doc' : 'media') ?>
                                     <span class="ext"><?= esc(strtoupper(pathinfo($file['name'], PATHINFO_EXTENSION) ?: $file['kind'])) ?></span>
@@ -145,6 +150,7 @@ $empty     = $files === [] && $folders === [];
             <div class="float-bar" x-show="count > 0" x-cloak role="region" aria-label="<?= attr(lang('Media.selection')) ?>">
                 <span class="state"><span class="dot"></span><span x-text="selectedText()"></span></span>
                 <button type="button" class="btn" x-show="count === 1" @click="ask('renameFile')"><?= esc(lang('Media.rename')) ?></button>
+                <button type="button" class="btn" x-show="count === 1 && (selected()[0] || {}).kind === 'image'" @click="ask('altText')"><?= esc(lang('Media.altText')) ?></button>
                 <button type="button" class="btn" x-show="count === 1" @click="copyLink()"><?= esc(lang('Media.copyLink')) ?></button>
                 <button type="button" class="btn" @click="ask('move')"><?= esc(lang('Media.move')) ?></button>
                 <button type="button" class="btn danger" hx-post="<?= attr($url('delete')) ?>" hx-confirm="<?= attr(lang('Media.confirmDelete')) ?>"><?= esc(lang('Media.delete')) ?></button>
@@ -176,6 +182,15 @@ $empty     = $files === [] && $folders === [];
                 <div class="foot">
                     <button type="button" class="btn" @click="$refs.renameFile.close()"><?= esc(lang('Ui.cancel')) ?></button>
                     <button type="button" class="btn primary" x-ref="renameFileGo" hx-post="<?= attr($url('rename')) ?>" @click="$refs.renameFile.close()"><?= esc(lang('Media.rename')) ?></button>
+                </div>
+            </dialog>
+
+            <dialog class="modal" x-ref="altText" aria-labelledby="<?= attr($id) ?>-al">
+                <div class="head"><h2 id="<?= attr($id) ?>-al"><?= esc(lang('Media.altText')) ?></h2></div>
+                <div class="content"><div class="field"><label for="<?= attr($id) ?>-al-text"><?= esc(lang('Media.altLabel')) ?></label><input class="input" id="<?= attr($id) ?>-al-text" name="alt_text" maxlength="<?= \App\Data\Files::MAX_ALT ?>" autocomplete="off" @keydown.enter.prevent="$refs.altGo.click()"><p class="help"><?= esc(lang('Media.altHelp')) ?></p></div></div>
+                <div class="foot">
+                    <button type="button" class="btn" @click="$refs.altText.close()"><?= esc(lang('Ui.cancel')) ?></button>
+                    <button type="button" class="btn primary" x-ref="altGo" hx-post="<?= attr($url('alt')) ?>" @click="$refs.altText.close()"><?= esc(lang('Media.altSave')) ?></button>
                 </div>
             </dialog>
 

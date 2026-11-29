@@ -33,6 +33,8 @@
 
 # Media library. The folder of the uploaded files, which must be outside the public folder. The default is writable/uploads.
 # media.uploadPath = '{WRITEPATH}uploads'
+# The most bytes of one uploaded file, such as 5242880 for 5 MB. 0 leaves it to PHP's own limits.
+# media.maxUploadBytes = 0
 
 # Data engine (StarDust 0.3). The tables of the engine carry the prefix sd_ and need no setting here.
 # hyperengine.usersTable = 'users'

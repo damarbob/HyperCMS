@@ -4,6 +4,7 @@ namespace Media\Libraries;
 
 use App\Data\Files;
 use App\Data\MediaException;
+use Config\Media as MediaConfig;
 
 /**
  * Reads what the library screen and the picker draw: the folder the person is in, the files and folders in it or the files
@@ -111,7 +112,23 @@ final class Browser
             'link'       => $link,
             'allFolders' => $this->files->allFolders(),
             'base'       => $base,
+            'uploadLimit' => self::uploadLimit(config(MediaConfig::class)->maxUploadBytes, (string) ini_get('upload_max_filesize'), (string) ini_get('post_max_size')),
         ];
+    }
+
+    /**
+     * The most bytes one file can have, which is the smallest of the site's own limit and PHP's two. 0 means none of
+     * them sets one.
+     *
+     * @param int    $own    The site's limit, 0 for none.
+     * @param string $upload PHP's `upload_max_filesize`, as written, such as `8M`.
+     * @param string $post   PHP's `post_max_size`.
+     */
+    public static function uploadLimit(int $own, string $upload, string $post): int
+    {
+        $limits = array_filter([$own, Files::bytesOf($upload), Files::bytesOf($post)], static fn (int $bytes): bool => $bytes > 0);
+
+        return $limits === [] ? 0 : min($limits);
     }
 
     /**
@@ -128,11 +145,14 @@ final class Browser
         return [
             'id'       => (int) $file['id'],
             'name'     => (string) $file['name'],
+            'alt'      => (string) ($file['alt'] ?? ''),
             'mime'     => $mime,
             'kind'     => Files::kindOf($mime),
             'size'     => (int) $file['size'],
             'sizeText' => number_to_size((int) $file['size'], 1),
             'url'      => Files::url($file),
+            // What a tile shows. It is the file itself when there is no smaller copy to give.
+            'thumb'    => base_url('media/thumb/' . (int) $file['id']),
             'path'     => '/' . Files::path($file),
             'folder'   => dirname((string) $file['path']) === '.' ? '' : dirname((string) $file['path']),
             'created'  => (string) ($file['created_at'] ?? ''),

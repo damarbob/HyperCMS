@@ -35,11 +35,13 @@ final class Module extends BaseModule
             $routes->post('media/folders/rename', 'Library::renameFolder');
             $routes->post('media/folders/delete', 'Library::deleteFolder');
             $routes->post('media/rename', 'Library::rename');
+            $routes->post('media/alt', 'Library::alt');
             $routes->post('media/move', 'Library::move');
             $routes->post('media/delete', 'Library::delete');
         });
 
         $routes->site(static function ($routes): void {
+            $routes->match(['GET', 'HEAD'], 'media/thumb/(:num)', 'Serve::thumb/$1');
             $routes->match(['GET', 'HEAD'], 'media/(:num)', 'Serve::file/$1');
             $routes->match(['GET', 'HEAD'], 'media/(:num)/(:any)', 'Serve::file/$1/$2');
         });

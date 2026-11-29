@@ -6,6 +6,7 @@ use App\Data\Files;
 use App\Data\MediaException;
 use App\Modules\ModuleController;
 use CodeIgniter\HTTP\ResponseInterface;
+use Config\Media as MediaConfig;
 use Media\Libraries\Browser;
 
 /**
@@ -64,10 +65,17 @@ class Library extends ModuleController
         $stored   = [];
         $problems = [];
         $browser  = $this->browser();
+        $limit    = config(MediaConfig::class)->maxUploadBytes;
 
         foreach ($this->request->getFileMultiple('files') ?: [] as $file) {
             if (! $file->isValid()) {
                 $problems[] = $file->getClientName() . ' ' . $file->getErrorString();
+
+                continue;
+            }
+
+            if ($limit > 0 && $file->getSize() > $limit) {
+                $problems[] = lang('Media.tooLarge', ['name' => $file->getClientName(), 'limit' => number_to_size($limit, 1)]);
 
                 continue;
             }
@@ -132,6 +140,26 @@ class Library extends ModuleController
             $file = service('files')->rename($ids[0], (string) ($post['file_name'] ?? ''));
 
             return $this->answer($post, lang('Media.fileRenamed', ['name' => $file['name']]), 'ok');
+        } catch (MediaException $e) {
+            return $this->answer($post, $e->getMessage(), 'bad');
+        }
+    }
+
+    /**
+     * Write the alt text of one file.
+     */
+    public function alt()
+    {
+        $post = $this->request->getPost();
+        $ids  = $this->ids($post);
+        if (count($ids) !== 1) {
+            return $this->answer($post, lang('Media.pickOneAlt'), 'bad');
+        }
+
+        try {
+            $file = service('files')->setAlt($ids[0], (string) ($post['alt_text'] ?? ''));
+
+            return $this->answer($post, lang('Media.altSaved', ['name' => $file['name']]), 'ok');
         } catch (MediaException $e) {
             return $this->answer($post, $e->getMessage(), 'bad');
         }

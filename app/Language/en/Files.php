@@ -14,6 +14,7 @@ return [
     'sourceMissing'     => 'The file "{name}" was not received.',
     'cannotWrite'       => 'The file "{name}" could not be written to the upload folder.',
     'fileNotFound'      => 'That file is not in the library.',
+    'altTooLong'        => 'The alt text can be at most {max} characters.',
     'nameTaken'         => 'There is already something called "{name}" there.',
     'fileMissingOnDisk' => 'The file "{name}" is in the library but not on the disk.',
 ];

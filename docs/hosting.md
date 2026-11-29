@@ -13,6 +13,10 @@ This guide is for someone who has a hosting account with a file manager, a datab
 
 A host with neither a cron line nor a scheduled fetch cannot run HyperCMS. Indexing of filterable fields and the clean up after deleting a model would never finish, and StarDust is built to refuse such a host. A host with a database older than the versions above is out of reach until StarDust lowers its floor.
 
+GD is recommended as well. With it the media library makes a small copy of each large picture the first time it is shown, and keeps it in `writable/cache/thumbs`. Without it the library works the same, and its grid downloads every original. With the `exif` extension, a copy of a sideways phone photo is turned the right way up.
+
+The media library takes files as large as PHP allows, which is the smaller of `upload_max_filesize` and `post_max_size`. To allow less, set a number of bytes in `.env`, such as `media.maxUploadBytes = 5242880` for 5 MB.
+
 ## Upload the package
 
 Download `hypercms-<version>.zip` from the release page. It already holds the PHP packages and the front end scripts, so nothing has to be installed on the host.
