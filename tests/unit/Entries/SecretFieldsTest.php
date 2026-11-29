@@ -40,6 +40,32 @@ final class SecretFieldsTest extends CIUnitTestCase
         $this->assertSame('[{"id":"title","value":"A"}]', $rows[0]['fields']);
     }
 
+    public function testTheDefaultOfAPasswordFieldIsLeftOutOfTheDefinition(): void
+    {
+        $definition = '[{"id":"title","type":"text","default":"Untitled"},{"id":"wifi","type":"text","format":"password","default":"hunter2"},{"id":"tags","type":"choice","choices":[]}]';
+        $rows       = SecretFields::remove([['model_fields' => $definition, 'fields' => '{}']]);
+
+        $this->assertSame('[{"id":"title","type":"text","default":"Untitled"},{"id":"wifi","type":"text","format":"password"},{"id":"tags","type":"choice","choices":[]}]', $rows[0]['model_fields']);
+    }
+
+    public function testAFieldThatWasAPasswordInAnEarlierVersionStaysSecret(): void
+    {
+        $asked = [];
+        $past  = static function (array $ids) use (&$asked): array {
+            $asked = $ids;
+
+            return [7 => ['old_key']];
+        };
+        $rows = SecretFields::remove([
+            ['model_id' => 7, 'model_fields' => '[{"id":"title","type":"text"}]', 'fields' => '{"title":"A","old_key":"hunter2"}'],
+            ['model_id' => 8, 'model_fields' => '[{"id":"title","type":"text"}]', 'fields' => '{"title":"B","old_key":"kept"}'],
+        ], $past);
+
+        $this->assertSame([7, 8], $asked);
+        $this->assertSame('{"title":"A"}', $rows[0]['fields']);
+        $this->assertSame('{"title":"B","old_key":"kept"}', $rows[1]['fields']);
+    }
+
     public function testARowWithoutSecretsIsUntouched(): void
     {
         $row = ['model_fields' => '[{"id":"title","type":"text"}]', 'fields' => '{ "title": "A" }'];

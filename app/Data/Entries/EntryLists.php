@@ -638,9 +638,10 @@ class EntryLists
             return [];
         }
 
+        $past   = SecretFields::pastIds($models, $this->db());
         $secret = [];
         foreach ($this->db()->table('hyper_models')->select('id, fields')->whereIn('id', $models)->get()->getResultArray() as $row) {
-            $ids = SecretFields::ids($row['fields']);
+            $ids = array_unique([...SecretFields::ids($row['fields']), ...($past[(int) $row['id']] ?? [])]);
             if ($ids !== []) {
                 $secret[(int) $row['id']] = array_flip($ids);
             }
