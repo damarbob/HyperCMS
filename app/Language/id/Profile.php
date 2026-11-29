@@ -30,6 +30,9 @@ return [
     // Layar pengaturan
     'settingsMine'        => 'Untuk Anda',
     'settingsSite'        => 'Untuk situs',
+    'siteName'            => 'Nama situs',
+    'siteNameText'        => 'Tampil di samping logo dan di halaman masuk.',
+    'siteNameInvalid'     => 'Isi nama situs, paling panjang 60 karakter.',
     'twoFactorSetting'    => 'Minta kode lewat email di setiap proses masuk',
     'twoFactorSettingText' => 'Situs harus bisa mengirim email, kalau tidak, tidak ada yang bisa menyelesaikan proses masuk.',
     'twoFactorRecovery'   => 'Jika proses masuk bermasalah, matikan dari server dengan php spark hyper:user two-factor off.',

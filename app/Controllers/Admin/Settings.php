@@ -11,6 +11,11 @@ class Settings extends AdminController
 {
     private const PER_PAGE = [10, 25, 50, 100];
 
+    /**
+     * The most characters the name of the site may have.
+     */
+    private const SITE_NAME = 60;
+
     public function index()
     {
         return $this->form('', 200);
@@ -25,10 +30,19 @@ class Settings extends AdminController
             return $this->form(lang('Admin.settingsInvalid'), 422);
         }
 
+        // A site setting is read only from a person who manages settings, and one the form did not send stays as it is.
+        $siteName = null;
+        if ($this->manages() && is_string($post['site_name'] ?? null)) {
+            $siteName = trim($post['site_name']);
+            if ($siteName === '' || ! mb_check_encoding($siteName, 'UTF-8') || mb_strlen($siteName) > self::SITE_NAME || preg_match('/[\x00-\x1F\x7F]/', $siteName) === 1) {
+                return $this->form(lang('Profile.siteNameInvalid'), 422, $post);
+            }
+        }
+
         // Without a sender no code can be sent, and nobody could finish signing in. A form that finds two-factor already on
         // is let through, so the rest of the settings can still be saved.
         if ($this->manages() && ! empty($post['two_factor']) && ! service('settings')->get('Hyper.twoFactor') && ! $this->hasSender()) {
-            return $this->form(lang('Profile.twoFactorNeedsSender'), 422);
+            return $this->form(lang('Profile.twoFactorNeedsSender'), 422, $post);
         }
 
         service('settings')->set('App.datatableEntriesPerPage', $perPage, 'user:' . user_id());
@@ -36,6 +50,11 @@ class Settings extends AdminController
         // The site settings are for the people who manage settings, and a form from anyone else cannot change them.
         if ($this->manages()) {
             service('settings')->set('Hyper.twoFactor', ! empty($post['two_factor']));
+
+            // Saved only when it changes, so a site that never renamed itself keeps following its configuration.
+            if ($siteName !== null && $siteName !== site_name()) {
+                service('settings')->set('Hyper.appName', $siteName);
+            }
         }
 
         return redirect()->to(base_url('admin/settings'))->with('success', lang('Admin.settingsSuccessfullySaved'));
@@ -55,7 +74,10 @@ class Settings extends AdminController
         }
     }
 
-    private function form(string $error, int $status)
+    /**
+     * @param array<string, mixed> $typed What a refused form held, so the person does not type it again.
+     */
+    private function form(string $error, int $status, array $typed = [])
     {
         $this->data = array_merge($this->data, [
             'title'     => lang('Admin.settings'),
@@ -65,6 +87,7 @@ class Settings extends AdminController
             'manages'   => $this->manages(),
             'twoFactor' => (bool) service('settings')->get('Hyper.twoFactor'),
             'hasSender' => $this->hasSender(),
+            'siteName'  => is_string($typed['site_name'] ?? null) ? $typed['site_name'] : site_name(),
             'error'     => $error,
         ]);
 

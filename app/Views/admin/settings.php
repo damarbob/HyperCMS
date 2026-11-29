@@ -7,6 +7,7 @@
  * @var bool      $manages
  * @var bool      $twoFactor
  * @var bool      $hasSender
+ * @var string    $siteName
  * @var string    $error
  */
 ?>
@@ -40,7 +41,12 @@
     <?php if ($manages) : ?>
         <section class="panel" aria-labelledby="s-site">
             <header><h2 id="s-site"><?= esc(lang('Profile.settingsSite')) ?></h2></header>
-            <div class="body">
+            <div class="body stack" style="gap: var(--s5)">
+                <div class="field" style="max-width: 320px">
+                    <label for="s-site-name"><?= esc(lang('Profile.siteName')) ?></label>
+                    <input id="s-site-name" class="input" type="text" name="site_name" value="<?= attr($siteName) ?>" maxlength="60" required aria-describedby="s-site-name-help">
+                    <p class="help" id="s-site-name-help"><?= esc(lang('Profile.siteNameText')) ?></p>
+                </div>
                 <label class="switch">
                     <input type="checkbox" name="two_factor" value="1"<?= $twoFactor ? ' checked' : '' ?>>
                     <span>

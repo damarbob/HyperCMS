@@ -27,7 +27,7 @@ class VolticPromptManager
      */
     public function prompt(): array
     {
-        $appName = (string) config('Hyper')->appName;
+        $appName = site_name();
         $name    = $this->userName !== '' ? $this->userName : 'Hyper User';
         $models  = json_encode($this->models, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $entries = json_encode($this->entries, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
