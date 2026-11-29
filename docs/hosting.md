@@ -133,6 +133,8 @@ email.SMTPCrypto = "tls"
 
 With Docker, write the names with underscores, such as `email_fromEmail`.
 
+The settings page has a button that sends a test message to your own address. If it fails, the log in `writable/logs` holds what the mail server answered.
+
 ## Letting people register
 
 Registration is off after an install. A person who manages settings can turn it on or off on the settings page. A new account gets the default role, which can do nothing in the admin until someone gives it more.

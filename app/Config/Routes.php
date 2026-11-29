@@ -119,6 +119,7 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin'], static functio
         $routes->group('settings', static function ($routes) {
             $routes->get('models', 'ModelsSettings', ['filter' => 'can:models.manage']);
             $routes->post('update', 'Settings::update');
+            $routes->post('test-email', 'Settings::testEmail');
         });
     });
 

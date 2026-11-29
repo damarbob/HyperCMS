@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\AdminController;
+use Throwable;
 
 /**
  * The settings of the signed-in person, and for people who manage settings, the settings of the site.
@@ -66,6 +67,59 @@ class Settings extends AdminController
         return redirect()->to(base_url('admin/settings'))->with('success', lang('Admin.settingsSuccessfullySaved'));
     }
 
+    /**
+     * Send a short message to the person's own address, so they learn whether the site can send mail before it matters.
+     */
+    public function testEmail()
+    {
+        if (! $this->manages()) {
+            return $this->tell('bad', lang('Auth.notEnoughPrivilege'));
+        }
+        if (! $this->hasSender()) {
+            return $this->tell('bad', lang('Profile.testEmailNoSender'));
+        }
+
+        $to = (string) auth()->user()->email;
+        helper('email');
+        $email = emailer(['mailType' => 'text'])
+            ->setFrom((string) setting('Email.fromEmail'), (string) (setting('Email.fromName') ?? ''))
+            ->setTo($to)
+            ->setSubject(lang('Profile.testEmailSubject', ['site' => site_name()]))
+            ->setMessage(lang('Profile.testEmailBody', ['site' => site_name()]));
+
+        try {
+            // The message is not cleared after sending, so the log can show what the server answered.
+            $sent    = $email->send(false);
+            $problem = '';
+        } catch (Throwable $e) {
+            $sent    = false;
+            $problem = $e->getMessage();
+        }
+
+        if (! $sent) {
+            // The details can name the server and the account, so they go to the log and never to the page.
+            log_message('error', 'The test email could not be sent. {problem} {debug}', ['problem' => $problem, 'debug' => $email->printDebugger()]);
+
+            return $this->tell('bad', lang('Profile.testEmailFailed'));
+        }
+
+        return $this->tell('ok', lang('Profile.testEmailSent', ['email' => $to]));
+    }
+
+    /**
+     * Answer an action of this page with a message, as a toast for htmx and on the page for a plain post.
+     */
+    private function tell(string $type, string $message)
+    {
+        if ($this->request->hasHeader('HX-Request')) {
+            return $this->response
+                ->setStatusCode(204)
+                ->setHeader('HX-Trigger', json_encode(['hyper:toast' => ['type' => $type, 'message' => $message]]));
+        }
+
+        return redirect()->to(base_url('admin/settings'))->with($type === 'ok' ? 'success' : 'error', $message);
+    }
+
     private function hasSender(): bool
     {
         return trim((string) service('settings')->get('Email.fromEmail')) !== '';
@@ -93,6 +147,7 @@ class Settings extends AdminController
             'manages'   => $this->manages(),
             'twoFactor' => (bool) service('settings')->get('Hyper.twoFactor'),
             'hasSender' => $this->hasSender(),
+            'sender'    => (string) setting('Email.fromEmail'),
             'siteName'  => is_string($typed['site_name'] ?? null) ? $typed['site_name'] : site_name(),
             'registration' => isset($typed['registration']) ? ! empty($typed['registration']) : (bool) setting('Auth.allowRegistration'),
             'error'     => $error,

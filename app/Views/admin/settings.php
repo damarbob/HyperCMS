@@ -8,6 +8,7 @@
  * @var bool      $twoFactor
  * @var bool      $hasSender
  * @var string    $siteName
+ * @var string    $sender       The address mail is sent from, or nothing.
  * @var bool      $registration
  * @var string    $error
  */
@@ -66,10 +67,21 @@
                         <?php if (! $hasSender) : ?><span class="muted"><?= esc(lang('Profile.twoFactorNeedsSender')) ?></span><?php endif ?>
                     </span>
                 </label>
+                <div class="field">
+                    <p><?= esc($hasSender ? lang('Profile.testEmailSender', ['email' => $sender]) : lang('Profile.testEmailNoSender')) ?></p>
+                    <?php // The button belongs to the form below, so pressing Enter in a box above never sends mail. ?>
+                    <div><?= ui('button', ['label' => lang('Profile.testEmailSend'), 'type' => 'submit', 'icon' => 'mail', 'attrs' => ['form' => 'test-email']]) ?></div>
+                </div>
             </div>
         </section>
     <?php endif ?>
 
     <div><?= ui('button', ['label' => lang('Admin.save'), 'type' => 'submit', 'variant' => 'primary']) ?></div>
 </form>
+
+<?php if ($manages) : ?>
+    <form id="test-email" method="post" action="<?= attr(base_url('admin/settings/test-email')) ?>" hx-post="<?= attr(base_url('admin/settings/test-email')) ?>" hx-swap="none" hx-disabled-elt="[form='test-email']">
+        <?= csrf_field() ?>
+    </form>
+<?php endif ?>
 <?= $this->endSection() ?>
