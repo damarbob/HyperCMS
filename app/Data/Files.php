@@ -20,6 +20,11 @@ final class Files
 {
     public const KINDS = ['any', 'image', 'video', 'audio', 'document'];
 
+    /**
+     * The most characters of a file's alt text, which is what its column holds.
+     */
+    public const MAX_ALT = 500;
+
     private const MAX_NAME  = 200;
     private const MAX_DEPTH = 8;
 
@@ -493,6 +498,7 @@ final class Files
         $row = [
             'path'        => $path,
             'name'        => $name,
+            'alt'         => null,
             'mime'        => self::mimeOf($absolute, $name),
             'size'        => (int) filesize($absolute),
             'uploader_id' => $uploaderId,
@@ -534,6 +540,28 @@ final class Files
         }
 
         return $this->relocate($file, $folder, $name);
+    }
+
+    /**
+     * Write the alt text of a file, the words that stand in for a picture. Blank text clears it.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws MediaException
+     */
+    public function setAlt(int $id, ?string $alt): array
+    {
+        $file = $this->find($id) ?? throw new MediaException(lang('Files.fileNotFound'));
+        // One line, since it is written into an attribute.
+        $alt = trim((string) preg_replace('/[\x00-\x20\x7f]+/', ' ', (string) $alt));
+        if (! mb_check_encoding($alt, 'UTF-8') || mb_strlen($alt) > self::MAX_ALT) {
+            throw new MediaException(lang('Files.altTooLong', ['max' => self::MAX_ALT]));
+        }
+
+        $file['alt'] = $alt === '' ? null : $alt;
+        $this->db()->table('hyper_files')->where('id', $id)->update(['alt' => $file['alt']]);
+
+        return $this->memo[$id] = $file;
     }
 
     /**

@@ -14,6 +14,7 @@ return [
     'sourceMissing'     => 'Berkas "{name}" tidak diterima.',
     'cannotWrite'       => 'Berkas "{name}" tidak bisa ditulis ke folder unggahan.',
     'fileNotFound'      => 'Berkas itu tidak ada di pustaka.',
+    'altTooLong'        => 'Teks alternatif paling panjang {max} karakter.',
     'nameTaken'         => 'Di sana sudah ada "{name}".',
     'fileMissingOnDisk' => 'Berkas "{name}" ada di pustaka tetapi tidak ada di disk.',
 ];

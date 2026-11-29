@@ -128,6 +128,7 @@ final class Browser
         return [
             'id'       => (int) $file['id'],
             'name'     => (string) $file['name'],
+            'alt'      => (string) ($file['alt'] ?? ''),
             'mime'     => $mime,
             'kind'     => Files::kindOf($mime),
             'size'     => (int) $file['size'],
