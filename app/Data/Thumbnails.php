@@ -38,7 +38,8 @@ final class Thumbnails
     public function of(array $file, string $source): ?string
     {
         $extension = self::TYPES[(string) ($file['mime'] ?? '')] ?? null;
-        if ($extension === null || ! ($this->gd ?? extension_loaded('gd'))) {
+        // GD can be built without some formats, JPEG among them, and then reads none of those.
+        if ($extension === null || ! ($this->gd ?? extension_loaded('gd')) || ! function_exists('imagecreatefrom' . ($extension === 'jpg' ? 'jpeg' : $extension))) {
             return null;
         }
 
