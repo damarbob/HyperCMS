@@ -137,6 +137,26 @@ class Library extends ModuleController
         }
     }
 
+    /**
+     * Write the alt text of one file.
+     */
+    public function alt()
+    {
+        $post = $this->request->getPost();
+        $ids  = $this->ids($post);
+        if (count($ids) !== 1) {
+            return $this->answer($post, lang('Media.pickOneAlt'), 'bad');
+        }
+
+        try {
+            $file = service('files')->setAlt($ids[0], (string) ($post['alt_text'] ?? ''));
+
+            return $this->answer($post, lang('Media.altSaved', ['name' => $file['name']]), 'ok');
+        } catch (MediaException $e) {
+            return $this->answer($post, $e->getMessage(), 'bad');
+        }
+    }
+
     public function move()
     {
         $post = $this->request->getPost();

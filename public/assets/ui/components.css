@@ -187,6 +187,8 @@
     z-index: var(--z-float);
   }
   .float-bar .muted { color: color-mix(in srgb, var(--inverse-ink) 62%, transparent); }
+  /* A bar with many actions takes a second line on a narrow screen. */
+  @media (max-width: 600px) { .float-bar { flex-wrap: wrap; justify-content: center; border-radius: var(--r-lg); } }
   .float-bar .btn { border-radius: 999px; background: transparent; border-color: var(--inverse-line); color: var(--inverse-ink); height: 30px; }
   .float-bar .btn:hover { background: color-mix(in srgb, var(--inverse-ink) 12%, transparent); }
   .float-bar .btn.primary { background: var(--mark); border-color: var(--mark); color: var(--on-mark); font-weight: 600; }

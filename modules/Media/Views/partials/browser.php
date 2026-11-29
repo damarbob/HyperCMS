@@ -145,6 +145,7 @@ $empty     = $files === [] && $folders === [];
             <div class="float-bar" x-show="count > 0" x-cloak role="region" aria-label="<?= attr(lang('Media.selection')) ?>">
                 <span class="state"><span class="dot"></span><span x-text="selectedText()"></span></span>
                 <button type="button" class="btn" x-show="count === 1" @click="ask('renameFile')"><?= esc(lang('Media.rename')) ?></button>
+                <button type="button" class="btn" x-show="count === 1 && (selected()[0] || {}).kind === 'image'" @click="ask('altText')"><?= esc(lang('Media.altText')) ?></button>
                 <button type="button" class="btn" x-show="count === 1" @click="copyLink()"><?= esc(lang('Media.copyLink')) ?></button>
                 <button type="button" class="btn" @click="ask('move')"><?= esc(lang('Media.move')) ?></button>
                 <button type="button" class="btn danger" hx-post="<?= attr($url('delete')) ?>" hx-confirm="<?= attr(lang('Media.confirmDelete')) ?>"><?= esc(lang('Media.delete')) ?></button>
@@ -176,6 +177,15 @@ $empty     = $files === [] && $folders === [];
                 <div class="foot">
                     <button type="button" class="btn" @click="$refs.renameFile.close()"><?= esc(lang('Ui.cancel')) ?></button>
                     <button type="button" class="btn primary" x-ref="renameFileGo" hx-post="<?= attr($url('rename')) ?>" @click="$refs.renameFile.close()"><?= esc(lang('Media.rename')) ?></button>
+                </div>
+            </dialog>
+
+            <dialog class="modal" x-ref="altText" aria-labelledby="<?= attr($id) ?>-al">
+                <div class="head"><h2 id="<?= attr($id) ?>-al"><?= esc(lang('Media.altText')) ?></h2></div>
+                <div class="content"><div class="field"><label for="<?= attr($id) ?>-al-text"><?= esc(lang('Media.altLabel')) ?></label><input class="input" id="<?= attr($id) ?>-al-text" name="alt_text" maxlength="<?= \App\Data\Files::MAX_ALT ?>" autocomplete="off" @keydown.enter.prevent="$refs.altGo.click()"><p class="help"><?= esc(lang('Media.altHelp')) ?></p></div></div>
+                <div class="foot">
+                    <button type="button" class="btn" @click="$refs.altText.close()"><?= esc(lang('Ui.cancel')) ?></button>
+                    <button type="button" class="btn primary" x-ref="altGo" hx-post="<?= attr($url('alt')) ?>" @click="$refs.altText.close()"><?= esc(lang('Media.altSave')) ?></button>
                 </div>
             </dialog>
 

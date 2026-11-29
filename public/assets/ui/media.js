@@ -60,9 +60,9 @@
           var dialog = this.$refs[name];
           if (!dialog) return;
           var input = dialog.querySelector('input');
-          if (name === 'renameFile') {
+          if (name === 'renameFile' || name === 'altText') {
             var file = this.selected()[0];
-            if (file && input) input.value = file.name;
+            if (file && input) input.value = name === 'altText' ? file.alt || '' : file.name;
           } else if (name === 'newFolder' && input) {
             input.value = '';
           }

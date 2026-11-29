@@ -35,6 +35,7 @@ final class Module extends BaseModule
             $routes->post('media/folders/rename', 'Library::renameFolder');
             $routes->post('media/folders/delete', 'Library::deleteFolder');
             $routes->post('media/rename', 'Library::rename');
+            $routes->post('media/alt', 'Library::alt');
             $routes->post('media/move', 'Library::move');
             $routes->post('media/delete', 'Library::delete');
         });
