@@ -88,6 +88,11 @@ return [
     'clearHistory'     => 'Hapus versi yang lebih lama',
     'confirmClearHistory' => 'Hapus semua versi kecuali yang sekarang? Tindakan ini tidak bisa dibatalkan.',
     'historyCleared'   => 'Versi yang lebih lama sudah dihapus.',
+    'changedFields'    => '{count} bidang berubah: {names}',
+    'andMore'          => 'dan {count} lainnya',
+    'noChanges'        => 'Tidak ada bidang yang berubah',
+    'firstVersion'     => 'Versi pertama',
+    'changed'          => 'Berubah',
     'restoreVersion'   => 'Simpan versi ini lagi',
     'back'             => 'Kembali ke entri',
 

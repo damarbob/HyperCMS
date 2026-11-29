@@ -89,6 +89,11 @@ return [
     'confirmClearHistory' => 'Delete every version except the current one? This cannot be undone.',
     'historyCleared'   => 'The older versions were deleted.',
     'restoreVersion'   => 'Save this version again',
+    'changedFields'    => '{count, plural, one{# field changed} other{# fields changed}}: {names}',
+    'andMore'          => 'and {count} more',
+    'noChanges'        => 'No field changed',
+    'firstVersion'     => 'First version',
+    'changed'          => 'Changed',
     'back'             => 'Back to the entry',
 
     // The list of every entry

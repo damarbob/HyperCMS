@@ -11,6 +11,26 @@
  * @var array<string, bool>         $can
  */
 $stamp = static fn (?string $value): string => $value === null || $value === '' ? '' : $types->get('datetime')->cell($value, ['id' => 'x', 'type' => 'datetime']);
+
+$names = [];
+foreach ($definitions as $field) {
+    $names[(string) $field['id']] = (string) ($field['label'] ?? $field['id']);
+}
+// The line under a version's date. Three names are enough to recognise it, and the rest are counted.
+$summary = static function (?array $changed) use ($names): string {
+    if ($changed === null) {
+        return lang('Entries.firstVersion');
+    }
+    if ($changed === []) {
+        return lang('Entries.noChanges');
+    }
+    $shown = implode(', ', array_map(static fn (string $id): string => $names[$id] ?? $id, array_slice($changed, 0, 3)));
+    if (count($changed) > 3) {
+        $shown .= ' ' . lang('Entries.andMore', ['count' => count($changed) - 3]);
+    }
+
+    return lang('Entries.changedFields', ['count' => count($changed), 'names' => $shown]);
+};
 ?>
 <?= $this->extend('admin/layout/app') ?>
 
@@ -39,13 +59,15 @@ $stamp = static fn (?string $value): string => $value === null || $value === '' 
                     <span class="version-title"><?= esc(lang('Entries.version')) ?> <?= (int) $version['number'] ?></span>
                     <?php if ($version['current']) : ?><span class="chip ok"><?= esc(lang('Entries.current')) ?></span><?php endif ?>
                     <span class="muted"><?= $stamp($version['date']) ?><?= $version['by'] !== null && $version['by'] !== '' ? ' ' . esc(lang('Entries.by', ['name' => (string) $version['by']])) : '' ?></span>
+                    <span class="muted version-changes"><?= esc($summary($version['changed'])) ?></span>
                 </summary>
                 <dl class="values">
                     <?php foreach ($definitions as $field) : ?>
                         <?php $type = $types->get((string) ($field['type'] ?? '')); ?>
                         <?php if ($type !== null && ($field['type'] ?? '') !== 'hidden') : ?>
-                            <dt><?= esc((string) ($field['label'] ?? $field['id'])) ?></dt>
-                            <dd><?= $type->cell($version['values'][$field['id']] ?? null, $field) ?></dd>
+                            <?php $changed = in_array((string) $field['id'], $version['changed'] ?? [], true); ?>
+                            <dt<?= $changed ? ' class="changed"' : '' ?>><?= esc((string) ($field['label'] ?? $field['id'])) ?><?php if ($changed) : ?> <span class="chip tint"><?= esc(lang('Entries.changed')) ?></span><?php endif ?></dt>
+                            <dd<?= $changed ? ' class="changed"' : '' ?>><?= $type->cell($version['values'][$field['id']] ?? null, $field) ?></dd>
                         <?php endif ?>
                     <?php endforeach ?>
                 </dl>

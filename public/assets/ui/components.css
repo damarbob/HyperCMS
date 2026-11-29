@@ -283,6 +283,9 @@
   .values { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: var(--s2) var(--s4); margin: 0; padding: var(--s3) var(--s4) var(--s4); border-top: 1px solid var(--line); }
   .values dt { color: var(--ink-3); font-size: var(--t-sm); }
   .values dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .version-changes { flex-basis: 100%; padding-left: calc(7px + var(--s3)); font-size: var(--t-sm); }
+  .values dt.changed { color: var(--ink); font-weight: 550; }
+  .values dd.changed { background: var(--action-tint); border-radius: var(--r-sm); padding: 2px var(--s2); }
   .version-actions { padding: 0 var(--s4) var(--s4); }
 }
 
