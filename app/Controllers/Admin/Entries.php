@@ -164,6 +164,11 @@ class Entries extends AdminController
             ];
         }
 
+        // Each version is compared with the one saved before it, which is the next in the list. The oldest has none.
+        foreach ($rows as $position => $row) {
+            $rows[$position]['changed'] = isset($rows[$position + 1]) ? $this->changedFields($definition, $rows[$position + 1]['values'], $row['values']) : null;
+        }
+
         $label = $this->labelOf($model, $this->valuesOf($entry), (int) $id);
         $this->data = array_merge($this->data, [
             'title'       => lang('Entries.historyTitle', ['name' => $label]),
@@ -180,6 +185,31 @@ class Entries extends AdminController
         ]);
 
         return view('admin/entry_history', $this->data);
+    }
+
+    /**
+     * The ids of the fields the history shows whose values differ between two versions. Values are compared as the JSON
+     * they are stored as, so a number and the same digits as text differ.
+     *
+     * @param list<array<string, mixed>> $definition
+     * @param array<string, mixed>       $before
+     * @param array<string, mixed>       $after
+     *
+     * @return list<string>
+     */
+    private function changedFields(array $definition, array $before, array $after): array
+    {
+        $types   = FieldTypes::core();
+        $changed = [];
+        foreach ($definition as $field) {
+            $id = (string) $field['id'];
+            if (($field['type'] ?? '') !== 'hidden' && $types->get((string) ($field['type'] ?? '')) !== null
+                && json_encode($before[$id] ?? null, self::JSON_FLAGS) !== json_encode($after[$id] ?? null, self::JSON_FLAGS)) {
+                $changed[] = $id;
+            }
+        }
+
+        return $changed;
     }
 
     /**
