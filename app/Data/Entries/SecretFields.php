@@ -2,6 +2,8 @@
 
 namespace App\Data\Entries;
 
+use CodeIgniter\Database\BaseConnection;
+
 /**
  * The fields whose values are kept from exports and from the API, which are the text fields of the password format.
  *
@@ -39,26 +41,84 @@ final class SecretFields
     }
 
     /**
-     * Entry rows without their secret values. Each row names its own definition in `model_fields` and holds its values as
-     * JSON text in `fields`. A row of a model with no secret field is returned as it is.
+     * The ids of the fields that were a password field in any saved version of these models, by model id. A field removed
+     * from a model stays registered, so the values old entries hold for it survive, and they are still passwords.
      *
-     * @param list<array<string, mixed>> $rows
+     * @param list<int> $modelIds
+     *
+     * @return array<int, list<string>>
+     */
+    public static function pastIds(array $modelIds, ?BaseConnection $db = null): array
+    {
+        if ($modelIds === []) {
+            return [];
+        }
+
+        $found = [];
+        $rows  = ($db ?? db_connect())->table('hyper_model_revisions')->select('model_id, fields')->whereIn('model_id', $modelIds)->like('fields', 'password')->get()->getResultArray();
+
+        foreach ($rows as $row) {
+            foreach (self::ids($row['fields']) as $id) {
+                $found[(int) $row['model_id']][$id] = $id;
+            }
+        }
+
+        return array_map('array_values', $found);
+    }
+
+    /**
+     * Entry rows without their secret values. Each row names its own definition in `model_fields` and holds its values as
+     * JSON text in `fields`. A secret field is one the definition holds now or held in an earlier saved version. The
+     * `default` of a secret field is taken out of `model_fields` too. A row of a model with no secret field is returned as it is.
+     *
+     * @param list<array<string, mixed>>                          $rows
+     * @param (callable(list<int>): array<int, list<string>>)|null $past Finds the earlier secret fields of models. It reads the saved versions when left out.
      *
      * @return list<array<string, mixed>>
      */
-    public static function remove(array $rows): array
+    public static function remove(array $rows, ?callable $past = null): array
     {
-        $known = [];
+        $models = [];
+        foreach ($rows as $row) {
+            if (isset($row['model_id'])) {
+                $models[(int) $row['model_id']] = (int) $row['model_id'];
+            }
+        }
+        $earlier = ($past ?? self::pastIds(...))(array_values($models));
+        $known   = [];
 
         foreach ($rows as $index => $row) {
             $definition = (string) ($row['model_fields'] ?? '');
-            $secret     = $known[$definition] ??= self::ids($definition);
+            $current    = $known[$definition] ??= self::ids($definition);
+            $secret     = array_values(array_unique([...$current, ...($earlier[(int) ($row['model_id'] ?? 0)] ?? [])]));
             if ($secret !== [] && isset($row['fields'])) {
                 $rows[$index]['fields'] = self::strip((string) $row['fields'], $secret);
+            }
+            if ($current !== [] && isset($row['model_fields'])) {
+                $rows[$index]['model_fields'] = self::withoutDefaults($definition);
             }
         }
 
         return $rows;
+    }
+
+    /**
+     * A model definition without the `default` of its secret fields, since a default is a value too. The text is returned
+     * as it was when no secret field has one.
+     */
+    private static function withoutDefaults(string $definition): string
+    {
+        $fields  = json_decode($definition);
+        $changed = false;
+
+        foreach (is_array($fields) ? $fields : [] as $field) {
+            if (is_object($field) && ($field->type ?? null) === 'text' && ($field->format ?? null) === 'password' && property_exists($field, 'default')) {
+                unset($field->default);
+                $changed = true;
+            }
+        }
+
+        return $changed ? (string) json_encode($fields, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION) : $definition;
     }
 
     /**

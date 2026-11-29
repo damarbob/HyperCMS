@@ -28,7 +28,8 @@ class Pull extends BaseCommand
         /** @var \StarCore\Config\Star $star */
         $star = config('Star');
 
-        CLI::write("{$hyper->appName} {$hyper->appVersion} - Asset Pull", 'green');
+        helper('hyper_ui');
+        CLI::write(site_name() . " {$hyper->appVersion} - Asset Pull", 'green');
         CLI::write('');
 
         $force = (bool) (CLI::getOption('force') ?? CLI::getOption('f'));

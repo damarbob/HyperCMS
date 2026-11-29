@@ -28,7 +28,8 @@ class Publish extends BaseCommand
         /** @var \StarCore\Config\Star $star */
         $star = config('Star');
 
-        CLI::write("{$hyper->appName} {$hyper->appVersion} - Publisher", 'green');
+        helper('hyper_ui');
+        CLI::write(site_name() . " {$hyper->appVersion} - Publisher", 'green');
         CLI::write('');
 
         // Read the options.
