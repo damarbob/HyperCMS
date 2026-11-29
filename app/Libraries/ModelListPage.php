@@ -2,6 +2,7 @@
 
 namespace App\Libraries;
 
+use App\Data\Entries\SecretFields;
 use App\Fields\FieldTypes;
 
 /**
@@ -266,7 +267,7 @@ final class ModelListPage
         $html = '';
         foreach ($fields as $field) {
             $type = $this->types->get((string) ($field['type'] ?? ''));
-            if ($type === null || empty($field['filterable'])) {
+            if ($type === null || empty($field['filterable']) || SecretFields::is($field)) {
                 continue;
             }
 
