@@ -40,6 +40,7 @@ final class Module extends BaseModule
         });
 
         $routes->site(static function ($routes): void {
+            $routes->match(['GET', 'HEAD'], 'media/thumb/(:num)', 'Serve::thumb/$1');
             $routes->match(['GET', 'HEAD'], 'media/(:num)', 'Serve::file/$1');
             $routes->match(['GET', 'HEAD'], 'media/(:num)/(:any)', 'Serve::file/$1/$2');
         });

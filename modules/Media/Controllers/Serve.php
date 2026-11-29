@@ -3,6 +3,7 @@
 namespace Media\Controllers;
 
 use App\Data\Files;
+use App\Data\Thumbnails;
 use CodeIgniter\Controller;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -14,6 +15,8 @@ use CodeIgniter\HTTP\ResponseInterface;
  * type comes from the row, which was made from the content of the file, and never from the extension in the link. Nothing
  * is served with a type a browser would run: a file that is not media is sent as a download, and everything but a PDF is
  * sent with a policy that stops scripts, so an uploaded SVG cannot act as part of the site.
+ *
+ * `/media/thumb/{id}` gives a small copy of a picture under the same rules, or the file itself when there is no copy.
  */
 class Serve extends Controller
 {
@@ -26,6 +29,27 @@ class Serve extends Controller
 
     public function file($id = '', $name = ''): ResponseInterface
     {
+        [$row, $full] = $this->found($id);
+
+        return $this->send($row, $full);
+    }
+
+    public function thumb($id = ''): ResponseInterface
+    {
+        [$row, $full] = $this->found($id);
+
+        return $this->send($row, (new Thumbnails())->of($row, $full) ?? $full);
+    }
+
+    /**
+     * The row of a file of the library and its place on the disk.
+     *
+     * @return array{0: array<string, mixed>, 1: string}
+     *
+     * @throws PageNotFoundException When there is no such file.
+     */
+    private function found(mixed $id): array
+    {
         /** @var Files $files */
         $files = service('files');
         $row   = $files->find((int) $id);
@@ -34,6 +58,16 @@ class Serve extends Controller
             throw PageNotFoundException::forPageNotFound();
         }
 
+        return [$row, $full];
+    }
+
+    /**
+     * Send what is at a place on the disk as the file of a row, which is the file itself or a copy of the same type.
+     *
+     * @param array<string, mixed> $row
+     */
+    private function send(array $row, string $full): ResponseInterface
+    {
         $mime = (string) $row['mime'];
         $size = (int) filesize($full);
         $etag = '"' . md5($row['id'] . ':' . $size . ':' . filemtime($full)) . '"';

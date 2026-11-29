@@ -170,6 +170,23 @@ final class Files
     }
 
     /**
+     * The bytes of a size written as PHP's settings write it, such as `8M` or `1G`. Nothing, 0 or a negative size gives
+     * that number, which the settings read as no limit.
+     */
+    public static function bytesOf(string $size): int
+    {
+        $size   = trim($size);
+        $number = (int) $size;
+
+        return match (strtoupper(substr($size, -1))) {
+            'G'     => $number * 1024 ** 3,
+            'M'     => $number * 1024 ** 2,
+            'K'     => $number * 1024,
+            default => $number,
+        };
+    }
+
+    /**
      * Which of the kinds of `KINDS` a type belongs to, for the picker's filter.
      */
     public static function kindOf(string $mime): string
