@@ -46,9 +46,9 @@ class EntryStore
     /**
      * Save a new version of an entry.
      */
-    public function update(int $id, array $data, int $userId): void
+    public function update(int $id, array $data, int $userId, ?int $expectedRevision = null): void
     {
-        $this->writer->update($id, $data, $userId);
+        $this->writer->update($id, $data, $userId, $expectedRevision);
     }
 
     /**

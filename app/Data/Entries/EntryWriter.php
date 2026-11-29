@@ -2,6 +2,7 @@
 
 namespace App\Data\Entries;
 
+use App\Data\EditConflict;
 use App\Data\LookupException;
 use App\Data\ModelStore;
 use App\Data\NamedLock;
@@ -116,18 +117,27 @@ class EntryWriter
     /**
      * Save a new version of an entry.
      *
+     * @param int|null $expectedRevision The id of the version the caller started from, to refuse a save that would replace
+     *                                   a newer one. Null saves whatever the entry holds now.
+     *
      * @throws InvalidArgumentException When the fields cannot be used.
      * @throws LookupException          When there is no such entry.
+     * @throws EditConflict             When the live version is not the expected one.
      */
-    public function update(int $id, array $data, int $userId): void
+    public function update(int $id, array $data, int $userId, ?int $expectedRevision = null): void
     {
         $modelId         = (int) ($this->db()->table('hyper_entries')->select('model_id')->where('id', $id)->get()->getRow()->model_id ?? 0);
         [$text, $fields] = $this->payload($data['fields'] ?? null, $this->filterableKinds($modelId));
 
-        $this->locks()->run(NamedLock::forEntry($id), function () use ($id, $userId, $text, $fields): void {
+        $this->locks()->run(NamedLock::forEntry($id), function () use ($id, $userId, $text, $fields, $expectedRevision): void {
             $entry = $this->entryRow($id);
             if ($entry === null) {
                 throw new LookupException("Entry $id does not exist.");
+            }
+
+            // Checked under the lock, so no other save can slip in between this look and the write.
+            if ($expectedRevision !== null && (int) $entry['current_revision_id'] !== $expectedRevision) {
+                throw new EditConflict((int) $entry['current_revision_id'], $this->userName($entry['editor_id']), $entry['updated_at']);
             }
 
             $db  = $this->db();
@@ -777,6 +787,21 @@ class EntryWriter
         }
 
         return $this->db()->table('hyper_entry_revisions')->where('id', (int) $entry['current_revision_id'])->get()->getRowArray();
+    }
+
+    /**
+     * The username of a person, or null when there is none of that id.
+     */
+    protected function userName(int|string|null $userId): ?string
+    {
+        if ($userId === null) {
+            return null;
+        }
+
+        $users = (new EntryRows($this->db()))->users();
+        $row   = $this->db()->table($users['table'])->select($users['name'] . ' AS name')->where($users['id'], $userId)->get()->getRow();
+
+        return $row === null || $row->name === null ? null : (string) $row->name;
     }
 
     /**

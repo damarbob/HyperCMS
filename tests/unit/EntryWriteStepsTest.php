@@ -1,5 +1,6 @@
 <?php
 
+use App\Data\EditConflict;
 use App\Data\Entries\EntryEngine;
 use App\Data\Entries\EntryRepair;
 use App\Data\Entries\EntryWriter;
@@ -311,6 +312,40 @@ final class EntryWriteStepsTest extends CIUnitTestCase
         $this->assertSame(3, self::$conn->table('hyper_entry_revisions')->where('entry_id', $id)->countAllResults());
         $this->assertSame(2, $this->writer->clearHistory($id));
         $this->assertSame(1, self::$conn->table('hyper_entry_revisions')->where('entry_id', $id)->countAllResults());
+    }
+
+    public function testASaveFromAnOlderVersionIsRefusedAndWritesNothing(): void
+    {
+        // The refusal names who saved, and the account tables are Shield's, which this database does not have.
+        self::$conn->query('CREATE TABLE users (id INT PRIMARY KEY, username VARCHAR(30))');
+        self::$conn->query("INSERT INTO users VALUES (2, 'second')");
+
+        $id    = $this->writer->create(['model_id' => $this->modelId, 'fields' => '{"title":"One"}'], 1);
+        $first = (int) $this->entry($id)['current_revision_id'];
+
+        $this->writer->update($id, ['fields' => '{"title":"Two"}'], 2, $first);
+        $second = (int) $this->entry($id)['current_revision_id'];
+        $before = $this->version();
+
+        try {
+            $this->writer->update($id, ['fields' => '{"title":"Late"}'], 3, $first);
+            $this->fail('The late save should have been refused.');
+        } catch (EditConflict $e) {
+            $this->assertSame($second, $e->revisionId());
+            $this->assertSame('second', $e->editor());
+            $this->assertNotNull($e->savedAt());
+        }
+
+        $entry = $this->entry($id);
+        $this->assertSame($second, (int) $entry['current_revision_id']);
+        $this->assertSame(2, (int) $entry['editor_id']);
+        $this->assertSame(2, self::$conn->table('hyper_entry_revisions')->where('entry_id', $id)->countAllResults());
+        $this->assertSame(['title' => 'Two'], self::$stardust->get(1, (int) $entry['sd_entry_id'])?->fields);
+        $this->assertSame($before, $this->version());
+
+        // A save that names no version goes through, as every caller but the entry form does.
+        $this->writer->update($id, ['fields' => '{"title":"Three"}'], 3);
+        $this->assertSame(['title' => 'Three'], self::$stardust->get(1, (int) $this->entry($id)['sd_entry_id'])?->fields);
     }
 
     public function testSavingAModelKeepsAVersionAndLeavesNoTransactionOpen(): void
