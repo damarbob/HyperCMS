@@ -6,6 +6,7 @@
  * @var list<int> $perPages
  * @var bool      $manages
  * @var bool      $twoFactor
+ * @var bool      $hasSender
  * @var string    $error
  */
 ?>
@@ -46,6 +47,7 @@
                         <strong><?= esc(lang('Profile.twoFactorSetting')) ?></strong>
                         <span class="muted"><?= esc(lang('Profile.twoFactorSettingText')) ?></span>
                         <span class="muted"><?= esc(lang('Profile.twoFactorRecovery')) ?></span>
+                        <?php if (! $hasSender) : ?><span class="muted"><?= esc(lang('Profile.twoFactorNeedsSender')) ?></span><?php endif ?>
                     </span>
                 </label>
             </div>

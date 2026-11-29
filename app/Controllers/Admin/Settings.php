@@ -25,6 +25,12 @@ class Settings extends AdminController
             return $this->form(lang('Admin.settingsInvalid'), 422);
         }
 
+        // Without a sender no code can be sent, and nobody could finish signing in. A form that finds two-factor already on
+        // is let through, so the rest of the settings can still be saved.
+        if ($this->manages() && ! empty($post['two_factor']) && ! service('settings')->get('Hyper.twoFactor') && ! $this->hasSender()) {
+            return $this->form(lang('Profile.twoFactorNeedsSender'), 422);
+        }
+
         service('settings')->set('App.datatableEntriesPerPage', $perPage, 'user:' . user_id());
 
         // The site settings are for the people who manage settings, and a form from anyone else cannot change them.
@@ -33,6 +39,11 @@ class Settings extends AdminController
         }
 
         return redirect()->to(base_url('admin/settings'))->with('success', lang('Admin.settingsSuccessfullySaved'));
+    }
+
+    private function hasSender(): bool
+    {
+        return trim((string) service('settings')->get('Email.fromEmail')) !== '';
     }
 
     private function manages(): bool
@@ -53,6 +64,7 @@ class Settings extends AdminController
             'perPages'  => self::PER_PAGE,
             'manages'   => $this->manages(),
             'twoFactor' => (bool) service('settings')->get('Hyper.twoFactor'),
+            'hasSender' => $this->hasSender(),
             'error'     => $error,
         ]);
 

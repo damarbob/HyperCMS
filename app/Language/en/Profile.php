@@ -33,4 +33,5 @@ return [
     'twoFactorSetting'    => 'Ask for a code by email at every sign in',
     'twoFactorSettingText' => 'The site must be able to send email, or nobody can finish signing in.',
     'twoFactorRecovery'   => 'If sign in breaks, turn it off from the server with php spark hyper:user two-factor off.',
+    'twoFactorNeedsSender' => 'Two-factor can be turned on once the site has a sender address. Set email.fromEmail in .env.',
 ];

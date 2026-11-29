@@ -33,4 +33,5 @@ return [
     'twoFactorSetting'    => 'Minta kode lewat email di setiap proses masuk',
     'twoFactorSettingText' => 'Situs harus bisa mengirim email, kalau tidak, tidak ada yang bisa menyelesaikan proses masuk.',
     'twoFactorRecovery'   => 'Jika proses masuk bermasalah, matikan dari server dengan php spark hyper:user two-factor off.',
+    'twoFactorNeedsSender' => 'Verifikasi dua langkah bisa diaktifkan setelah situs punya alamat pengirim. Isi email.fromEmail di .env.',
 ];
