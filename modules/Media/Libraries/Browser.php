@@ -133,6 +133,8 @@ final class Browser
             'size'     => (int) $file['size'],
             'sizeText' => number_to_size((int) $file['size'], 1),
             'url'      => Files::url($file),
+            // What a tile shows. It is the file itself when there is no smaller copy to give.
+            'thumb'    => base_url('media/thumb/' . (int) $file['id']),
             'path'     => '/' . Files::path($file),
             'folder'   => dirname((string) $file['path']) === '.' ? '' : dirname((string) $file['path']),
             'created'  => (string) ($file['created_at'] ?? ''),

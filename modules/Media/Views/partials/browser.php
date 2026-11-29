@@ -120,7 +120,7 @@ $empty     = $files === [] && $folders === [];
                             <input type="checkbox" name="ids[]" value="<?= (int) $file['id'] ?>" data-file="<?= attr(json_encode($file, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>">
                             <span class="thumb">
                                 <?php if ($file['kind'] === 'image') : ?>
-                                    <img src="<?= attr($file['url']) ?>" alt="" loading="lazy" decoding="async">
+                                    <img src="<?= attr($file['thumb']) ?>" alt="" loading="lazy" decoding="async">
                                 <?php else : ?>
                                     <?= icon($file['kind'] === 'document' ? 'doc' : 'media') ?>
                                     <span class="ext"><?= esc(strtoupper(pathinfo($file['name'], PATHINFO_EXTENSION) ?: $file['kind'])) ?></span>
