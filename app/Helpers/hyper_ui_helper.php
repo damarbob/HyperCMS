@@ -60,6 +60,28 @@ if (! function_exists('admin_theme')) {
     }
 }
 
+if (! function_exists('site_name')) {
+    /**
+     * The name of the site, as saved on the settings page, or the one the configuration gives when none is saved. A page
+     * that is drawn before there is a database, or while it cannot be read, gets the configured one.
+     */
+    function site_name(): string
+    {
+        $configured = (string) config(\Config\Hyper::class)->appName;
+        if (\App\Libraries\Install\InstallState::current()->open()) {
+            return $configured;
+        }
+
+        try {
+            $name = setting('Hyper.appName');
+        } catch (\Throwable) {
+            return $configured;
+        }
+
+        return is_string($name) && trim($name) !== '' ? $name : $configured;
+    }
+}
+
 if (! function_exists('ui')) {
     /**
      * Draw one part of the design system, for example `ui('button', ['label' => 'Save', 'variant' => 'primary'])`.

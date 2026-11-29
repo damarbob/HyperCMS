@@ -19,7 +19,7 @@ $signed  = auth()->loggedIn();
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= esc($config->appName) ?></title>
+    <title><?= esc(site_name()) ?></title>
     <link rel="stylesheet" href="<?= $asset('ui/tokens.css') ?>">
     <link rel="stylesheet" href="<?= $asset('ui/base.css') ?>">
     <link rel="stylesheet" href="<?= $asset('ui/components.css') ?>">
@@ -28,7 +28,7 @@ $signed  = auth()->loggedIn();
 <body class="welcome">
     <main>
         <p class="version"><?= esc((string) $config->appVersion) ?></p>
-        <h1><?= esc($config->appName) ?></h1>
+        <h1><?= esc(site_name()) ?></h1>
         <p class="text"><?= esc(lang('Dashboard.welcomeText')) ?></p>
         <p class="go">
             <?= ui('button', [

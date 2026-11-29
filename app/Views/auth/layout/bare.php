@@ -7,6 +7,7 @@
  */
 
 $hyperConfig = config(\Config\Hyper::class);
+$siteName    = site_name();
 $theme       = admin_theme();
 $version     = esc((string) $hyperConfig->appVersion, 'url');
 $asset       = static fn (string $path): string => attr(base_url('assets/' . $path) . '?v=' . $version);
@@ -17,7 +18,7 @@ $asset       = static fn (string $path): string => attr(base_url('assets/' . $pa
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title><?= esc(($title ?? '') !== '' ? $title . ' · ' . $hyperConfig->appName : $hyperConfig->appName) ?></title>
+    <title><?= esc(($title ?? '') !== '' ? $title . ' · ' . $siteName : $siteName) ?></title>
     <link rel="stylesheet" href="<?= $asset('ui/tokens.css') ?>">
     <link rel="stylesheet" href="<?= $asset('ui/base.css') ?>">
     <link rel="stylesheet" href="<?= $asset('ui/components.css') ?>">
@@ -28,7 +29,7 @@ $asset       = static fn (string $path): string => attr(base_url('assets/' . $pa
         <div class="bare-card<?= ! empty($wide) ? ' wide' : '' ?>">
             <a class="brand" href="<?= attr(base_url('admin/dashboard')) ?>">
                 <span class="logo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l2.2 5.1 5.5.5-4.2 3.7 1.3 5.4L10 13.4l-4.8 2.8 1.3-5.4L2.3 7.1l5.5-.5z" /></svg></span>
-                <?= esc($hyperConfig->appName) ?>
+                <?= esc($siteName) ?>
             </a>
 
             <div class="bare-sheet">

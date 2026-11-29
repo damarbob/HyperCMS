@@ -176,7 +176,7 @@ final class AdminShell
         return [
             'hyper' => [
                 'config' => [
-                    "appName" => config(Hyper::class)->appName,
+                    "appName" => site_name(),
                     "appVersion" => config(Hyper::class)->appVersion,
                     "baseUrl" => base_url(),
                     "environment" => ENVIRONMENT,
@@ -187,7 +187,7 @@ final class AdminShell
                 ],
                 'lang' => dump_language_keys_grouped(),
             ],
-            'title' => config(Hyper::class)->appName,
+            'title' => site_name(),
             'locale' => service('request')->getLocale(),
             'uri' => $request->getUri() . '/',
             'uriSegments' => $request->getUri()->getSegments(),
