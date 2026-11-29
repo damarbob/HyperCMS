@@ -33,54 +33,6 @@
                         "deleter_id": null,
                         "deleted": 0
                     }
-                },
-                {
-                    "from": {
-                        "id": 2,
-                        "sd_model_id": 2,
-                        "name": "Product",
-                        "current_revision_id": 2,
-                        "write_version": 2,
-                        "creator_id": 1,
-                        "editor_id": 1,
-                        "deleter_id": null,
-                        "deleted": 0
-                    },
-                    "to": {
-                        "id": 2,
-                        "sd_model_id": 2,
-                        "name": "Product",
-                        "current_revision_id": 2,
-                        "write_version": 3,
-                        "creator_id": 1,
-                        "editor_id": 1,
-                        "deleter_id": null,
-                        "deleted": 0
-                    }
-                },
-                {
-                    "from": {
-                        "id": 4,
-                        "sd_model_id": 4,
-                        "name": "Scratch",
-                        "current_revision_id": 4,
-                        "write_version": 0,
-                        "creator_id": 1,
-                        "editor_id": 1,
-                        "deleter_id": 1,
-                        "deleted": 1
-                    },
-                    "to": {
-                        "id": 4,
-                        "sd_model_id": 4,
-                        "name": "Scratch",
-                        "current_revision_id": 4,
-                        "write_version": 1,
-                        "creator_id": 1,
-                        "editor_id": 1,
-                        "deleter_id": 1,
-                        "deleted": 1
-                    }
                 }
             ]
         },
@@ -129,39 +81,6 @@
                     "editor_id": 1,
                     "deleter_id": 1,
                     "deleted": 1
-                },
-                {
-                    "id": 37,
-                    "model_id": 2,
-                    "in_sd": 0,
-                    "current_revision_id": 37,
-                    "payload_bytes": 0,
-                    "creator_id": 1,
-                    "editor_id": 1,
-                    "deleter_id": 1,
-                    "deleted": 1
-                },
-                {
-                    "id": 41,
-                    "model_id": 4,
-                    "in_sd": 0,
-                    "current_revision_id": 41,
-                    "payload_bytes": 0,
-                    "creator_id": 1,
-                    "editor_id": 1,
-                    "deleter_id": 1,
-                    "deleted": 1
-                },
-                {
-                    "id": 42,
-                    "model_id": 4,
-                    "in_sd": 0,
-                    "current_revision_id": 42,
-                    "payload_bytes": 0,
-                    "creator_id": 1,
-                    "editor_id": 1,
-                    "deleter_id": 1,
-                    "deleted": 1
                 }
             ]
         },
@@ -189,24 +108,6 @@
                     "id": 25,
                     "entry_id": 25,
                     "fields": "{\"title\":\"Sample post 25\",\"views\":250,\"body\":\"<p>Body of post 25 with <em>markup</em> and a \\\"quote\\\" and a back\\\\slash ?</p>\"}",
-                    "creator_id": 1
-                },
-                {
-                    "id": 37,
-                    "entry_id": 37,
-                    "fields": "{\"sku\":\"SKU-012\",\"price\":null,\"category\":\"b\",\"added\":\"2026-03-12 08:00:00\"}",
-                    "creator_id": 1
-                },
-                {
-                    "id": 41,
-                    "entry_id": 41,
-                    "fields": "{\"note\":\"one\"}",
-                    "creator_id": 1
-                },
-                {
-                    "id": 42,
-                    "entry_id": 42,
-                    "fields": "{\"note\":\"two\"}",
                     "creator_id": 1
                 }
             ]

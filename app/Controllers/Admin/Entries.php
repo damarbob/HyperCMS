@@ -3,6 +3,8 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\AdminController;
+use App\Data\EditConflict;
+use App\Data\Entries\SecretFields;
 use App\Fields\FieldTypes;
 use App\Libraries\AllEntriesPage;
 use App\Libraries\ModelListPage;
@@ -71,6 +73,35 @@ class Entries extends AdminController
         return $this->form($model, $entry, $this->valuesOf($entry), []);
     }
 
+    /**
+     * The form of a new entry, filled with the values of an existing one. Nothing is written until it is created.
+     *
+     * Passwords start empty, and so do files for a person who may not use the media library, since a save would not keep
+     * them.
+     */
+    public function duplicate($modelId, $id)
+    {
+        $model = $this->model($modelId, 'entries.create');
+        if (! is_array($model)) {
+            return $model;
+        }
+        $entry = $this->entry($model, $id);
+        if (! is_array($entry)) {
+            return $entry;
+        }
+
+        $stored = $this->valuesOf($entry);
+        $values = [];
+        foreach ($this->definition($model) as $field) {
+            $left = SecretFields::is($field) || (($field['type'] ?? '') === 'file' && ! can('media.manage'));
+            $values[$field['id']] = $left ? null : ($stored[$field['id']] ?? null);
+        }
+
+        $heading = lang('Entries.copyTitle', ['model' => $model['name'], 'name' => $this->labelOf($model, $stored, (int) $id)]);
+
+        return $this->form($model, null, $values, [], heading: $heading);
+    }
+
     public function create($modelId)
     {
         $model = $this->model($modelId, 'entries.create');
@@ -86,11 +117,12 @@ class Entries extends AdminController
                 return $this->form($model, null, $values, [], $e->getMessage(), 422);
             }
 
-            $edit = base_url('admin/model/' . (int) $modelId . '/' . $id . '/edit');
+            // The second button of a new form asks for another empty one in place of the entry just made.
+            $to = base_url('admin/model/' . (int) $modelId . ($this->request->getPost('then') === 'new' ? '/new' : '/' . $id . '/edit'));
             session()->setFlashdata('success', lang('Entries.created'));
 
             // htmx follows this header, and a plain form post follows the redirect.
-            return $this->isHtmx() ? $this->response->setHeader('HX-Redirect', $edit)->setStatusCode(204) : redirect()->to($edit);
+            return $this->isHtmx() ? $this->response->setHeader('HX-Redirect', $to)->setStatusCode(204) : redirect()->to($to);
         }
 
         return $this->form($model, null, $values, $errors, lang('Entries.fixErrors'), 422);
@@ -112,8 +144,17 @@ class Entries extends AdminController
             return $this->form($model, $entry, $values, $errors, lang('Entries.fixErrors'), 422);
         }
 
+        // The form names the version it was drawn from, so a save never replaces one the person has not seen.
+        $revision = $this->request->getPost('revision');
+        $revision = is_string($revision) && ctype_digit($revision) && (int) $revision > 0 ? (int) $revision : null;
+
         try {
-            service('entryStore')->update((int) $id, ['fields' => json_encode($values, self::JSON_FLAGS)], (int) auth()->user()->id);
+            service('entryStore')->update((int) $id, ['fields' => json_encode($values, self::JSON_FLAGS)], (int) auth()->user()->id, $revision);
+        } catch (EditConflict $e) {
+            // The form keeps what was typed and now names the newer version, so saving again replaces it on purpose.
+            $live = service('entryStore')->findArray((int) $id);
+
+            return $this->form($model, is_array($live) ? $live : $entry, $values, [], $this->conflictMessage($e), 409, '', true);
         } catch (InvalidArgumentException | RuntimeException $e) {
             return $this->form($model, $entry, $values, [], $e->getMessage(), 422);
         }
@@ -154,6 +195,11 @@ class Entries extends AdminController
             ];
         }
 
+        // Each version is compared with the one saved before it, which is the next in the list. The oldest has none.
+        foreach ($rows as $position => $row) {
+            $rows[$position]['changed'] = isset($rows[$position + 1]) ? $this->changedFields($definition, $rows[$position + 1]['values'], $row['values']) : null;
+        }
+
         $label = $this->labelOf($model, $this->valuesOf($entry), (int) $id);
         $this->data = array_merge($this->data, [
             'title'       => lang('Entries.historyTitle', ['name' => $label]),
@@ -170,6 +216,31 @@ class Entries extends AdminController
         ]);
 
         return view('admin/entry_history', $this->data);
+    }
+
+    /**
+     * The ids of the fields the history shows whose values differ between two versions. Values are compared as the JSON
+     * they are stored as, so a number and the same digits as text differ.
+     *
+     * @param list<array<string, mixed>> $definition
+     * @param array<string, mixed>       $before
+     * @param array<string, mixed>       $after
+     *
+     * @return list<string>
+     */
+    private function changedFields(array $definition, array $before, array $after): array
+    {
+        $types   = FieldTypes::core();
+        $changed = [];
+        foreach ($definition as $field) {
+            $id = (string) $field['id'];
+            if (($field['type'] ?? '') !== 'hidden' && $types->get((string) ($field['type'] ?? '')) !== null
+                && json_encode($before[$id] ?? null, self::JSON_FLAGS) !== json_encode($after[$id] ?? null, self::JSON_FLAGS)) {
+                $changed[] = $id;
+            }
+        }
+
+        return $changed;
     }
 
     /**
@@ -300,7 +371,7 @@ class Entries extends AdminController
         return $this->isHtmx() ? $this->response->setHeader('HX-Redirect', $to)->setStatusCode(204) : redirect()->to($to);
     }
     /**
-     * Delete everything in the trash of every model for good. Only a person who may purge can do it.
+     * Delete everything in the trash of this model for good. Only a person who may purge can do it.
      */
     public function purge($modelId)
     {
@@ -313,12 +384,39 @@ class Entries extends AdminController
         }
 
         try {
-            service('entryStore')->emptyTrash();
+            service('entryStore')->emptyTrash((int) $modelId);
         } catch (InvalidArgumentException | RuntimeException $e) {
             return $this->list($model, 'bad', $e->getMessage());
         }
 
         return $this->list($model, 'ok', lang('Entries.emptied'));
+    }
+
+    /**
+     * Delete the ticked entries of the trash for good. It takes the same permissions as emptying the trash.
+     */
+    public function purgeSelected($modelId)
+    {
+        $model = $this->model($modelId, 'entries.delete');
+        if (! is_array($model)) {
+            return $model;
+        }
+        if (! can('entries.purge')) {
+            return $this->list($model, 'bad', lang('Entries.notAllowed'));
+        }
+
+        $ids = $this->idsOfModel((int) $modelId, true);
+        if ($ids === []) {
+            return $this->list($model, 'bad', lang('Entries.noneSelected'));
+        }
+
+        try {
+            service('entryStore')->purge($ids);
+        } catch (InvalidArgumentException | RuntimeException $e) {
+            return $this->list($model, 'bad', $e->getMessage());
+        }
+
+        return $this->list($model, 'ok', lang('Entries.purged'));
     }
 
     /* Helpers ----------------------------------------------------------------------------------------------- */
@@ -481,6 +579,16 @@ class Entries extends AdminController
         return [$values, $errors];
     }
 
+    private function conflictMessage(EditConflict $conflict): string
+    {
+        $date = FieldTypes::core()->get('datetime')->cell($conflict->savedAt(), ['id' => 'x', 'type' => 'datetime']);
+
+        return lang('Entries.editConflict', [
+            'name' => $conflict->editor() ?? lang('Entries.someoneElse'),
+            'date' => html_entity_decode(strip_tags($date), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+        ]);
+    }
+
     /**
      * Draw the form, as a whole page or, for htmx, as the form alone.
      *
@@ -489,11 +597,15 @@ class Entries extends AdminController
      * @param array<string, mixed>      $values
      * @param array<string, string>     $errors
      */
-    private function form(array $model, ?array $entry, array $values, array $errors, string $message = '', int $status = 200, string $saved = '')
+    private function form(array $model, ?array $entry, array $values, array $errors, string $message = '', int $status = 200, string $saved = '', bool $conflict = false, string $heading = '')
     {
         $id   = (int) $model['id'];
         $mode = $entry === null ? 'new' : 'edit';
+        if ($heading === '') {
+            $heading = lang($mode === 'new' ? 'Entries.newTitle' : 'Entries.editTitle', ['model' => $model['name']]);
+        }
         $data = [
+            'heading'     => $heading,
             'model'       => $model,
             'entry'       => $entry,
             'mode'        => $mode,
@@ -503,8 +615,9 @@ class Entries extends AdminController
             'types'       => FieldTypes::core(),
             'formUrl'     => $mode === 'new' ? base_url("admin/model/$id") : base_url("admin/model/$id/{$entry['id']}"),
             'listUrl'     => base_url("admin/model/$id"),
-            'can'         => ['update' => can($mode === 'new' ? 'entries.create' : 'entries.update', $id), 'delete' => can('entries.delete', $id), 'history' => can('entries.history', $id)],
+            'can'         => ['update' => can($mode === 'new' ? 'entries.create' : 'entries.update', $id), 'delete' => can('entries.delete', $id), 'history' => can('entries.history', $id), 'create' => can('entries.create', $id)],
             'message'     => $message,
+            'conflict'    => $conflict,
         ];
 
         // A module puts its own button beside the save button, as the paging system puts the editor button.
@@ -512,14 +625,13 @@ class Entries extends AdminController
 
         if ($this->isHtmx() && ! $this->request->hasHeader('HX-History-Restore-Request')) {
             $response = $this->response->setStatusCode($status)->setBody(view('admin/partials/entry_form', $data));
-            $toast    = $status === 422 ? ['type' => 'bad', 'message' => $message] : ($saved !== '' ? ['type' => 'ok', 'message' => $saved] : null);
+            $toast    = in_array($status, [409, 422], true) ? ['type' => 'bad', 'message' => $message] : ($saved !== '' ? ['type' => 'ok', 'message' => $saved] : null);
 
             return $toast === null ? $response : $response->setHeader('HX-Trigger', json_encode(['hyper:toast' => $toast], JSON_UNESCAPED_UNICODE));
         }
 
-        $name = $mode === 'new' ? lang('Entries.newTitle', ['model' => $model['name']]) : lang('Entries.editTitle', ['model' => $model['name']]);
         $this->data = array_merge($this->data, $data, [
-            'title'  => $name,
+            'title'  => $heading,
             'crumbs' => [[lang('Admin.entries'), base_url('admin/entries')], [$model['name'], $data['listUrl']], [$mode === 'new' ? lang('Entries.create') : $this->labelOf($model, $values, (int) ($entry['id'] ?? 0)), null]],
         ]);
 

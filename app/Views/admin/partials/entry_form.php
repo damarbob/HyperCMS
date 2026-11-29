@@ -3,6 +3,7 @@
  * The whole entry screen below the top bar: the title, the form, the details beside it and the bar that offers to save.
  * A save swaps this part, so the title and the details show the new version and an error shows under its field.
  *
+ * @var string                    $heading     The title of the screen.
  * @var array<string, mixed>      $model
  * @var array<string, mixed>|null $entry
  * @var string                    $mode        `new` or `edit`
@@ -12,10 +13,10 @@
  * @var App\Fields\FieldTypes     $types
  * @var array<string, bool>       $can
  * @var string                    $toolbar     HTML that modules add beside the save button.
+ * @var bool                      $conflict    Whether the save was refused because a newer version is live.
  */
 
 $isNew    = $mode === 'new';
-$name     = $isNew ? lang('Entries.newTitle', ['model' => $model['name']]) : lang('Entries.editTitle', ['model' => $model['name']]);
 $entryId  = (int) ($entry['id'] ?? 0);
 $labelKey = $model['label_field'] ?? null;
 $subtitle = '';
@@ -28,40 +29,56 @@ $stamp = static fn (?string $value): string => $value === null || $value === '' 
 <div id="entry" class="stack" style="gap: var(--s5)">
     <div class="page-head">
         <div>
-            <h1><?= esc($name) ?></h1>
+            <h1><?= esc($heading) ?></h1>
             <?php if ($subtitle !== '') : ?><p><?= esc($subtitle) ?><?= ! empty($entry['edited_by']) ? ' · ' . esc(lang('Entries.by', ['name' => (string) $entry['edited_by']])) : '' ?></p><?php endif ?>
         </div>
         <div class="actions">
             <?= $toolbar ?>
             <?php if (! $isNew && $can['history']) : ?><?= ui('button', ['label' => lang('Entries.history'), 'href' => base_url('admin/model/' . (int) $model['id'] . '/' . $entryId . '/history'), 'icon' => 'history']) ?><?php endif ?>
+            <?php if (! $isNew && $can['create']) : ?><?= ui('button', ['label' => lang('Entries.duplicate'), 'href' => base_url('admin/model/' . (int) $model['id'] . '/' . $entryId . '/duplicate'), 'icon' => 'copy']) ?><?php endif ?>
+            <?php if ($isNew && $can['update']) : ?><?= ui('button', ['label' => lang('Entries.createAnother'), 'type' => 'submit', 'attrs' => ['form' => 'entry-form', 'name' => 'then', 'value' => 'new']]) ?><?php endif ?>
             <?php if ($can['update']) : ?><?= ui('button', ['label' => $isNew ? lang('Entries.create') : lang('Entries.save'), 'type' => 'submit', 'variant' => 'primary', 'attrs' => ['form' => 'entry-form']]) ?><?php endif ?>
         </div>
     </div>
 
     <div class="form-grid">
         <form id="entry-form" method="post" action="<?= attr($formUrl) ?>" novalidate class="fields"
-            x-data="{ dirty: <?= $errors !== [] ? 'true' : 'false' ?> }" @input="dirty = true" @change="dirty = true"
+            x-data="{ dirty: <?= $errors !== [] || $message !== '' ? 'true' : 'false' ?> }" @input="dirty = true" @change="dirty = true"
             <?php if ($can['update']) : ?>hx-post="<?= attr($formUrl) ?>" hx-target="#entry" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]"<?php endif ?>>
             <?= csrf_field() ?>
+            <?php if (! $isNew) : ?><input type="hidden" name="revision" value="<?= (int) ($entry['data_id'] ?? 0) ?>"><?php endif ?>
 
             <?php if ($message !== '') : ?>
-                <div class="alert" role="alert"><?= icon('alert') ?><span><?= esc($message) ?></span></div>
+                <div class="alert" role="alert">
+                    <?= icon('alert') ?>
+                    <span>
+                        <?= esc($message) ?>
+                        <?php if ($conflict) : ?><a href="<?= attr($formUrl . '/edit') ?>" target="_blank" rel="noopener"><?= esc(lang('Entries.openTheirs')) ?></a><?php endif ?>
+                    </span>
+                </div>
             <?php endif ?>
 
             <?php if ($definitions === []) : ?>
                 <div class="panel"><?= ui('emptyState', ['title' => lang('Entries.noFields'), 'icon' => 'models']) ?></div>
             <?php endif ?>
 
+            <?php // A disabled fieldset turns off every control inside it, for a person who may only read the entry. ?>
+            <?php if (! $can['update']) : ?>
+                <p class="muted" role="note"><?= esc(lang('Entries.readOnly')) ?></p>
+                <fieldset disabled class="fields fields-readonly">
+            <?php endif ?>
             <?php foreach ($definitions as $field) : ?>
                 <?php $type = $types->get((string) ($field['type'] ?? '')); ?>
                 <?php if ($type !== null) : ?><?= $type->input($values[$field['id']] ?? null, $field, $errors[$field['id']] ?? null) ?><?php endif ?>
             <?php endforeach ?>
+            <?php if (! $can['update']) : ?></fieldset><?php endif ?>
 
             <?php if ($can['update'] && $definitions !== []) : ?>
                 <div class="float-bar" x-show="dirty" x-cloak role="region" aria-label="<?= attr(lang('Entries.save')) ?>">
                     <span class="state"><span class="dot"></span><?= esc(lang('Entries.unsaved')) ?></span>
                     <?php if ($errors !== []) : ?><span class="muted"><?= esc(lang('Entries.needsAttention', ['count' => count($errors)])) ?></span><?php endif ?>
                     <a class="btn" href="<?= attr($isNew ? $listUrl : base_url('admin/model/' . (int) $model['id'] . '/' . $entryId . '/edit')) ?>"><?= esc(lang('Entries.discard')) ?></a>
+                    <?php if ($isNew) : ?><button class="btn" type="submit" name="then" value="new"><?= esc(lang('Entries.createAnother')) ?></button><?php endif ?>
                     <button class="btn primary" type="submit"><span><?= esc($isNew ? lang('Entries.create') : lang('Entries.save')) ?></span><span class="spin" aria-hidden="true"></span></button>
                 </div>
             <?php endif ?>

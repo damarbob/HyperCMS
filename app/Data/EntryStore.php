@@ -46,9 +46,9 @@ class EntryStore
     /**
      * Save a new version of an entry.
      */
-    public function update(int $id, array $data, int $userId): void
+    public function update(int $id, array $data, int $userId, ?int $expectedRevision = null): void
     {
-        $this->writer->update($id, $data, $userId);
+        $this->writer->update($id, $data, $userId, $expectedRevision);
     }
 
     /**
@@ -76,11 +76,19 @@ class EntryStore
     }
 
     /**
-     * Delete the trashed entries for good.
+     * Delete the trashed entries for good, of one model or of every model.
      */
-    public function emptyTrash(): void
+    public function emptyTrash(?int $modelId = null): void
     {
-        $this->writer->emptyTrash();
+        $this->writer->emptyTrash($modelId);
+    }
+
+    /**
+     * Delete these trashed entries for good.
+     */
+    public function purge(array $ids): void
+    {
+        $this->writer->purge($ids);
     }
 
     /**
