@@ -76,6 +76,7 @@ return [
     'noModel'          => 'Model itu tidak ada.',
     'noEntry'          => 'Entri itu tidak ada.',
     'noFields'         => 'Model ini belum punya isian. Tambahkan di pembangun model.',
+    'readOnly'         => 'Anda bisa membaca entri ini, tapi tidak bisa mengubahnya.',
     'fixErrors'        => 'Ada isian yang perlu diperiksa.',
 
     // Riwayat versi satu entri

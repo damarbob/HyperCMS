@@ -77,6 +77,7 @@ return [
     'noEntry'          => 'There is no such entry.',
     'noFields'         => 'This model has no fields yet. Add some in the model builder.',
     'fixErrors'        => 'Some fields need your attention.',
+    'readOnly'         => 'You can read this entry but not change it.',
 
     // The version history of one entry
     'historyTitle'     => 'Versions of {name}',

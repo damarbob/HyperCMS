@@ -261,6 +261,7 @@
 @layer components {
   .form-grid { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: var(--s6); align-items: start; }
   .fields { display: flex; flex-direction: column; gap: var(--s5); max-width: 760px; min-width: 0; }
+  .fields-readonly { border: 0; margin: 0; padding: 0; }
   .details { position: sticky; top: calc(var(--bar) + var(--s5)); }
   .details-links { padding: var(--s3) var(--s4); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--s2); font-size: var(--t-sm); }
   .link-danger { border: 0; background: transparent; padding: 0; color: var(--bad); cursor: pointer; font: inherit; text-align: left; }

@@ -49,6 +49,7 @@
         branding: false,
         promotion: false,
         height: 380,
+        readonly: !!box.closest('fieldset[disabled]'),
         relative_urls: false,
         document_base_url: meta('site-base'),
         plugins: 'advlist autolink lists link image media charmap searchreplace code fullscreen table wordcount',
@@ -101,7 +102,8 @@
       if (box.dataset.islandReady) return;
       box.dataset.islandReady = '1';
       if (box.dataset.island === 'richtext') richText(box);
-      else if (box.dataset.island === 'code') code(box);
+      // A box that cannot be typed in needs no Tab key of its own.
+      else if (box.dataset.island === 'code' && !box.closest('fieldset[disabled]')) code(box);
     });
   }
 

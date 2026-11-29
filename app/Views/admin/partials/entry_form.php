@@ -60,10 +60,16 @@ $stamp = static fn (?string $value): string => $value === null || $value === '' 
                 <div class="panel"><?= ui('emptyState', ['title' => lang('Entries.noFields'), 'icon' => 'models']) ?></div>
             <?php endif ?>
 
+            <?php // A disabled fieldset turns off every control inside it, for a person who may only read the entry. ?>
+            <?php if (! $can['update']) : ?>
+                <p class="muted" role="note"><?= esc(lang('Entries.readOnly')) ?></p>
+                <fieldset disabled class="fields fields-readonly">
+            <?php endif ?>
             <?php foreach ($definitions as $field) : ?>
                 <?php $type = $types->get((string) ($field['type'] ?? '')); ?>
                 <?php if ($type !== null) : ?><?= $type->input($values[$field['id']] ?? null, $field, $errors[$field['id']] ?? null) ?><?php endif ?>
             <?php endforeach ?>
+            <?php if (! $can['update']) : ?></fieldset><?php endif ?>
 
             <?php if ($can['update'] && $definitions !== []) : ?>
                 <div class="float-bar" x-show="dirty" x-cloak role="region" aria-label="<?= attr(lang('Entries.save')) ?>">
