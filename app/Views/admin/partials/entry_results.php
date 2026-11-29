@@ -68,6 +68,9 @@ $carry = ['q' => $request['q'], 'sort' => $request['sort'], 'dir' => $request['d
                     <span class="state"><span class="dot"></span><strong x-text="count"></strong> <?= esc(lang('Entries.selectedLabel')) ?></span>
                     <?php if ($trash) : ?>
                         <button class="btn" type="submit"><?= icon('refresh') ?><span><?= esc(lang('Entries.restore')) ?></span></button>
+                        <?php if ($can['purge']) : ?>
+                            <button class="btn danger" type="submit" formaction="<?= attr($urls['purgeSelected']) ?>" hx-post="<?= attr($urls['purgeSelected']) ?>" hx-target="#entries" hx-swap="outerHTML" hx-confirm="<?= attr(lang('Entries.confirmPurge')) ?>"><?= icon('trash') ?><span><?= esc(lang('Entries.deleteForever')) ?></span></button>
+                        <?php endif ?>
                     <?php else : ?>
                         <button class="btn danger" type="submit" hx-confirm="<?= attr(lang('Entries.confirmTrash')) ?>"><?= icon('trash') ?><span><?= esc(lang('Entries.moveToTrash')) ?></span></button>
                     <?php endif ?>

@@ -91,6 +91,7 @@ final class ModelListPage
                 'export'  => $this->url($base . '/export', $request, ['page' => 1]),
                 'trash'   => $base . '/trash',
                 'restore' => $base . '/restore',
+                'purgeSelected' => $base . '/purge-selected',
                 'live'    => $this->url($base, $request, ['trash' => false, 'page' => 1, 'sort' => '', 'f' => []]),
                 'bin'     => $this->url($base, $request, ['trash' => true, 'page' => 1, 'sort' => '', 'f' => []]),
             ],

@@ -331,6 +331,33 @@ class Entries extends AdminController
         return $this->list($model, 'ok', lang('Entries.emptied'));
     }
 
+    /**
+     * Delete the ticked entries of the trash for good. It takes the same permissions as emptying the trash.
+     */
+    public function purgeSelected($modelId)
+    {
+        $model = $this->model($modelId, 'entries.delete');
+        if (! is_array($model)) {
+            return $model;
+        }
+        if (! can('entries.purge')) {
+            return $this->list($model, 'bad', lang('Entries.notAllowed'));
+        }
+
+        $ids = $this->idsOfModel((int) $modelId, true);
+        if ($ids === []) {
+            return $this->list($model, 'bad', lang('Entries.noneSelected'));
+        }
+
+        try {
+            service('entryStore')->purge($ids);
+        } catch (InvalidArgumentException | RuntimeException $e) {
+            return $this->list($model, 'bad', $e->getMessage());
+        }
+
+        return $this->list($model, 'ok', lang('Entries.purged'));
+    }
+
     /* Helpers ----------------------------------------------------------------------------------------------- */
 
     /**

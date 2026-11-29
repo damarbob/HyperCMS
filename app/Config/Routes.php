@@ -32,6 +32,7 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin'], static functio
                 $routes->post('trash', 'Entries::trash/$1');
                 $routes->post('restore', 'Entries::restore/$1');
                 $routes->post('purge', 'Entries::purge/$1');
+                $routes->post('purge-selected', 'Entries::purgeSelected/$1');
                 $routes->get('(:num)/edit', 'Entries::edit/$1/$2');
                 $routes->post('(:num)', 'Entries::update/$1/$2');
                 $routes->post('(:num)/trash', 'Entries::trashOne/$1/$2');
