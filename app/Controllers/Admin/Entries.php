@@ -117,11 +117,12 @@ class Entries extends AdminController
                 return $this->form($model, null, $values, [], $e->getMessage(), 422);
             }
 
-            $edit = base_url('admin/model/' . (int) $modelId . '/' . $id . '/edit');
+            // The second button of a new form asks for another empty one in place of the entry just made.
+            $to = base_url('admin/model/' . (int) $modelId . ($this->request->getPost('then') === 'new' ? '/new' : '/' . $id . '/edit'));
             session()->setFlashdata('success', lang('Entries.created'));
 
             // htmx follows this header, and a plain form post follows the redirect.
-            return $this->isHtmx() ? $this->response->setHeader('HX-Redirect', $edit)->setStatusCode(204) : redirect()->to($edit);
+            return $this->isHtmx() ? $this->response->setHeader('HX-Redirect', $to)->setStatusCode(204) : redirect()->to($to);
         }
 
         return $this->form($model, null, $values, $errors, lang('Entries.fixErrors'), 422);

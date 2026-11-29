@@ -56,6 +56,7 @@ return [
     'savedAt'          => 'Disimpan {when}',
     'save'             => 'Simpan perubahan',
     'create'           => 'Buat',
+    'createAnother'    => 'Buat lalu tambah lagi',
     'discard'          => 'Buang',
     'unsaved'          => 'Perubahan belum disimpan',
     'needsAttention'   => '{count} isian perlu diperiksa',

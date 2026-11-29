@@ -36,6 +36,7 @@ $stamp = static fn (?string $value): string => $value === null || $value === '' 
             <?= $toolbar ?>
             <?php if (! $isNew && $can['history']) : ?><?= ui('button', ['label' => lang('Entries.history'), 'href' => base_url('admin/model/' . (int) $model['id'] . '/' . $entryId . '/history'), 'icon' => 'history']) ?><?php endif ?>
             <?php if (! $isNew && $can['create']) : ?><?= ui('button', ['label' => lang('Entries.duplicate'), 'href' => base_url('admin/model/' . (int) $model['id'] . '/' . $entryId . '/duplicate'), 'icon' => 'copy']) ?><?php endif ?>
+            <?php if ($isNew && $can['update']) : ?><?= ui('button', ['label' => lang('Entries.createAnother'), 'type' => 'submit', 'attrs' => ['form' => 'entry-form', 'name' => 'then', 'value' => 'new']]) ?><?php endif ?>
             <?php if ($can['update']) : ?><?= ui('button', ['label' => $isNew ? lang('Entries.create') : lang('Entries.save'), 'type' => 'submit', 'variant' => 'primary', 'attrs' => ['form' => 'entry-form']]) ?><?php endif ?>
         </div>
     </div>
@@ -77,6 +78,7 @@ $stamp = static fn (?string $value): string => $value === null || $value === '' 
                     <span class="state"><span class="dot"></span><?= esc(lang('Entries.unsaved')) ?></span>
                     <?php if ($errors !== []) : ?><span class="muted"><?= esc(lang('Entries.needsAttention', ['count' => count($errors)])) ?></span><?php endif ?>
                     <a class="btn" href="<?= attr($isNew ? $listUrl : base_url('admin/model/' . (int) $model['id'] . '/' . $entryId . '/edit')) ?>"><?= esc(lang('Entries.discard')) ?></a>
+                    <?php if ($isNew) : ?><button class="btn" type="submit" name="then" value="new"><?= esc(lang('Entries.createAnother')) ?></button><?php endif ?>
                     <button class="btn primary" type="submit"><span><?= esc($isNew ? lang('Entries.create') : lang('Entries.save')) ?></span><span class="spin" aria-hidden="true"></span></button>
                 </div>
             <?php endif ?>

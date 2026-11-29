@@ -56,6 +56,7 @@ return [
     'savedAt'          => 'Saved {when}',
     'save'             => 'Save changes',
     'create'           => 'Create',
+    'createAnother'    => 'Create and add another',
     'discard'          => 'Discard',
     'unsaved'          => 'Unsaved changes',
     'needsAttention'   => '{count} fields need attention',
