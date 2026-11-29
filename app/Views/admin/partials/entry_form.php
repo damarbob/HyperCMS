@@ -33,7 +33,7 @@ $stamp = static fn (?string $value): string => $value === null || $value === '' 
         </div>
         <div class="actions">
             <?= $toolbar ?>
-            <?= ui('button', ['label' => lang('Entries.history'), 'href' => base_url('admin/model/' . (int) $model['id'] . '/' . $entryId . '/history'), 'icon' => 'history']) ?>
+            <?php if (! $isNew && $can['history']) : ?><?= ui('button', ['label' => lang('Entries.history'), 'href' => base_url('admin/model/' . (int) $model['id'] . '/' . $entryId . '/history'), 'icon' => 'history']) ?><?php endif ?>
             <?php if ($can['update']) : ?><?= ui('button', ['label' => $isNew ? lang('Entries.create') : lang('Entries.save'), 'type' => 'submit', 'variant' => 'primary', 'attrs' => ['form' => 'entry-form']]) ?><?php endif ?>
         </div>
     </div>
@@ -44,9 +44,7 @@ $stamp = static fn (?string $value): string => $value === null || $value === '' 
             <?php if ($can['update']) : ?>hx-post="<?= attr($formUrl) ?>" hx-target="#entry" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]"<?php endif ?>>
             <?= csrf_field() ?>
 
-            <?php if ($errors !== [] && $message !== '') : ?>
-                <div class="alert" role="alert"><?= icon('alert') ?><span><?= esc($message) ?></span></div>
-            <?php elseif ($message !== '') : ?>
+            <?php if ($message !== '') : ?>
                 <div class="alert" role="alert"><?= icon('alert') ?><span><?= esc($message) ?></span></div>
             <?php endif ?>
 
