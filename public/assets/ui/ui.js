@@ -21,11 +21,13 @@
     // Nothing here needs eval, and a request may only go to this site.
     htmx.config.allowEval = false;
     htmx.config.selfRequestsOnly = true;
-    // A 422 holds a form with its errors, so it is swapped in. Other errors are not, and show a toast.
+    // A 422 holds a form with its errors, and a 409 a form that met a newer save, so both are swapped in. Other errors
+    // are not, and show a toast.
     htmx.config.responseHandling = [
       { code: '204', swap: false },
       { code: '[23]..', swap: true },
       { code: '422', swap: true, error: false },
+      { code: '409', swap: true, error: false },
       { code: '[45]..', swap: false, error: true },
     ];
   });
