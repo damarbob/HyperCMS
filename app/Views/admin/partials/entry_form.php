@@ -80,7 +80,7 @@ $stamp = static fn (?string $value): string => $value === null || $value === '' 
                 <div class="details-links">
                     <?php if ($can['history']) : ?><a href="<?= attr(base_url('admin/model/' . (int) $model['id'] . '/' . $entryId . '/history')) ?>"><?= esc(lang('Entries.seeHistory')) ?></a><?php endif ?>
                     <?php if ($can['delete']) : ?>
-                        <form method="post" action="<?= attr($formUrl . '/trash') ?>" hx-post="<?= attr($formUrl . '/trash') ?>" hx-confirm="<?= attr(lang('Entries.confirmTrash')) ?>">
+                        <form method="post" action="<?= attr($formUrl . '/trash') ?>" hx-post="<?= attr($formUrl . '/trash') ?>" hx-confirm="<?= attr(lang('Entries.confirmTrashOne')) ?>">
                             <?= csrf_field() ?>
                             <button class="link-danger" type="submit"><?= esc(lang('Entries.trashThis')) ?></button>
                         </form>

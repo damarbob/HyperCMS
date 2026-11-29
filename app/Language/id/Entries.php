@@ -33,6 +33,7 @@ return [
     'restore'          => 'Pulihkan',
     'emptyTrash'       => 'Kosongkan sampah semua model',
     'confirmTrash'     => 'Pindahkan entri yang dipilih ke tempat sampah? Anda bisa memulihkannya selama sampah belum dikosongkan.',
+    'confirmTrashOne'  => 'Pindahkan entri ini ke tempat sampah? Anda bisa memulihkannya selama sampah belum dikosongkan.',
     'confirmEmptyTrash' => 'Hapus permanen semua isi tempat sampah dari semua model? Tindakan ini tidak bisa dibatalkan.',
     'trashed'          => 'Dipindahkan ke tempat sampah.',
     'restored'         => 'Sudah dipulihkan.',
