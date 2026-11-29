@@ -13,6 +13,11 @@ use App\Data\Files;
 final class EntryCsv
 {
     /**
+     * The mark at the start of a file that tells a spreadsheet to read it as UTF-8.
+     */
+    public const BOM = "\xEF\xBB\xBF";
+
+    /**
      * The text of one value, for the field it belongs to.
      *
      * @param array<string, mixed> $definition
@@ -59,15 +64,26 @@ final class EntryCsv
     public static function write(array $header, array $rows): string
     {
         $handle = fopen('php://temp', 'r+');
-        fputcsv($handle, $header, ',', '"', '\\');
+        self::writeTo($handle, $header);
         foreach ($rows as $row) {
-            fputcsv($handle, $row, ',', '"', '\\');
+            self::writeTo($handle, $row);
         }
         rewind($handle);
         $text = (string) stream_get_contents($handle);
         fclose($handle);
 
-        return "\xEF\xBB\xBF" . $text;
+        return self::BOM . $text;
+    }
+
+    /**
+     * Add one row to an open file or stream. The cells are written as given, so each must come from `value()` or `safe()`.
+     *
+     * @param resource     $handle
+     * @param list<string> $row
+     */
+    public static function writeTo($handle, array $row): void
+    {
+        fputcsv($handle, $row, ',', '"', '\\');
     }
 
     /**

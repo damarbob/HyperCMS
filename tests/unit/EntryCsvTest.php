@@ -63,6 +63,24 @@ final class EntryCsvTest extends CIUnitTestCase
         $this->assertSame('a=b', EntryCsv::value('a=b', ['type' => 'text']));
     }
 
+    public function testRowsWrittenOneAtATimeMatchAFileWrittenAtOnce(): void
+    {
+        $header = ['Title', 'Note'];
+        $rows   = [['A, B', "two\nlines"], [EntryCsv::safe('=1+1'), 'back\\slash']];
+
+        $handle = fopen('php://temp', 'r+');
+        fwrite($handle, EntryCsv::BOM);
+        foreach ([$header, ...$rows] as $row) {
+            EntryCsv::writeTo($handle, $row);
+        }
+        rewind($handle);
+        $text = stream_get_contents($handle);
+        fclose($handle);
+
+        $this->assertSame(EntryCsv::write($header, $rows), $text);
+        $this->assertStringContainsString("'=1+1", $text);
+    }
+
     public function testTheFileHasABomAndQuotesWhatNeedsIt(): void
     {
         $csv = EntryCsv::write(['Title', 'Note'], [['A, B', 'He said "hi"'], ['Plain', '']]);
