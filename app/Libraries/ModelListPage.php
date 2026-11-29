@@ -110,7 +110,7 @@ final class ModelListPage
         $data = $this->build($model, $input, $defaultPerPage);
         $id   = (int) $model['id'];
 
-        $data['can']   = ['create' => can('entries.create', $id), 'delete' => can('entries.delete', $id), 'purge' => can('entries.purge')];
+        $data['can']   = ['create' => can('entries.create', $id), 'delete' => can('entries.delete', $id), 'purge' => can('entries.purge'), 'manageModels' => can('models.manage')];
         $data['id']    = $id;
         $data['links'] = ['new' => $data['urls']['new']];
 

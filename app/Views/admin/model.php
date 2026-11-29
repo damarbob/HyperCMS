@@ -43,7 +43,9 @@ if ($controls !== '') {
                 </form>
             <?php endif ?>
         <?php else : ?>
-            <?= ui('button', ['label' => lang('Entries.history'), 'href' => base_url('admin/model-data/' . (int) $model['id']), 'icon' => 'history']) ?>
+            <?php if ($can['manageModels']) : ?>
+                <?= ui('button', ['label' => lang('Entries.history'), 'href' => base_url('admin/model-data/' . (int) $model['id']), 'icon' => 'history']) ?>
+            <?php endif ?>
             <?= ui('button', ['label' => lang('Entries.exportCsv'), 'href' => $urls['export'], 'icon' => 'download']) ?>
             <?php if ($can['create']) : ?>
                 <?= ui('button', ['label' => lang('Entries.newEntry', ['model' => $model['name']]), 'href' => $links['new'], 'variant' => 'primary', 'icon' => 'plus']) ?>
