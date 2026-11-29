@@ -20,7 +20,7 @@ use stdClass;
 use Throwable;
 
 /**
- * Every write to an entry. EntryStore hands create, update, trash, restore, emptyTrash and
+ * Every write to an entry. EntryStore hands create, update, trash, restore, emptyTrash, purge and
  * clearHistory here.
  *
  * CodeIgniter talks to MySQL through MySQLi and StarDust needs PDO, so the two cannot share a
@@ -205,17 +205,41 @@ class EntryWriter
     /**
      * Delete the trashed entries for good, and their saved versions.
      *
-     * StarDust 0.3 has no hard delete, so the rows it holds for them stay soft-deleted and nothing points at them.
+     * @param int|null $modelId Delete the trash of this model only. Null empties the trash of every model.
      */
-    public function emptyTrash(): void
+    public function emptyTrash(?int $modelId = null): void
+    {
+        $this->deleteTrashed($modelId === null ? '' : ' AND model_id = ?', $modelId === null ? [] : [$modelId]);
+    }
+
+    /**
+     * Delete these entries for good, and their saved versions. An id of an entry that is not in the trash is left alone.
+     */
+    public function purge(array $ids): void
+    {
+        foreach (array_chunk($this->ids($ids), 500) as $chunk) {
+            // `ids()` has made every one of these a whole number.
+            $this->deleteTrashed(' AND id IN (' . implode(',', $chunk) . ')', []);
+        }
+    }
+
+    /**
+     * Delete the trashed entries that also meet a condition, a batch at a time.
+     *
+     * StarDust 0.3 has no hard delete, so the rows it holds for them stay soft-deleted and nothing points at them.
+     *
+     * @param string    $condition More of the WHERE clause, starting with ` AND`, or nothing. It never holds request text.
+     * @param list<int> $bindings  The values for the condition's placeholders.
+     */
+    private function deleteTrashed(string $condition, array $bindings): void
     {
         $db     = $this->db();
         $lastId = 0;
 
         while (true) {
             $rows = $db->query(
-                'SELECT id, model_id, sd_entry_id FROM ' . $this->table('hyper_entries') . ' WHERE deleted_at IS NOT NULL AND id > ? ORDER BY id LIMIT 500',
-                [$lastId]
+                'SELECT id, model_id, sd_entry_id FROM ' . $this->table('hyper_entries') . ' WHERE deleted_at IS NOT NULL AND id > ?' . $condition . ' ORDER BY id LIMIT 500',
+                [$lastId, ...$bindings]
             )->getResultArray();
             if ($rows === []) {
                 return;

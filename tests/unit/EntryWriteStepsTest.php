@@ -348,6 +348,35 @@ final class EntryWriteStepsTest extends CIUnitTestCase
         $this->assertSame(['title' => 'Three'], self::$stardust->get(1, (int) $this->entry($id)['sd_entry_id'])?->fields);
     }
 
+    public function testTheTrashIsDeletedForOneModelOrForChosenEntriesOnly(): void
+    {
+        $other  = (new ModelStore(self::$conn, self::$stardust, new WriteVersions(self::$conn), new NamedLock(self::$conn, 1)))
+            ->create(['name' => 'Note ' . $this->modelId, 'fields' => '[{"id":"title","type":"text"}]'], 1);
+        $make   = fn (int $model): int => $this->writer->create(['model_id' => $model, 'fields' => '{"title":"x"}'], 1);
+        $mine   = [$make($this->modelId), $make($this->modelId), $make($this->modelId)];
+        $theirs = [$make($other), $make($other)];
+        $live   = $make($other);
+        $this->writer->trash([...$mine, ...$theirs], 1);
+
+        $this->writer->emptyTrash($this->modelId);
+
+        $this->assertSame(0, $this->rows($mine));
+        $this->assertSame(0, self::$conn->table('hyper_entry_revisions')->whereIn('entry_id', $mine)->countAllResults());
+        $this->assertSame(2, $this->rows($theirs));
+
+        // A live entry that is named is left alone.
+        $this->writer->purge([$theirs[0], $live]);
+
+        $this->assertSame(0, $this->rows([$theirs[0]]));
+        $this->assertSame(2, $this->rows([$theirs[1], $live]));
+        $this->assertSame(1, self::$conn->table('hyper_entry_revisions')->where('entry_id', $live)->countAllResults());
+
+        $this->writer->emptyTrash();
+
+        $this->assertSame(0, $this->rows($theirs));
+        $this->assertSame(1, $this->rows([$live]));
+    }
+
     public function testSavingAModelKeepsAVersionAndLeavesNoTransactionOpen(): void
     {
         $versions = new WriteVersions(self::$conn);
@@ -385,6 +414,14 @@ final class EntryWriteStepsTest extends CIUnitTestCase
     private function entry(int $id): array
     {
         return self::$conn->table('hyper_entries')->where('id', $id)->get()->getRowArray();
+    }
+
+    /**
+     * @param list<int> $ids
+     */
+    private function rows(array $ids): int
+    {
+        return self::$conn->table('hyper_entries')->whereIn('id', $ids)->countAllResults();
     }
 
     private function revisionText(int|string $id): ?string
