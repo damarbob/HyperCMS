@@ -274,7 +274,9 @@ final class EntryWriteStepsTest extends CIUnitTestCase
         $id = (int) self::$conn->table('hyper_entries')->where('model_id', $this->modelId)->get()->getRow()->id;
 
         $other = new mysqli(self::$server['hostname'], self::$server['username'], (string) self::$server['password'], self::$name, (int) (self::$server['port'] ?? 3306));
-        $other->query("SELECT GET_LOCK('" . NamedLock::forEntry($id) . "', 5)");
+        // The lock name carries a code of the database and the prefix, as `NamedLock` makes it.
+        $scoped = 'hc.' . substr(md5(self::$conn->getDatabase() . '|' . self::$conn->getPrefix()), 0, 10) . '.' . NamedLock::forEntry($id);
+        $other->query("SELECT GET_LOCK('" . $scoped . "', 5)");
 
         try {
             $report = $this->repair->run(0);
