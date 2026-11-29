@@ -32,9 +32,14 @@ final class Files
 
     private ?string $root = null;
 
-    public function __construct(private readonly ?BaseConnection $connection = null, private readonly ?string $uploadPath = null)
+    public function __construct(private readonly ?BaseConnection $connection = null, private readonly ?string $uploadPath = null, private readonly ?Thumbnails $thumbnails = null)
     {
         helper('hyper_directory');
+    }
+
+    private function thumbnails(): Thumbnails
+    {
+        return $this->thumbnails ?? new Thumbnails();
     }
 
     private function db(): BaseConnection
@@ -584,6 +589,8 @@ final class Files
         }
 
         $this->db()->table('hyper_files')->where('id', (int) $file['id'])->update(['path' => $path, 'name' => $name]);
+        // A new name can bring a new type of copy, so the old ones go and are made again when asked for.
+        $this->thumbnails()->forget((int) $file['id']);
         $file['path'] = $path;
         $file['name'] = $name;
 
@@ -606,6 +613,7 @@ final class Files
                 continue;
             }
             $this->db()->table('hyper_files')->where('id', (int) $file['id'])->delete();
+            $this->thumbnails()->forget((int) $file['id']);
             $this->memo[(int) $file['id']] = null;
             $count++;
         }
