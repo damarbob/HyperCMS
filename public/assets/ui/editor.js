@@ -305,8 +305,11 @@
         open: function (props) {
           if (!window.HyperMedia) { toast('bad', L.libraryMissing); props.close(); return; }
           window.HyperMedia.pick({ accept: 'image', multiple: false, title: L.chooseImage }).then(function (files) {
-            if (files.length) props.select({ type: 'image', src: files[0].url, name: files[0].name }, true);
-            else props.close();
+            if (!files.length) { props.close(); return; }
+            var target = props.options && props.options.target;
+            props.select({ type: 'image', src: files[0].url, name: files[0].name }, true);
+            // The alt text written in the library goes onto the picture. A file with none leaves what the picture has.
+            if (files[0].alt && target && target.is && target.is('image')) target.addAttributes({ alt: files[0].alt });
           });
         },
         close: function () {},

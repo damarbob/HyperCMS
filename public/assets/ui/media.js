@@ -133,7 +133,7 @@
      * Open the library in a dialog.
      *
      * @param {{accept?: string, multiple?: boolean, title?: string}} options
-     * @returns {Promise<Array<{id:number,name:string,url:string,path:string,mime:string,kind:string}>>} The chosen files, or an empty list.
+     * @returns {Promise<Array<{id:number,name:string,alt:string,url:string,path:string,mime:string,kind:string}>>} The chosen files, or an empty list.
      */
     pick: function (options) {
       options = options || {};
