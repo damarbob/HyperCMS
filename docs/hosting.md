@@ -76,7 +76,7 @@ If you leave the page unused, it stays open, but it can never finish without the
 
 Take a backup of the database first, one you know how to restore. The upgrade only adds tables and leaves the old ones as they are, but a backup is the one thing that undoes a mistake.
 
-Upload the new package over the old files and keep your `.env`. The first visit to the site, at any address, sends you to the upgrade page, because the data is behind the code. The token API answers 503 with a "come back later" text until the upgrade is done.
+Upload the new package over the old files and keep your `.env`. The first visit to the site, at any address, sends you to the upgrade page, because the data is behind the code. The token API answers 503 with a "come back later" text until the upgrade is done. Any later release that adds a database change, such as a new column, sends you to the same page, so the steps below apply to every update, and a release with nothing to convert only runs the database change.
 
 1. **Open `writable/upgrade.key` with your file manager and paste what it holds.** Like the install page, the upgrade page is only for someone who can read the site's files.
 2. **Read what the upgrade found.** It lists the entries of each model, entries it will leave behind because they never had a saved version, and every field it cannot convert, which becomes a text field with its stored values kept. A database server that is too old is shown here too, and the start button stays locked.
