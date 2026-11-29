@@ -57,6 +57,7 @@ return [
     'uploadedOne'       => '1 file is uploaded.',
     'uploaded'          => '{count} files are uploaded.',
     'uploadFailed'      => '{name} could not be uploaded.',
+    'tooLarge'          => '{name} is larger than the limit of {limit} per file.',
 
     // Messages
     'folderCreated'     => 'The folder {name} is made.',

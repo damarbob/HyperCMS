@@ -19,6 +19,12 @@ class Media extends BaseConfig
      */
     public string $uploadPath = '{WRITEPATH}uploads';
 
+    /**
+     * The most bytes one uploaded file may have, set with `media.maxUploadBytes` in `.env`. 0 leaves the limit to PHP's
+     * own `upload_max_filesize` and `post_max_size`, which apply in any case.
+     */
+    public int $maxUploadBytes = 0;
+
     public function __construct()
     {
         parent::__construct();

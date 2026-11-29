@@ -6,6 +6,7 @@ use App\Data\Files;
 use App\Data\MediaException;
 use App\Modules\ModuleController;
 use CodeIgniter\HTTP\ResponseInterface;
+use Config\Media as MediaConfig;
 use Media\Libraries\Browser;
 
 /**
@@ -64,10 +65,17 @@ class Library extends ModuleController
         $stored   = [];
         $problems = [];
         $browser  = $this->browser();
+        $limit    = config(MediaConfig::class)->maxUploadBytes;
 
         foreach ($this->request->getFileMultiple('files') ?: [] as $file) {
             if (! $file->isValid()) {
                 $problems[] = $file->getClientName() . ' ' . $file->getErrorString();
+
+                continue;
+            }
+
+            if ($limit > 0 && $file->getSize() > $limit) {
+                $problems[] = lang('Media.tooLarge', ['name' => $file->getClientName(), 'limit' => number_to_size($limit, 1)]);
 
                 continue;
             }
