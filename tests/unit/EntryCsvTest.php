@@ -27,6 +27,12 @@ final class EntryCsvTest extends CIUnitTestCase
         $this->assertSame('Hello world', EntryCsv::value('<p>Hello <b>world</b></p>', ['type' => 'richtext']));
     }
 
+    public function testAPasswordIsLeftEmpty(): void
+    {
+        $this->assertSame('', EntryCsv::value('hunter2', ['type' => 'text', 'format' => 'password']));
+        $this->assertSame('hunter2', EntryCsv::value('hunter2', ['type' => 'text']));
+    }
+
     public function testFilesShowTheirLinks(): void
     {
         Services::injectMock('files', new StubFiles([12 => ['id' => 12, 'name' => 'photo.png']]));
