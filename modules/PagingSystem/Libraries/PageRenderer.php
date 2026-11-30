@@ -24,7 +24,8 @@ final class PageRenderer
     /**
      * @param array<string, mixed> $query The query string of the request, for the meta tags that read it.
      *
-     * @return array{html: string, dynamic: bool}|null Null when no page has the path.
+     * @return array{html: string, dynamic: bool, params: list<string>}|null Null when no page has the path. The params
+     *                                                                      are the query parameters the page reads.
      */
     public function render(string $path, array $query): ?array
     {
@@ -55,6 +56,7 @@ final class PageRenderer
         }
 
         $dynamic  = false;
+        $params   = [];
         $pageCss  = '';
         $partBody = [];
         $pageBody = [];
@@ -72,7 +74,7 @@ final class PageRenderer
                 $pageCss = "<style>$css</style>";
 
                 $dom      = $this->html5()->loadHTML($html);
-                $dynamic  = $this->fillMeta($dom, $query) || $dynamic;
+                $dynamic  = $this->fillMeta($dom, $query, $params) || $dynamic;
                 $split    = $this->split($dom);
                 $head    .= $split['head'];
                 $main    .= $split['body'];
@@ -120,7 +122,7 @@ final class PageRenderer
 
 </html>";
 
-        return ['html' => $this->arrange($document), 'dynamic' => $dynamic];
+        return ['html' => $this->arrange($document), 'dynamic' => $dynamic, 'params' => array_values(array_unique($params))];
     }
 
     private function html5(): HTML5
@@ -194,10 +196,11 @@ final class PageRenderer
      * value comes from the query string stays empty when the request has no such parameter.
      *
      * @param array<string, mixed> $query
+     * @param list<string>        $params Gets the name of each query parameter that a tag reads.
      *
      * @return bool Whether the document had such a tag.
      */
-    private function fillMeta(DOMDocument $dom, array $query): bool
+    private function fillMeta(DOMDocument $dom, array $query, array &$params): bool
     {
         $had = false;
         foreach ($dom->getElementsByTagName('meta') as $meta) {
@@ -213,6 +216,7 @@ final class PageRenderer
             $value = $meta->getAttribute('data-hyper-query-find-value');
             $take  = $meta->getAttribute('data-hyper-query-return-field');
             if ($value === '{uri-query-param}') {
+                $params[] = $field;
                 $value = isset($query[$field]) && is_scalar($query[$field]) ? (string) $query[$field] : '';
             }
 

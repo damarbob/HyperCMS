@@ -171,6 +171,20 @@ final class PageRendererTest extends CIUnitTestCase
         $this->assertStringNotContainsString('data-hyper-query', $none['html']);
     }
 
+    public function testAPageSaysWhichQueryParametersItReads(): void
+    {
+        $tag  = static fn (string $field, string $value): string => '<meta property="og:title" data-hyper-query-model-id="9" data-hyper-query-find-field="' . $field . '" data-hyper-query-find-value="' . $value . '" data-hyper-query-return-field="title">';
+        $page = $this->entry(1, [Pages::HOOK => Pages::MAIN, Pages::TITLE => 'T', Pages::HTML => $tag('slug', '{uri-query-param}') . $tag('slug', '{uri-query-param}') . $tag('id', '{uri-query-param}') . $tag('kind', 'fixed') . '<p>x</p>']);
+
+        $found = (new PageRenderer($this->source($page)))->render('about', ['slug' => 'a', 'utm' => '1']);
+        $this->assertTrue($found['dynamic']);
+        $this->assertSame(['slug', 'id'], $found['params'], 'Each parameter is listed once, and a fixed value is not a parameter.');
+
+        $plain = (new PageRenderer($this->source($this->entry(1, [Pages::HOOK => Pages::MAIN, Pages::TITLE => 'T', Pages::HTML => '<p>x</p>']))))->render('about', []);
+        $this->assertFalse($plain['dynamic']);
+        $this->assertSame([], $plain['params']);
+    }
+
     public function testAnUnknownAddressHasNoPage(): void
     {
         $this->assertNull((new PageRenderer($this->source($this->entry(1, []))))->render('missing', []));

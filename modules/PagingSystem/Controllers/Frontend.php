@@ -27,20 +27,22 @@ class Frontend extends Controller
         $pages = new Pages(service('modules'), service('entryStore'), new \App\Data\WriteVersions());
         $query = (array) $this->request->getGet();
 
-        $key   = 'ps_page_' . sha1($path) . '_' . $pages->version();
+        $base  = 'ps_page_' . sha1($path) . '_' . $pages->version();
+        $key   = $base;
         $found = cache($key);
         if (is_array($found) && ($found['dynamic'] ?? false)) {
-            $key  .= '_' . sha1(http_build_query($query));
+            // The plain key holds a note that the page reads the query string, and the page is kept once per value of the
+            // parameters it reads. A note from before the parameters were listed leaves the whole query in the key.
+            $key  .= '_' . $this->queryKey($query, $found['params'] ?? null);
             $found = cache($key);
         }
 
         if (! is_array($found)) {
             $found = (new PageRenderer($pages))->render($path, $query);
             if ($found !== null) {
-                // A page that reads the query string is kept once per query, and its plain key says so.
                 if ($found['dynamic']) {
-                    cache()->save('ps_page_' . sha1($path) . '_' . $pages->version(), ['dynamic' => true, 'html' => ''], self::LIFETIME);
-                    $key = 'ps_page_' . sha1($path) . '_' . $pages->version() . '_' . sha1(http_build_query($query));
+                    cache()->save($base, ['dynamic' => true, 'params' => $found['params'], 'html' => ''], self::LIFETIME);
+                    $key = $base . '_' . $this->queryKey($query, $found['params']);
                 }
                 cache()->save($key, $found, self::LIFETIME);
             }
@@ -56,5 +58,28 @@ class Frontend extends Controller
         }
 
         throw PageNotFoundException::forPageNotFound();
+    }
+
+    /**
+     * What of the query string a page depends on, as a short text for its cache key. A parameter that the page does not read
+     * is left out, so a tracking tag on a link does not make a copy of the page.
+     *
+     * @param array<string, mixed> $query
+     * @param list<string>|null   $params The parameters the page reads, or null to take them all.
+     */
+    private function queryKey(array $query, ?array $params): string
+    {
+        if ($params === null) {
+            return sha1(http_build_query($query));
+        }
+
+        $picked = [];
+        foreach ($params as $name) {
+            $value          = $query[$name] ?? '';
+            $picked[$name] = is_scalar($value) ? (string) $value : '';
+        }
+        ksort($picked);
+
+        return sha1(http_build_query($picked));
     }
 }
