@@ -4,6 +4,7 @@ namespace PagingSystem\Libraries;
 
 use App\Data\Entries\FieldFilters;
 use App\Data\Entries\ScanLimitExceeded;
+use App\Data\Entries\SecretFields;
 use App\Data\EntryStore;
 use App\Data\WriteVersions;
 use App\Modules\Modules;
@@ -184,6 +185,13 @@ class Pages
      */
     public function lookup(int $modelId, string $findField, string $findValue, string $returnField): ?string
     {
+        // The page names the model, and the visitor gives the value to find. A password field is neither searched nor read, since
+        // its value would otherwise leak into a tag that anyone can load.
+        $secret = $this->secretFields($modelId);
+        if (in_array($findField, $secret, true) || in_array($returnField, $secret, true)) {
+            return null;
+        }
+
         foreach ($this->where($modelId, $findField, [$findValue], 1) as $entry) {
             if (isset($entry['fields'][$returnField]) && is_scalar($entry['fields'][$returnField])) {
                 return (string) $entry['fields'][$returnField];
@@ -191,6 +199,21 @@ class Pages
         }
 
         return null;
+    }
+
+    /**
+     * The ids of the password fields of a model, the ones it has and the ones it had in an earlier saved version.
+     *
+     * @return list<string>
+     */
+    protected function secretFields(int $modelId): array
+    {
+        $model = service('modelStore')->findArray($modelId);
+
+        return array_values(array_unique([
+            ...SecretFields::ids(is_array($model) ? (string) ($model['fields'] ?? '') : ''),
+            ...(SecretFields::pastIds([$modelId])[$modelId] ?? []),
+        ]));
     }
 
     /**
@@ -224,7 +247,7 @@ class Pages
      *
      * @return list<array{id: int, fields: array<string, mixed>}>
      */
-    private function where(int $modelId, string $field, array $values, int $limit = self::LIMIT): array
+    protected function where(int $modelId, string $field, array $values, int $limit = self::LIMIT): array
     {
         $indexed = $this->entries->indexedFields($modelId);
         if (isset($indexed[$field])) {
