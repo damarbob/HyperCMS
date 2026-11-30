@@ -86,6 +86,45 @@ final class PageRendererTest extends CIUnitTestCase
         $this->assertGreaterThan(strpos($html, '<p>Body</p>'), strpos($html, '<footer>End</footer>'), 'A footer comes after it.');
     }
 
+    public function testAStoredDocumentIsNotNestedInsideThePage(): void
+    {
+        $doc    = static fn (string $body, string $attributes = '', string $head = ''): string => "<!DOCTYPE html><html><head>$head</head><body$attributes>$body</body></html>";
+        $page   = $this->entry(5, [Pages::HOOK => Pages::MAIN, Pages::TITLE => 'T', Pages::HTML => $doc('<main>Body</main>')]);
+        $header = $this->entry(2, [Pages::HOOK => Pages::HEADER, Pages::HTML => $doc('<nav>Menu</nav>')]);
+        $footer = $this->entry(3, [Pages::HOOK => Pages::FOOTER, Pages::HTML => $doc('<footer>End</footer>')]);
+
+        $html = (new PageRenderer($this->source($page, [$header, $footer])))->render('about', [])['html'];
+
+        $this->assertSame(1, substr_count($html, '<html'), 'There is one html element.');
+        $this->assertSame(1, substr_count($html, '<head>'), 'There is one head.');
+        $this->assertSame(1, substr_count($html, '<body'), 'There is one body.');
+        $this->assertSame(1, substr_count(strtolower($html), '<!doctype'), 'There is one doctype.');
+        $this->assertLessThan(strpos($html, '<main>Body</main>'), strpos($html, '<nav>Menu</nav>'));
+        $this->assertGreaterThan(strpos($html, '<main>Body</main>'), strpos($html, '<footer>End</footer>'));
+    }
+
+    public function testWhatAStoredDocumentHoldsInItsHeadGoesToTheHead(): void
+    {
+        $page = $this->entry(5, [Pages::HOOK => Pages::MAIN, Pages::TITLE => 'T', Pages::HTML => '<html><head><link rel="stylesheet" href="/extra.css"></head><body><p>x</p></body></html>']);
+        $html = (new PageRenderer($this->source($page)))->render('about', [])['html'];
+
+        $this->assertMatchesRegularExpression('#<head>.*href=./extra.css.*</head>#s', $html);
+        $this->assertDoesNotMatchRegularExpression('#<body[^>]*>.*extra.css.*</body>#s', $html);
+    }
+
+    public function testTheAttributesOfTheBodyOfThePageAndItsPartsAreKeptAndThePageWins(): void
+    {
+        $page   = $this->entry(5, [Pages::HOOK => Pages::MAIN, Pages::TITLE => 'T', Pages::HTML => '<html><head></head><body id="page" class="wide"><p>x</p></body></html>']);
+        $header = $this->entry(2, [Pages::HOOK => Pages::HEADER, Pages::HTML => '<html><head></head><body id="part" class="dark wide" data-x="1"><nav>Menu</nav></body></html>']);
+
+        $html = (new PageRenderer($this->source($page, [$header])))->render('about', [])['html'];
+
+        $this->assertMatchesRegularExpression('#<body[^>]*\bid="page"#', $html, 'The page keeps its own id.');
+        $this->assertStringNotContainsString('id="part"', $html);
+        $this->assertMatchesRegularExpression('#<body[^>]*\bclass="dark wide"#', $html, 'The classes of the parts and the page are put together once each.');
+        $this->assertMatchesRegularExpression('#<body[^>]*\bdata-x="1"#', $html, 'An attribute only a part has is kept.');
+    }
+
     public function testAssetsAndMetaTagsGoWhereTheyAreMeantToGo(): void
     {
         $page = $this->entry(1, [Pages::HOOK => Pages::MAIN, Pages::TITLE => 'T', Pages::HTML => '<p>x</p>']);
