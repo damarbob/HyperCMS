@@ -54,6 +54,8 @@ $initials = mb_strtoupper(mb_substr($username !== '' ? $username : '?', 0, 2));
     <meta name="assets-base" content="<?= attr(base_url('assets/')) ?>">
     <meta name="site-base" content="<?= attr(base_url()) ?>">
     <title><?= esc($title ?? $siteName) ?></title>
+    <link rel="icon" href="<?= attr(base_url('favicon.svg')) ?>" type="image/svg+xml">
+    <link rel="icon" href="<?= attr(base_url('favicon.ico')) ?>" sizes="48x48">
     <link rel="stylesheet" href="<?= $asset('ui/tokens.css') ?>">
     <link rel="stylesheet" href="<?= $asset('ui/base.css') ?>">
     <link rel="stylesheet" href="<?= $asset('ui/components.css') ?>">
@@ -70,7 +72,7 @@ $initials = mb_strtoupper(mb_substr($username !== '' ? $username : '?', 0, 2));
         <aside class="rail" id="rail" :class="{ open: menu }" aria-label="<?= attr(lang('Ui.mainNav')) ?>"
             @mouseover="showTip($event)" @focusin="showTip($event)" @mouseleave="hideTip()" @focusout="hideTip()" @scroll.passive="hideTip()">
             <a class="brand" href="<?= attr(base_url('admin/dashboard')) ?>">
-                <span class="logo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l2.2 5.1 5.5.5-4.2 3.7 1.3 5.4L10 13.4l-4.8 2.8 1.3-5.4L2.3 7.1l5.5-.5z" /></svg></span>
+                <span class="logo"><?= logo_mark() ?></span>
                 <span class="text"><?= esc($siteName) ?></span>
             </a>
 
