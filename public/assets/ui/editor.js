@@ -396,7 +396,92 @@
     });
   }
 
-  editor.on('load', function () { renderParts(editor.Canvas.getDocument()); });
+  // The parts are for looking at. A click on a link or a button of a part must not take the canvas to another page, and GrapesJS
+  // only stops the clicks whose target is a link itself, so a click on the picture inside a link would.
+  function lockPart(el) {
+    ['click', 'submit', 'dragstart'].forEach(function (name) {
+      el.addEventListener(name, function (event) { event.preventDefault(); event.stopPropagation(); }, true);
+    });
+  }
+
+  // An outline and a badge show over the part under the pointer, with a button that opens that part in the editor. The page
+  // that is open asks first when it has changes that are not saved, because the button leaves it.
+  function partBadge(doc) {
+    var win = doc.defaultView;
+    var byId = {};
+    parts.forEach(function (part) { byId[part.id] = part; });
+
+    var style = doc.createElement('style');
+    style.setAttribute('data-hyper-part-ui', 'true');
+    style.textContent = [
+      '[data-hyper-part], [data-hyper-part] * { cursor: default !important; }',
+      '.hyper-part-box { position: absolute; z-index: 2147483000; pointer-events: none; outline: 2px dashed #8a9a00; outline-offset: -2px; }',
+      '.hyper-part-badge { position: absolute; top: 0; right: 0; display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 4px 6px 4px 10px; background: #111; color: #fff; font: 12px/1.3 system-ui, sans-serif; pointer-events: auto; }',
+      '.hyper-part-badge small { color: #bbb; font-size: 11px; }',
+      '.hyper-part-badge button { font: inherit; padding: 2px 8px; border: 0; border-radius: 3px; background: #d4f53c; color: #111; cursor: pointer !important; }',
+    ].join(' ');
+    doc.head.appendChild(style);
+
+    var box = doc.createElement('div');
+    box.className = 'hyper-part-box';
+    box.style.display = 'none';
+    var badge = doc.createElement('div');
+    badge.className = 'hyper-part-badge';
+    box.appendChild(badge);
+    doc.body.appendChild(box);
+
+    var current = null;
+    function hide() { box.style.display = 'none'; current = null; }
+
+    function show(id) {
+      var rects = (partElements[id] || []).map(function (el) { return el.getBoundingClientRect(); }).filter(function (r) { return r.width > 0 && r.height > 0; });
+      if (!rects.length) { hide(); return; }
+      var top = Math.min.apply(null, rects.map(function (r) { return r.top; }));
+      var left = Math.min.apply(null, rects.map(function (r) { return r.left; }));
+      var bottom = Math.max.apply(null, rects.map(function (r) { return r.bottom; }));
+      var right = Math.max.apply(null, rects.map(function (r) { return r.right; }));
+      box.style.top = (top + win.pageYOffset) + 'px';
+      box.style.left = (left + win.pageXOffset) + 'px';
+      box.style.width = (right - left) + 'px';
+      box.style.height = (bottom - top) + 'px';
+      box.style.display = 'block';
+
+      if (current === id) return;
+      current = id;
+      var part = byId[id];
+      badge.textContent = '';
+      var title = doc.createElement('span');
+      title.textContent = part.title;
+      badge.appendChild(title);
+      if (part.scripts) {
+        var note = doc.createElement('small');
+        note.textContent = L.partScripts;
+        badge.appendChild(note);
+      }
+      var edit = doc.createElement('button');
+      edit.type = 'button';
+      edit.textContent = L.editPart;
+      edit.addEventListener('click', function () { window.location.assign(part.edit); });
+      badge.appendChild(edit);
+    }
+
+    doc.addEventListener('mouseover', function (event) {
+      var target = event.target;
+      var inPart = target.closest ? target.closest('[data-hyper-part]') : null;
+      if (inPart && inPart.getAttribute('data-hyper-part') in byId && inPart.tagName !== 'STYLE' && inPart.tagName !== 'LINK') show(Number(inPart.getAttribute('data-hyper-part')));
+      else if (!(target.closest && target.closest('.hyper-part-box'))) hide();
+    });
+    doc.documentElement.addEventListener('mouseleave', hide);
+    // A new screen size moves the parts, so the outline would be in the wrong place.
+    editor.on('change:device', hide);
+  }
+
+  editor.on('load', function () {
+    var doc = editor.Canvas.getDocument();
+    renderParts(doc);
+    Object.keys(partElements).forEach(function (id) { partElements[id].forEach(lockPart); });
+    partBadge(doc);
+  });
 
   /* ---- A search above the blocks -------------------------------------------------------------------------------- */
 
