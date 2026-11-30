@@ -286,7 +286,9 @@
       'grapesjs-custom-code': { propsCustomCode: { attributes: { 'data-gjs-type': 'custom-code' } } },
       'grapesjs-tui-image-editor': { upload: true },
     },
-    canvas: { styles: data.canvas.styles.head, scripts: data.canvas.scripts.head },
+    // GrapesJS adds `body { background-color: #fff }` to the canvas after the site's own styles, and it would win over the
+    // site's body background. An empty string removes it, so the canvas shows the background that the page has.
+    canvas: { frameStyle: '', styles: data.canvas.styles.head, scripts: data.canvas.scripts.head },
     selectorManager: { componentFirst: true },
     deviceManager: {
       devices: [
@@ -329,6 +331,16 @@
 
     // The scripts that sites add to every page, which the canvas runs so the page looks as it will.
     var doc = editor.Canvas.getDocument();
+
+    // The styles that sites place at the end of the page, which the public page loads after its content.
+    (data.canvas.styles.body || []).forEach(function (url) {
+      var link = doc.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = url;
+      link.setAttribute('data-no-export', 'true');
+      doc.body.appendChild(link);
+    });
+
     (data.canvas.scripts.body || []).forEach(function (url) {
       var script = doc.createElement('script');
       script.src = url;
