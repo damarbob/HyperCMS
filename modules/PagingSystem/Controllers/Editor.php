@@ -46,9 +46,28 @@ class Editor extends ModuleController
             $canvas[$asset['type'] === 'script' ? 'scripts' : 'styles'][$asset['placement'] === 'body' ? 'body' : 'head'][] = $asset['url'];
         }
 
+        // The parts that sit on every page, which the canvas shows around the page so the person sees the whole of it.
+        $parts = [];
+        foreach ($this->pages()->parts() as $part) {
+            if ((int) $part['id'] === (int) $entry['id']) {
+                continue;
+            }
+            $html    = (string) ($part['fields'][Pages::HTML] ?? '');
+            $title   = trim((string) ($part['fields'][Pages::TITLE] ?? ''));
+            $parts[] = [
+                'id'      => (int) $part['id'],
+                'hook'    => (string) ($part['fields'][Pages::HOOK] ?? ''),
+                'title'   => $title !== '' ? $title : lang('PagingSystem.editor_untitled'),
+                'html'    => $html,
+                'css'     => (string) ($part['fields'][Pages::CSS] ?? ''),
+                'scripts' => str_contains(strtolower($html), '<script'),
+                'edit'    => base_url('admin/editor?entry_id=' . (int) $part['id']),
+            ];
+        }
+
         $label  = static fn (string $key): string => lang('PagingSystem.editor_' . $key);
         $labels = [];
-        foreach (['back', 'devices', 'desktop', 'tablet', 'mobileLandscape', 'mobilePortrait', 'undo', 'redo', 'save', 'unsaved', 'import', 'importHelp', 'chooseImage', 'files', 'searchBlocks', 'classMode', 'entryValue', 'attributes', 'addAttribute', 'attributeName', 'attributeValue', 'removeAttribute', 'libraryMissing', 'hello', 'saveFailed', 'query_model_id', 'query_find_field', 'query_find_value', 'query_return_field'] as $key) {
+        foreach (['back', 'devices', 'desktop', 'tablet', 'mobileLandscape', 'mobilePortrait', 'undo', 'redo', 'save', 'unsaved', 'import', 'importHelp', 'chooseImage', 'files', 'searchBlocks', 'classMode', 'entryValue', 'attributes', 'addAttribute', 'attributeName', 'attributeValue', 'removeAttribute', 'libraryMissing', 'hello', 'saveFailed', 'parts', 'editPart', 'partScripts', 'query_model_id', 'query_find_field', 'query_find_value', 'query_return_field'] as $key) {
             $labels[$key] = $label($key);
         }
 
@@ -67,6 +86,7 @@ class Editor extends ModuleController
                 'csrf'      => ['name' => csrf_token(), 'hash' => csrf_hash()],
                 'project'   => (string) ($values[Pages::PROJECT] ?? ''),
                 'canvas'    => $canvas,
+                'parts'     => $parts,
                 'labels'    => $labels,
             ],
         ]);

@@ -115,4 +115,7 @@ return [
     'editor_query_find_field' => 'Kolom yang dicari',
     'editor_query_find_value' => 'Nilai yang dicari',
     'editor_query_return_field' => 'Kolom yang dibaca',
+    'editor_parts' => 'Header dan footer',
+    'editor_editPart' => 'Ubah',
+    'editor_partScripts' => 'Skrip di bagian ini tidak berjalan di editor.',
 ];
