@@ -106,7 +106,7 @@ final class SecretFields
      * A model definition without the `default` of its secret fields, since a default is a value too. The text is returned
      * as it was when no secret field has one.
      */
-    private static function withoutDefaults(string $definition): string
+    public static function withoutDefaults(string $definition): string
     {
         $fields  = json_decode($definition);
         $changed = false;
