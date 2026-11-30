@@ -354,6 +354,183 @@
     });
   });
 
+  /* ---- The parts of the site, around the page -------------------------------------------------------------------- */
+
+  // The header, the footer and the head parts sit on every page of the site, in their own entries. The canvas shows them as
+  // plain HTML around the page, so the person sees the whole of it. They are not components of the editor, so they are not in
+  // the layers, the style rules, the undo list or anything that is saved, and the person cannot select or change them here.
+  var parts = Array.isArray(data.parts) ? data.parts : [];
+  var partElements = {};
+
+  function partSource(html) {
+    var source = new DOMParser().parseFromString(html || '', 'text/html');
+    // A script of a part would change the page that the editor reads back, so none is run.
+    source.querySelectorAll('script').forEach(function (el) { el.parentNode.removeChild(el); });
+    return source;
+  }
+
+  function renderParts(doc) {
+    var wrapper = editor.getWrapper().getEl();
+    if (!wrapper || !wrapper.parentNode) return;
+    var body = wrapper.parentNode;
+    var after = wrapper.nextSibling;
+
+    parts.forEach(function (part) {
+      // The CSS of a part is part of the cascade of the site, so it is always on. It goes in the head, after the styles of
+      // the site and before the rules of the page, as on the public page.
+      if (part.css) {
+        var style = doc.createElement('style');
+        style.setAttribute('data-hyper-part', part.id);
+        style.textContent = part.css;
+        doc.head.appendChild(style);
+      }
+
+      var source = partSource(part.html);
+
+      if (part.hook === 'frontend:head') {
+        source.querySelectorAll('link[rel~="stylesheet"], style').forEach(function (el) {
+          var copy = doc.importNode(el, true);
+          copy.setAttribute('data-hyper-part', part.id);
+          doc.head.appendChild(copy);
+        });
+        return;
+      }
+
+      var header = part.hook === 'frontend:header';
+      if (!header && part.hook !== 'frontend:footer') return;
+
+      partElements[part.id] = [];
+      Array.prototype.slice.call(source.body.childNodes).forEach(function (node) {
+        var copy = doc.importNode(node, true);
+        if (copy.nodeType === 1) {
+          copy.setAttribute('data-hyper-part', part.id);
+          partElements[part.id].push(copy);
+        }
+        // A header goes above the page and a footer below it, in the order of their entries.
+        if (header) body.insertBefore(copy, wrapper);
+        else body.insertBefore(copy, after);
+      });
+    });
+  }
+
+  // The parts are for looking at. A click on a link or a button of a part must not take the canvas to another page, and GrapesJS
+  // only stops the clicks whose target is a link itself, so a click on the picture inside a link would.
+  function lockPart(el) {
+    ['click', 'submit', 'dragstart'].forEach(function (name) {
+      el.addEventListener(name, function (event) { event.preventDefault(); event.stopPropagation(); }, true);
+    });
+  }
+
+  // An outline and a badge show over the part under the pointer, with a button that opens that part in the editor. The page
+  // that is open asks first when it has changes that are not saved, because the button leaves it.
+  function partBadge(doc) {
+    var win = doc.defaultView;
+    var byId = {};
+    parts.forEach(function (part) { byId[part.id] = part; });
+
+    var style = doc.createElement('style');
+    style.setAttribute('data-hyper-part-ui', 'true');
+    style.textContent = [
+      '[data-hyper-part], [data-hyper-part] * { cursor: default !important; }',
+      '[data-hyper-part][data-hyper-part-hidden] { display: none !important; }',
+      '.hyper-part-box { position: absolute; z-index: 2147483000; pointer-events: none; outline: 2px dashed #8a9a00; outline-offset: -2px; }',
+      '.hyper-part-badge { position: absolute; top: 0; right: 0; display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 4px 6px 4px 10px; background: #111; color: #fff; font: 12px/1.3 system-ui, sans-serif; pointer-events: auto; }',
+      '.hyper-part-badge small { color: #bbb; font-size: 11px; }',
+      '.hyper-part-badge button { font: inherit; padding: 2px 8px; border: 0; border-radius: 3px; background: #d4f53c; color: #111; cursor: pointer !important; }',
+    ].join(' ');
+    doc.head.appendChild(style);
+
+    var box = doc.createElement('div');
+    box.className = 'hyper-part-box';
+    box.style.display = 'none';
+    var badge = doc.createElement('div');
+    badge.className = 'hyper-part-badge';
+    box.appendChild(badge);
+    doc.body.appendChild(box);
+
+    var current = null;
+    function hide() { box.style.display = 'none'; current = null; }
+
+    function show(id) {
+      // An element taken out of the flow, such as a skip link kept above the page until it is focused, is not part of what the
+      // person sees, and it would stretch the outline off the screen.
+      var inFlow = (partElements[id] || []).filter(function (el) { return !/^(absolute|fixed)$/.test(win.getComputedStyle(el).position); });
+      var rects = inFlow.map(function (el) { return el.getBoundingClientRect(); }).filter(function (r) { return r.width > 0 && r.height > 0; });
+      if (!rects.length) { hide(); return; }
+      var top = Math.max(win.pageYOffset * -1, Math.min.apply(null, rects.map(function (r) { return r.top; })));
+      var left = Math.max(win.pageXOffset * -1, Math.min.apply(null, rects.map(function (r) { return r.left; })));
+      var bottom = Math.max.apply(null, rects.map(function (r) { return r.bottom; }));
+      var right = Math.max.apply(null, rects.map(function (r) { return r.right; }));
+      box.style.top = (top + win.pageYOffset) + 'px';
+      box.style.left = (left + win.pageXOffset) + 'px';
+      box.style.width = (right - left) + 'px';
+      box.style.height = (bottom - top) + 'px';
+      box.style.display = 'block';
+
+      if (current === id) return;
+      current = id;
+      var part = byId[id];
+      badge.textContent = '';
+      var title = doc.createElement('span');
+      title.textContent = part.title;
+      badge.appendChild(title);
+      if (part.scripts) {
+        var note = doc.createElement('small');
+        note.textContent = L.partScripts;
+        badge.appendChild(note);
+      }
+      var edit = doc.createElement('button');
+      edit.type = 'button';
+      edit.textContent = L.editPart;
+      edit.addEventListener('click', function () { window.location.assign(part.edit); });
+      badge.appendChild(edit);
+    }
+
+    // GrapesJS listens for the pointer on the body of the canvas and stops the event there, so this listens in the capture phase,
+    // which runs first. Without it the badge would show only while a component is being dragged, when GrapesJS lets go.
+    doc.addEventListener('mouseover', function (event) {
+      var target = event.target;
+      var inPart = target.closest ? target.closest('[data-hyper-part]') : null;
+      if (inPart && inPart.getAttribute('data-hyper-part') in byId && inPart.tagName !== 'STYLE' && inPart.tagName !== 'LINK') show(Number(inPart.getAttribute('data-hyper-part')));
+      else if (!(target.closest && target.closest('.hyper-part-box'))) hide();
+    }, true);
+    doc.documentElement.addEventListener('mouseleave', hide);
+    // A new screen size moves the parts, so the outline would be in the wrong place.
+    editor.on('change:device', hide);
+  }
+
+  // The button in the bar hides the header and the footer, for a person who wants the page alone. Their CSS stays, so the page
+  // keeps the look it has on the site. The choice is kept in the browser, and the editor works without it.
+  var partsButton = document.getElementById('editor-parts');
+  var partsOn = true;
+  try { partsOn = window.localStorage.getItem('hyper.editor.parts') !== 'off'; } catch (e) { /* The choice is not kept. */ }
+
+  function showParts(on) {
+    Object.keys(partElements).forEach(function (id) {
+      partElements[id].forEach(function (el) {
+        if (on) el.removeAttribute('data-hyper-part-hidden');
+        else el.setAttribute('data-hyper-part-hidden', 'true');
+      });
+    });
+    if (partsButton) partsButton.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+
+  if (partsButton) {
+    partsButton.addEventListener('click', function () {
+      partsOn = !partsOn;
+      showParts(partsOn);
+      try { window.localStorage.setItem('hyper.editor.parts', partsOn ? 'on' : 'off'); } catch (e) { /* The choice is not kept. */ }
+    });
+  }
+
+  editor.on('load', function () {
+    var doc = editor.Canvas.getDocument();
+    renderParts(doc);
+    Object.keys(partElements).forEach(function (id) { partElements[id].forEach(lockPart); });
+    showParts(partsOn);
+    partBadge(doc);
+  });
+
   /* ---- A search above the blocks -------------------------------------------------------------------------------- */
 
   // It keeps the blocks that have the words in their name or in the name of their group. The panel of the blocks is drawn the

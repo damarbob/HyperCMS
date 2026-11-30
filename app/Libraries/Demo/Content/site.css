@@ -180,7 +180,7 @@ main > section.tight { padding: clamp(2rem, 5vh, 3rem) 0; }
 
 .closing { background: var(--brand-fill); color: var(--on-brand-fill); }
 main > section.closing { margin-top: clamp(3rem, 9vh, 6rem); }
-main:has(> section.closing:last-child) ~ .site-foot { margin-top: 0; border-top: 0; }
+body:has(main > section.closing:last-child) .site-foot { margin-top: 0; border-top: 0; }
 .closing h2, .closing p, .closing li { color: var(--on-brand-fill); }
 .closing .dim { color: var(--on-brand-dim); }
 .closing a { color: var(--on-brand-fill); text-decoration-color: var(--on-brand-dim); }

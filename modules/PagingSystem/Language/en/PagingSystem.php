@@ -115,4 +115,7 @@ return [
     'editor_query_find_field' => 'Field to look in',
     'editor_query_find_value' => 'Value to find',
     'editor_query_return_field' => 'Field to read',
+    'editor_parts' => 'Header and footer',
+    'editor_editPart' => 'Edit',
+    'editor_partScripts' => 'Scripts in this part do not run in the editor.',
 ];

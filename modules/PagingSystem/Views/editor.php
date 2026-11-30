@@ -56,6 +56,13 @@ $labels      = $editor['labels'];
             <?php endforeach ?>
         </div>
 
+        <?php // The button shows only for a site that has a header or a footer, since it hides nothing else. ?>
+        <?php if (array_filter($editor['parts'], static fn (array $part): bool => in_array($part['hook'], ['frontend:header', 'frontend:footer'], true))) : ?>
+            <div class="seg" role="group" aria-label="<?= attr($labels['parts']) ?>">
+                <button type="button" id="editor-parts" aria-pressed="true"><?= esc($labels['parts']) ?></button>
+            </div>
+        <?php endif ?>
+
         <div class="editor-actions">
             <button class="btn icon-only quiet" type="button" id="editor-undo" aria-label="<?= attr($labels['undo']) ?>" title="<?= attr($labels['undo']) ?>" disabled><?= icon('undo') ?></button>
             <button class="btn icon-only quiet" type="button" id="editor-redo" aria-label="<?= attr($labels['redo']) ?>" title="<?= attr($labels['redo']) ?>" disabled><?= icon('redo') ?></button>
