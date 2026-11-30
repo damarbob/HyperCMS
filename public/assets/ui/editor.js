@@ -415,6 +415,7 @@
     style.setAttribute('data-hyper-part-ui', 'true');
     style.textContent = [
       '[data-hyper-part], [data-hyper-part] * { cursor: default !important; }',
+      '[data-hyper-part][data-hyper-part-hidden] { display: none !important; }',
       '.hyper-part-box { position: absolute; z-index: 2147483000; pointer-events: none; outline: 2px dashed #8a9a00; outline-offset: -2px; }',
       '.hyper-part-badge { position: absolute; top: 0; right: 0; display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 4px 6px 4px 10px; background: #111; color: #fff; font: 12px/1.3 system-ui, sans-serif; pointer-events: auto; }',
       '.hyper-part-badge small { color: #bbb; font-size: 11px; }',
@@ -476,10 +477,35 @@
     editor.on('change:device', hide);
   }
 
+  // The button in the bar hides the header and the footer, for a person who wants the page alone. Their CSS stays, so the page
+  // keeps the look it has on the site. The choice is kept in the browser, and the editor works without it.
+  var partsButton = document.getElementById('editor-parts');
+  var partsOn = true;
+  try { partsOn = window.localStorage.getItem('hyper.editor.parts') !== 'off'; } catch (e) { /* The choice is not kept. */ }
+
+  function showParts(on) {
+    Object.keys(partElements).forEach(function (id) {
+      partElements[id].forEach(function (el) {
+        if (on) el.removeAttribute('data-hyper-part-hidden');
+        else el.setAttribute('data-hyper-part-hidden', 'true');
+      });
+    });
+    if (partsButton) partsButton.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+
+  if (partsButton) {
+    partsButton.addEventListener('click', function () {
+      partsOn = !partsOn;
+      showParts(partsOn);
+      try { window.localStorage.setItem('hyper.editor.parts', partsOn ? 'on' : 'off'); } catch (e) { /* The choice is not kept. */ }
+    });
+  }
+
   editor.on('load', function () {
     var doc = editor.Canvas.getDocument();
     renderParts(doc);
     Object.keys(partElements).forEach(function (id) { partElements[id].forEach(lockPart); });
+    showParts(partsOn);
     partBadge(doc);
   });
 
