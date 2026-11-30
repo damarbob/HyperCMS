@@ -435,10 +435,13 @@
     function hide() { box.style.display = 'none'; current = null; }
 
     function show(id) {
-      var rects = (partElements[id] || []).map(function (el) { return el.getBoundingClientRect(); }).filter(function (r) { return r.width > 0 && r.height > 0; });
+      // An element taken out of the flow, such as a skip link kept above the page until it is focused, is not part of what the
+      // person sees, and it would stretch the outline off the screen.
+      var inFlow = (partElements[id] || []).filter(function (el) { return !/^(absolute|fixed)$/.test(win.getComputedStyle(el).position); });
+      var rects = inFlow.map(function (el) { return el.getBoundingClientRect(); }).filter(function (r) { return r.width > 0 && r.height > 0; });
       if (!rects.length) { hide(); return; }
-      var top = Math.min.apply(null, rects.map(function (r) { return r.top; }));
-      var left = Math.min.apply(null, rects.map(function (r) { return r.left; }));
+      var top = Math.max(win.pageYOffset * -1, Math.min.apply(null, rects.map(function (r) { return r.top; })));
+      var left = Math.max(win.pageXOffset * -1, Math.min.apply(null, rects.map(function (r) { return r.left; })));
       var bottom = Math.max.apply(null, rects.map(function (r) { return r.bottom; }));
       var right = Math.max.apply(null, rects.map(function (r) { return r.right; }));
       box.style.top = (top + win.pageYOffset) + 'px';
