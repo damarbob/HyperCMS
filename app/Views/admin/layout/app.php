@@ -54,6 +54,8 @@ $initials = mb_strtoupper(mb_substr($username !== '' ? $username : '?', 0, 2));
     <meta name="assets-base" content="<?= attr(base_url('assets/')) ?>">
     <meta name="site-base" content="<?= attr(base_url()) ?>">
     <title><?= esc($title ?? $siteName) ?></title>
+    <link rel="icon" href="<?= attr(base_url('favicon.svg')) ?>" type="image/svg+xml">
+    <link rel="icon" href="<?= attr(base_url('favicon.ico')) ?>" sizes="48x48">
     <link rel="stylesheet" href="<?= $asset('ui/tokens.css') ?>">
     <link rel="stylesheet" href="<?= $asset('ui/base.css') ?>">
     <link rel="stylesheet" href="<?= $asset('ui/components.css') ?>">

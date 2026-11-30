@@ -19,6 +19,8 @@ $asset       = static fn (string $path): string => attr(base_url('assets/' . $pa
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title><?= esc(($title ?? '') !== '' ? $title . ' · ' . $siteName : $siteName) ?></title>
+    <link rel="icon" href="<?= attr(base_url('favicon.svg')) ?>" type="image/svg+xml">
+    <link rel="icon" href="<?= attr(base_url('favicon.ico')) ?>" sizes="48x48">
     <link rel="stylesheet" href="<?= $asset('ui/tokens.css') ?>">
     <link rel="stylesheet" href="<?= $asset('ui/base.css') ?>">
     <link rel="stylesheet" href="<?= $asset('ui/components.css') ?>">
