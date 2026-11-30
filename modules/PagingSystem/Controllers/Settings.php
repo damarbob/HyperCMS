@@ -64,6 +64,11 @@ class Settings extends ModuleController
             }
         }
 
+        // Pages are kept in the cache under the number of the last save, and a new choice of model changes which entries make them.
+        if ($changed > 0) {
+            (new \App\Data\WriteVersions())->bumpGlobal();
+        }
+
         return $this->leave(base_url('admin/settings/paging-system'), lang($changed > 0 ? 'PagingSystem.modelsSaved' : 'PagingSystem.nothingChanged'), 'ok');
     }
 
@@ -84,6 +89,8 @@ class Settings extends ModuleController
 
             return $this->leave(base_url('admin/settings/paging-system'), lang('PagingSystem.modelNotMade'));
         }
+
+        (new \App\Data\WriteVersions())->bumpGlobal();
 
         return $this->leave(base_url('admin/settings/paging-system'), lang('PagingSystem.modelMade'), 'ok');
     }
