@@ -66,6 +66,8 @@ class Editor extends ModuleController
                 'models'    => base_url('api/v1/models'),
                 'csrf'      => ['name' => csrf_token(), 'hash' => csrf_hash()],
                 'project'   => (string) ($values[Pages::PROJECT] ?? ''),
+                'html'      => (string) ($values[Pages::HTML] ?? ''),
+                'css'       => (string) ($values[Pages::CSS] ?? ''),
                 'canvas'    => $canvas,
                 'labels'    => $labels,
             ],
