@@ -72,4 +72,14 @@ final class SecretFieldsTest extends CIUnitTestCase
 
         $this->assertSame([$row], SecretFields::remove([$row]));
     }
+
+    public function testTheDefaultOfAPasswordFieldIsLeftOutOfADefinition(): void
+    {
+        $definition = '[{"id":"title","type":"text","default":"Hello"},{"id":"wifi","type":"text","format":"password","default":"hunter2"}]';
+
+        $this->assertSame('[{"id":"title","type":"text","default":"Hello"},{"id":"wifi","type":"text","format":"password"}]', SecretFields::withoutDefaults($definition));
+
+        $plain = '[{"id":"title","type":"text","default":"Hello"}]';
+        $this->assertSame($plain, SecretFields::withoutDefaults($plain), 'A definition with no password field is returned as it was.');
+    }
 }

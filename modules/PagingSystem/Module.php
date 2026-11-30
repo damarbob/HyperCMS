@@ -35,6 +35,7 @@ final class Module extends BaseModule
         $routes->admin('pages.manage', static function ($routes): void {
             $routes->get('editor', 'Editor::index');
             $routes->post('editor/(:num)/save', 'Editor::save/$1');
+            $routes->post('ps/api/models', 'Editor::models');
             $routes->get('settings/paging-system', 'Settings::index');
             $routes->post('settings/paging-system', 'Settings::update');
             $routes->post('settings/paging-system/make/(:segment)', 'Settings::make/$1');

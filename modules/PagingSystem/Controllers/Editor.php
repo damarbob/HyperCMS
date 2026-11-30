@@ -2,6 +2,7 @@
 
 namespace PagingSystem\Controllers;
 
+use App\Data\Entries\SecretFields;
 use App\Modules\ModuleController;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use PagingSystem\Libraries\Pages;
@@ -82,7 +83,7 @@ class Editor extends ModuleController
                 'back'      => base_url('admin/model/' . $model . '/' . (int) $entry['id'] . '/edit'),
                 'save'      => base_url('admin/editor/' . (int) $entry['id'] . '/save'),
                 'upload'    => base_url('admin/ps/api/assets/upload'),
-                'models'    => base_url('api/v1/models'),
+                'models'    => base_url('admin/ps/api/models'),
                 'csrf'      => ['name' => csrf_token(), 'hash' => csrf_hash()],
                 'project'   => (string) ($values[Pages::PROJECT] ?? ''),
                 'html'      => (string) ($values[Pages::HTML] ?? ''),
@@ -92,6 +93,24 @@ class Editor extends ModuleController
                 'labels'    => $labels,
             ],
         ]);
+    }
+
+    /**
+     * The models that the person may read, with their fields, for the pickers of the editor. It is the list that the admin
+     * menu shows, and the defaults of password fields are left out, as in the API.
+     */
+    public function models()
+    {
+        $user   = auth()->user();
+        $hidden = service('permissions')->can($user, 'models.manage') ? [] : service('modelAccess')->hiddenIds($user);
+        $rows   = service('modelStore')->dataTable(['draw' => 1, 'length' => -1], $hidden)['data'];
+
+        $data = [];
+        foreach ($rows as $row) {
+            $data[] = ['id' => $row['id'], 'name' => $row['name'], 'fields' => SecretFields::withoutDefaults((string) $row['fields'])];
+        }
+
+        return $this->json(['data' => $data]);
     }
 
     public function save($id = 0)
