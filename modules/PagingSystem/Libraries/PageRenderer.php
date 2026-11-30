@@ -9,8 +9,8 @@ use Masterminds\HTML5;
 /**
  * Makes the HTML of a page from the page, the parts that sit on every page, and the assets and meta tags of the site.
  *
- * The parts go where their attachment says: the head, above the page, or below it. The page keeps its own order, and the
- * output is the same document that the page module made before it used named hooks. The meta tags that name a model, a
+ * The parts go where their attachment says: the head, above the page, or below it. The CSS of the parts comes first and the
+ * CSS of the page last, so the page wins over a part whatever the order of their ids. The meta tags that name a model, a
  * field and a value are filled from the entries, which is why a page that has them depends on the address it was asked for.
  */
 final class PageRenderer
@@ -55,6 +55,7 @@ final class PageRenderer
         }
 
         $dynamic  = false;
+        $pageCss  = '';
         $partBody = [];
         $pageBody = [];
         $entries  = array_merge($this->pages->parts(), [$page]);
@@ -68,7 +69,7 @@ final class PageRenderer
 
             if ($entry['id'] === $page['id']) {
                 $head .= '<title>' . esc((string) ($fields[Pages::TITLE] ?? '')) . '</title>';
-                $head .= "<style>$css</style>";
+                $pageCss = "<style>$css</style>";
 
                 $dom      = $this->html5()->loadHTML($html);
                 $dynamic  = $this->fillMeta($dom, $query) || $dynamic;
@@ -94,6 +95,9 @@ final class PageRenderer
                 $partBody = $this->mergeAttributes($partBody, $split['attributes']);
             }
         }
+
+        // The page comes after every part, so its rules win over theirs whatever the order of the ids.
+        $head .= $pageCss;
 
         $attributes = '';
         foreach ($this->mergeAttributes($partBody, $pageBody, true) as $name => $value) {

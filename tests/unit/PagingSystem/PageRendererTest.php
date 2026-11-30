@@ -86,6 +86,18 @@ final class PageRendererTest extends CIUnitTestCase
         $this->assertGreaterThan(strpos($html, '<p>Body</p>'), strpos($html, '<footer>End</footer>'), 'A footer comes after it.');
     }
 
+    public function testTheCssOfThePageComesAfterTheCssOfEveryPartWhateverTheIds(): void
+    {
+        $page   = $this->entry(5, [Pages::HOOK => Pages::MAIN, Pages::TITLE => 'T', Pages::HTML => '<p>x</p>', Pages::CSS => '.page{c:1}']);
+        $early  = $this->entry(2, [Pages::HOOK => Pages::HEADER, Pages::HTML => '<nav>M</nav>', Pages::CSS => '.early{c:1}']);
+        $late   = $this->entry(9, [Pages::HOOK => Pages::FOOTER, Pages::HTML => '<footer>E</footer>', Pages::CSS => '.late{c:1}']);
+
+        $html = (new PageRenderer($this->source($page, [$late, $early])))->render('about', [])['html'];
+
+        $this->assertLessThan(strpos($html, '.page{c:1}'), strpos($html, '.early{c:1}'));
+        $this->assertLessThan(strpos($html, '.page{c:1}'), strpos($html, '.late{c:1}'), 'A part made after the page does not override it.');
+    }
+
     public function testAStoredDocumentIsNotNestedInsideThePage(): void
     {
         $doc    = static fn (string $body, string $attributes = '', string $head = ''): string => "<!DOCTYPE html><html><head>$head</head><body$attributes>$body</body></html>";
