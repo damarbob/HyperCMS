@@ -337,6 +337,67 @@
     });
   });
 
+  /* ---- The parts of the site, around the page -------------------------------------------------------------------- */
+
+  // The header, the footer and the head parts sit on every page of the site, in their own entries. The canvas shows them as
+  // plain HTML around the page, so the person sees the whole of it. They are not components of the editor, so they are not in
+  // the layers, the style rules, the undo list or anything that is saved, and the person cannot select or change them here.
+  var parts = Array.isArray(data.parts) ? data.parts : [];
+  var partElements = {};
+
+  function partSource(html) {
+    var source = new DOMParser().parseFromString(html || '', 'text/html');
+    // A script of a part would change the page that the editor reads back, so none is run.
+    source.querySelectorAll('script').forEach(function (el) { el.parentNode.removeChild(el); });
+    return source;
+  }
+
+  function renderParts(doc) {
+    var wrapper = editor.getWrapper().getEl();
+    if (!wrapper || !wrapper.parentNode) return;
+    var body = wrapper.parentNode;
+    var after = wrapper.nextSibling;
+
+    parts.forEach(function (part) {
+      // The CSS of a part is part of the cascade of the site, so it is always on. It goes in the head, after the styles of
+      // the site and before the rules of the page, as on the public page.
+      if (part.css) {
+        var style = doc.createElement('style');
+        style.setAttribute('data-hyper-part', part.id);
+        style.textContent = part.css;
+        doc.head.appendChild(style);
+      }
+
+      var source = partSource(part.html);
+
+      if (part.hook === 'frontend:head') {
+        source.querySelectorAll('link[rel~="stylesheet"], style').forEach(function (el) {
+          var copy = doc.importNode(el, true);
+          copy.setAttribute('data-hyper-part', part.id);
+          doc.head.appendChild(copy);
+        });
+        return;
+      }
+
+      var header = part.hook === 'frontend:header';
+      if (!header && part.hook !== 'frontend:footer') return;
+
+      partElements[part.id] = [];
+      Array.prototype.slice.call(source.body.childNodes).forEach(function (node) {
+        var copy = doc.importNode(node, true);
+        if (copy.nodeType === 1) {
+          copy.setAttribute('data-hyper-part', part.id);
+          partElements[part.id].push(copy);
+        }
+        // A header goes above the page and a footer below it, in the order of their entries.
+        if (header) body.insertBefore(copy, wrapper);
+        else body.insertBefore(copy, after);
+      });
+    });
+  }
+
+  editor.on('load', function () { renderParts(editor.Canvas.getDocument()); });
+
   /* ---- A search above the blocks -------------------------------------------------------------------------------- */
 
   // It keeps the blocks that have the words in their name or in the name of their group. The panel of the blocks is drawn the
