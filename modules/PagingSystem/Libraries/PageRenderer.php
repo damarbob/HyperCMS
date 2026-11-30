@@ -54,8 +54,10 @@ final class PageRenderer
             };
         }
 
-        $dynamic = false;
-        $entries = array_merge($this->pages->parts(), [$page]);
+        $dynamic  = false;
+        $partBody = [];
+        $pageBody = [];
+        $entries  = array_merge($this->pages->parts(), [$page]);
         usort($entries, static fn (array $a, array $b): int => $a['id'] <=> $b['id']);
 
         foreach ($entries as $entry) {
@@ -68,23 +70,51 @@ final class PageRenderer
                 $head .= '<title>' . esc((string) ($fields[Pages::TITLE] ?? '')) . '</title>';
                 $head .= "<style>$css</style>";
 
-                $dom = $this->html5()->loadHTML($html);
-                $dynamic = $this->fillMeta($dom, $query) || $dynamic;
-                $main .= $this->html5()->saveHTML($dom);
+                $dom      = $this->html5()->loadHTML($html);
+                $dynamic  = $this->fillMeta($dom, $query) || $dynamic;
+                $split    = $this->split($dom);
+                $head    .= $split['head'];
+                $main    .= $split['body'];
+                $pageBody = $split['attributes'];
 
                 continue;
             }
 
             $head .= "<style>$css</style>";
-            match ($hook) {
-                Pages::HEAD   => $head .= $html,
-                Pages::HEADER => $header .= $html,
-                Pages::FOOTER => $footer .= $html,
-                default       => null,
-            };
+            if ($hook === Pages::HEAD) {
+                $head .= $html;
+            } elseif ($hook === Pages::HEADER || $hook === Pages::FOOTER) {
+                $split = $this->split($this->html5()->loadHTML($html));
+                $head .= $split['head'];
+                if ($hook === Pages::HEADER) {
+                    $header .= $split['body'];
+                } else {
+                    $footer .= $split['body'];
+                }
+                $partBody = $this->mergeAttributes($partBody, $split['attributes']);
+            }
         }
 
-        $document = "<html>\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"initial-scale=1, width=device-width\" />\n    $head\n</head>\n\n<body>\n    $header\n    $main\n    $footer\n</body>\n\n</html>";
+        $attributes = '';
+        foreach ($this->mergeAttributes($partBody, $pageBody, true) as $name => $value) {
+            $attributes .= ' ' . $name . '="' . esc($value, 'attr') . '"';
+        }
+
+        $document = "<html>
+
+<head>
+    <meta charset=\"UTF-8\">
+    <meta name=\"viewport\" content=\"initial-scale=1, width=device-width\" />
+    $head
+</head>
+
+<body$attributes>
+    $header
+    $main
+    $footer
+</body>
+
+</html>";
 
         return ['html' => $this->arrange($document), 'dynamic' => $dynamic];
     }
@@ -92,6 +122,67 @@ final class PageRenderer
     private function html5(): HTML5
     {
         return new HTML5(['disable_html_ns' => true, 'preserve_whitespace' => true]);
+    }
+
+    /**
+     * Take what a stored page or part holds apart: what sits in its head, what sits in its body, and the attributes of its body.
+     * The editor stores a whole document, and a document pasted inside the page would nest an html, a head and a body inside
+     * the ones of the page. A fragment with no such tags is all body.
+     *
+     * @return array{head: string, body: string, attributes: array<string, string>}
+     */
+    private function split(DOMDocument $dom): array
+    {
+        $html5 = $this->html5();
+        $head  = $dom->getElementsByTagName('head')->item(0);
+        $body  = $dom->getElementsByTagName('body')->item(0);
+        $out   = ['head' => '', 'body' => '', 'attributes' => []];
+
+        if ($head === null && $body === null) {
+            $root = $dom->documentElement;
+            $list = $root !== null && strtolower($root->nodeName) === 'html' ? $root->childNodes : $dom->childNodes;
+            foreach ($list as $node) {
+                if ($node->nodeType !== XML_DOCUMENT_TYPE_NODE) {
+                    $out['body'] .= $html5->saveHTML($node);
+                }
+            }
+
+            return $out;
+        }
+
+        if ($head !== null) {
+            $out['head'] = $html5->saveHTML($head->childNodes);
+        }
+        if ($body !== null) {
+            $out['body'] = $html5->saveHTML($body->childNodes);
+            foreach ($body->attributes as $attribute) {
+                $out['attributes'][$attribute->name] = $attribute->value;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Put the attributes of one body on those of another. A class is added to the ones there, and any other attribute is kept
+     * from the first body unless the new one is allowed to replace it.
+     *
+     * @param array<string, string> $into
+     * @param array<string, string> $from
+     *
+     * @return array<string, string>
+     */
+    private function mergeAttributes(array $into, array $from, bool $replace = false): array
+    {
+        foreach ($from as $name => $value) {
+            if ($name === 'class' && isset($into['class'])) {
+                $into['class'] = implode(' ', array_unique(array_filter(explode(' ', $into['class'] . ' ' . $value))));
+            } elseif ($replace || ! isset($into[$name])) {
+                $into[$name] = $value;
+            }
+        }
+
+        return $into;
     }
 
     /**
