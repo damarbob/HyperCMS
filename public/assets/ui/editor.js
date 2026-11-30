@@ -466,12 +466,14 @@
       badge.appendChild(edit);
     }
 
+    // GrapesJS listens for the pointer on the body of the canvas and stops the event there, so this listens in the capture phase,
+    // which runs first. Without it the badge would show only while a component is being dragged, when GrapesJS lets go.
     doc.addEventListener('mouseover', function (event) {
       var target = event.target;
       var inPart = target.closest ? target.closest('[data-hyper-part]') : null;
       if (inPart && inPart.getAttribute('data-hyper-part') in byId && inPart.tagName !== 'STYLE' && inPart.tagName !== 'LINK') show(Number(inPart.getAttribute('data-hyper-part')));
       else if (!(target.closest && target.closest('.hyper-part-box'))) hide();
-    });
+    }, true);
     doc.documentElement.addEventListener('mouseleave', hide);
     // A new screen size moves the parts, so the outline would be in the wrong place.
     editor.on('change:device', hide);
