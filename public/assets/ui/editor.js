@@ -26,7 +26,12 @@
   var project = null;
   try { project = JSON.parse(data.project || 'null'); } catch (e) { console.error('The stored page could not be read, so the editor starts empty.', e); }
   if (!project || (Array.isArray(project) && project.length === 0)) {
-    project = { pages: [{ component: '<h1 style="text-align:center">' + L.hello + '</h1>' }] };
+    // A page made in the entry form or by the API has HTML and no project data. The editor opens that HTML, because starting
+    // from the greeting would let the next save replace the page with it.
+    var stored = new DOMParser().parseFromString(data.html || '', 'text/html').body.innerHTML.trim();
+    project = stored !== ''
+      ? { pages: [{ component: stored + (data.css ? '<style>' + data.css + '</style>' : '') }] }
+      : { pages: [{ component: '<h1 style="text-align:center">' + L.hello + '</h1>' }] };
   }
 
   var dark = document.documentElement.getAttribute('data-theme') === 'dark'
