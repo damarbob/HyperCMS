@@ -18,6 +18,23 @@ if (! function_exists('icon')) {
     }
 }
 
+if (! function_exists('logo_mark')) {
+    /**
+     * The Hyper mark, an H drawn as a constellation, for the rail and the sign-in card.
+     * It paints in `currentColor`, so the tile around it sets the colours in both themes.
+     */
+    function logo_mark(): string
+    {
+        return '<svg viewBox="29.5 28.5 76 76" aria-hidden="true" focusable="false">'
+            . '<defs><linearGradient id="hm-bar" gradientUnits="userSpaceOnUse" x1="48" y1="67" x2="87" y2="68"><stop offset="0" stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor"/></linearGradient></defs>'
+            . '<path d="M48 67 L84 62 L84 74 Z" fill="url(#hm-bar)"/>'
+            . '<g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M45 38 L48 67 L45 96"/><path d="M90 40 L87 68 L90 95"/></g>'
+            . '<circle cx="87" cy="68" r="13" fill="currentColor" fill-opacity=".25"/><circle cx="87" cy="68" r="7"/>'
+            . '<path d="M45 29 L46.8 36.2 L54 38 L46.8 39.8 L45 47 L43.2 39.8 L36 38 L43.2 36.2 Z M48 56 L50.2 64.8 L59 67 L50.2 69.2 L48 78 L45.8 69.2 L37 67 L45.8 64.8 Z M45 88 L46.6 94.4 L53 96 L46.6 97.6 L45 104 L43.4 97.6 L37 96 L43.4 94.4 Z M90 32 L91.6 38.4 L98 40 L91.6 41.6 L90 48 L88.4 41.6 L82 40 L88.4 38.4 Z M90 86 L91.8 93.2 L99 95 L91.8 96.8 L90 104 L88.2 96.8 L81 95 L88.2 93.2 Z"/>'
+            . '</svg>';
+    }
+}
+
 if (! function_exists('attr')) {
     /**
      * Escape a value for an attribute written between double quotes.
