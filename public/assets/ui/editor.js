@@ -331,6 +331,16 @@
 
     // The scripts that sites add to every page, which the canvas runs so the page looks as it will.
     var doc = editor.Canvas.getDocument();
+
+    // The styles that sites place at the end of the page, which the public page loads after its content.
+    (data.canvas.styles.body || []).forEach(function (url) {
+      var link = doc.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = url;
+      link.setAttribute('data-no-export', 'true');
+      doc.body.appendChild(link);
+    });
+
     (data.canvas.scripts.body || []).forEach(function (url) {
       var script = doc.createElement('script');
       script.src = url;
