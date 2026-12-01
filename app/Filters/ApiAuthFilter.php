@@ -5,6 +5,7 @@ namespace App\Filters;
 use App\Data\ApiCaller;
 use App\Data\ApiKeys;
 use App\Data\UserCaller;
+use App\Libraries\ApiCors;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
@@ -239,6 +240,6 @@ class ApiAuthFilter implements FilterInterface
 
     private function deny(int $status, string $message): ResponseInterface
     {
-        return service('response')->setStatusCode($status)->setJSON(['message' => $message]);
+        return ApiCors::apply(service('response')->setStatusCode($status)->setJSON(['message' => $message]));
     }
 }

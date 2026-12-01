@@ -135,7 +135,11 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin'], static functio
 $routes->group('api', ['namespace' => 'App\Controllers\API\v1'], static function ($routes) {
     // $routes->resource('models', ['websafe' => 1]);
 
-    $routes->group('v1', ['filter' => 'cors'], static function ($routes) {
+    // Every route of the API answers the preflight of a browser on another address, with the `api` CORS config.
+    $routes->group('v1', ['filter' => 'cors:api'], static function ($routes) {
+        $routes->options('(:any)', static fn () => service('response')->setStatusCode(204));
+
+        // Signing in is already limited by Shield, ten attempts a minute from one address.
         $routes->group('auth', static function ($routes) {
             $routes->post('login', 'Auth::login');
         });
