@@ -56,6 +56,17 @@ final class PagesDraftsTest extends CIUnitTestCase
             {
                 return $this->rows;
             }
+
+            public function findArray(int $id): array|false
+            {
+                foreach ($this->rows as $row) {
+                    if ((int) $row['id'] === $id) {
+                        return $row;
+                    }
+                }
+
+                return false;
+            }
         };
 
         $modules = (new ReflectionClass(Modules::class))->newInstanceWithoutConstructor();
@@ -79,6 +90,23 @@ final class PagesDraftsTest extends CIUnitTestCase
             'status'   => $status,
             'fields'   => json_encode(['hyper_page_url' => $url, 'hyper_page_hook_id' => $hook, 'hyper_title' => 'Page ' . $id]),
         ];
+    }
+
+    public function testTheHomePageIsTheChosenOneWhileItCanBeServed(): void
+    {
+        $pages = $this->pages([
+            $this->row(1, 'home', 'published'),
+            $this->row(2, 'welcome', 'published'),
+            $this->row(3, 'soon', 'draft'),
+            $this->row(4, '', 'published', 'frontend:header'),
+        ], []);
+
+        $this->assertSame(2, $pages->home(2, 'home')['id']);
+        $this->assertSame(1, $pages->home(null, 'home')['id']);
+        $this->assertSame(1, $pages->home(3, 'home')['id'], 'A draft is not served.');
+        $this->assertSame(1, $pages->home(4, 'home')['id'], 'A part is not a page.');
+        $this->assertSame(1, $pages->home(99, 'home')['id']);
+        $this->assertNull($pages->home(null, 'nowhere'));
     }
 
     public function testAPublishedPageIsFound(): void
