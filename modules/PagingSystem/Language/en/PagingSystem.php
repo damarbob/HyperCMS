@@ -65,6 +65,8 @@ return [
 
     // Settings and saving
     'pageModelText' => 'The model that holds the pages of the site, and the parts that sit on every page, such as a header or a footer.',
+    'part' => 'Part',
+    'partModelText' => 'The model that holds the headers and footers that pages choose from.',
     'assetModelText' => 'The model that holds the scripts and styles that every page loads.',
     'metaModelText' => 'The model that holds the meta tags that every page carries, such as a description.',
     'settingsText' => 'Set up the site, and choose the models that hold its pages, assets and meta tags.',

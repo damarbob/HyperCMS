@@ -17,7 +17,12 @@ use Throwable;
  */
 class Settings extends ModuleController
 {
-    private const KEYS = ['page', 'asset', 'meta'];
+    private const KEYS = ['page', 'part', 'asset', 'meta'];
+
+    /**
+     * The order the choices are saved in. A page model fits only when it points at the part model, so that one goes first.
+     */
+    private const SAVE_ORDER = ['part', 'page', 'asset', 'meta'];
 
     public function index()
     {
@@ -92,7 +97,7 @@ class Settings extends ModuleController
         $posted     = (array) $this->request->getPost('models');
         $changed    = 0;
 
-        foreach (self::KEYS as $key) {
+        foreach (self::SAVE_ORDER as $key) {
             $id = $posted[$key] ?? '';
             if ($id === '' || ! ctype_digit((string) $id)) {
                 continue;

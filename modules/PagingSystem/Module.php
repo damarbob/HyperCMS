@@ -96,6 +96,20 @@ final class Module extends BaseModule
                 'doc',
             ),
             new Blueprint(
+                'part',
+                lang('PagingSystem.part'),
+                lang('PagingSystem.partModelText'),
+                [
+                    ['id' => 'hyper_title', 'label' => 'Name', 'type' => 'text', 'required' => true, 'help' => 'A name for the part, as the page form and the settings list it.'],
+                    ['id' => 'part_kind', 'label' => 'Kind', 'type' => 'choice', 'widget' => 'select', 'choices' => [['value' => 'header', 'label' => 'Header'], ['value' => 'footer', 'label' => 'Footer']], 'default' => 'header', 'required' => true, 'help' => 'A header sits above a page and a footer below it.'],
+                    $code('hyper_html', 'HTML', 'html', 'The HTML of the part. The editor fills it in.'),
+                    $code('hyper_css', 'CSS', 'css', 'The CSS of the part. The editor fills it in.'),
+                    $code('hyper_page_project_data', 'Project data', 'json', 'The editor fills this in.'),
+                ],
+                'hyper_title',
+                'doc',
+            ),
+            new Blueprint(
                 'asset',
                 lang('PagingSystem.assets'),
                 lang('PagingSystem.assetModelText'),

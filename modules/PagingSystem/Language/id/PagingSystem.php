@@ -65,6 +65,8 @@ return [
 
     // Settings and saving
     'pageModelText' => 'Model yang menyimpan halaman situs dan bagian yang ada di setiap halaman, seperti header atau footer.',
+    'part' => 'Bagian halaman',
+    'partModelText' => 'Model yang menyimpan header dan footer yang bisa dipilih tiap halaman.',
     'assetModelText' => 'Model yang menyimpan skrip dan gaya yang dimuat setiap halaman.',
     'metaModelText' => 'Model yang menyimpan tag meta di setiap halaman, seperti deskripsi.',
     'settingsText' => 'Atur situsnya, lalu pilih model yang menyimpan halaman, aset, dan tag meta.',
