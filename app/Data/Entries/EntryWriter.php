@@ -413,8 +413,9 @@ class EntryWriter
     public function normaliseModel(int $modelId): array
     {
         $kinds  = $this->filterableKinds($modelId);
+        $drafts = $this->keepsDrafts($modelId);
         $report = ['checked' => 0, 'rewritten' => 0, 'failed' => []];
-        if ($kinds === []) {
+        if ($kinds === [] && ! $drafts) {
             return $report;
         }
 
@@ -433,7 +434,7 @@ class EntryWriter
                 $id = (int) $row['id'];
 
                 try {
-                    $changed = $this->locks()->run(NamedLock::forEntry($id), function () use ($id, $kinds): ?bool {
+                    $changed = $this->locks()->run(NamedLock::forEntry($id), function () use ($id, $kinds, $drafts): ?bool {
                         $entry = $this->entryRow($id);
                         if ($entry === null || $entry['deleted_at'] !== null || $entry['sd_entry_id'] === null) {
                             return null;
@@ -445,6 +446,11 @@ class EntryWriter
                         }
 
                         $clean = FilterableFields::normalise($live, $kinds);
+                        // A model that keeps drafts has the status of every entry in its payload, which is how an entry that was
+                        // there before the model took to drafts gets one.
+                        if ($drafts) {
+                            $clean = EntryStatus::with($clean, (string) $entry['status']);
+                        }
                         if (json_encode($clean) === json_encode($live)) {
                             return false;
                         }
@@ -680,6 +686,14 @@ class EntryWriter
     protected function fieldsOf(?string $text, array $kinds = []): array
     {
         return $this->payload($text, $kinds)[1];
+    }
+
+    /**
+     * Whether a model keeps drafts, which means its entries carry their status in StarDust.
+     */
+    protected function keepsDrafts(int $modelId): bool
+    {
+        return (bool) ($this->db()->table('hyper_models')->select('has_drafts')->where('id', $modelId)->get()->getRow()->has_drafts ?? 0);
     }
 
     /**
