@@ -87,6 +87,14 @@ final class AdminShell
                     'tooltip_placement' => 'right',
                     'ability' => 'apikeys.manage'
                 ],
+                'webhooks' => [
+                    'url' => base_url('admin/webhooks'),
+                    'icon' => 'bolt',
+                    'text' => lang("Webhooks.title"),
+                    'tooltip_content' => lang("Webhooks.title"),
+                    'tooltip_placement' => 'right',
+                    'ability' => 'webhooks.manage'
+                ],
                 'settings' => [
                     // The parent link acting as a container (URL may be "#" or a clickable parent)
                     'url' => base_url('admin/settings'),

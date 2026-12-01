@@ -3,13 +3,15 @@
 namespace App\Libraries;
 
 use App\Data\Entries\EntryRepair;
+use App\Data\Webhooks\Dispatcher;
+use App\Data\Webhooks\Webhooks;
 use CodeIgniter\Database\BaseConnection;
 use Config\HyperEngine;
 use Throwable;
 
 /**
  * One bounded pass of the background work, shared by `php spark hyper:tick` and the tick address. It first finishes any write a
- * crash left halfway, then runs StarDust's own tick. A second run that starts while one is still going does nothing, so a
+ * crash left halfway, then sends the webhook deliveries that are due, then runs StarDust's own tick. A second run that starts while one is still going does nothing, so a
  * slow pass and the next scheduled call never overlap.
  */
 final class TickRunner
@@ -32,6 +34,11 @@ final class TickRunner
 
         try {
             $this->repair($outcome);
+
+            $started = microtime(true);
+            $this->deliver($outcome, max(1, intdiv($budgetSeconds, 3)));
+            // StarDust gets what the deliveries left of the budget.
+            $budgetSeconds = max(1, $budgetSeconds - (int) ceil(microtime(true) - $started));
 
             try {
                 $report = service('stardust')->tick($budgetSeconds);
@@ -80,6 +87,29 @@ final class TickRunner
             }
         } catch (Throwable $e) {
             $outcome->failures[] = 'The repair pass failed. ' . $e->getMessage();
+        }
+    }
+
+    /**
+     * Send the webhook deliveries that are due and drop the old ones. A receiver that fails is not a failure of the tick,
+     * since the delivery log holds it and it is tried again.
+     */
+    private function deliver(TickOutcome $outcome, int $seconds): void
+    {
+        try {
+            $report = (new Dispatcher($this->db))->run(seconds: $seconds);
+            if ($report['sent'] > 0) {
+                $outcome->lines[] = sprintf(
+                    'Webhooks sent %d delivery(ies): %d delivered, %d to try again, %d given up.',
+                    $report['sent'],
+                    $report['delivered'],
+                    $report['retrying'],
+                    $report['failed'],
+                );
+            }
+            (new Webhooks($this->db))->prune();
+        } catch (Throwable $e) {
+            $outcome->failures[] = 'The webhooks could not be sent. ' . $e->getMessage();
         }
     }
 

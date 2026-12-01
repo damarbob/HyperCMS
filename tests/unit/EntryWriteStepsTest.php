@@ -9,6 +9,8 @@ use App\Libraries\Upgrade\Payload;
 use App\Data\Entries\StarDustEntries;
 use App\Data\ModelStore;
 use App\Data\NamedLock;
+use App\Data\Webhooks\Dispatcher;
+use App\Data\Webhooks\Signature;
 use App\Data\WriteVersions;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Config as DatabaseConfig;
@@ -126,6 +128,10 @@ final class EntryWriteStepsTest extends CIUnitTestCase
         $models       = new ModelStore(self::$conn, self::$stardust, $versions, $locks);
         $this->writer = new EntryWriter(self::$conn, $this->engine, $versions, $locks, $models);
         $this->repair = new EntryRepair(self::$conn, new EntryWriter(self::$conn, new StarDustEntries(self::$stardust, $tenant), $versions, $locks, $models), $models, $locks);
+
+        // A test that listens makes its own webhook, so no other test's changes are heard.
+        self::$conn->query('DELETE FROM hyper_webhook_deliveries');
+        self::$conn->query('DELETE FROM hyper_webhooks');
 
         // Every test gets a model of its own, so StarDust's model names never clash.
         $this->modelId = $models->create(['name' => 'Article', 'fields' => '[{"id":"title","type":"text"},{"id":"body","type":"textarea"}]'], 1);
@@ -584,6 +590,166 @@ final class EntryWriteStepsTest extends CIUnitTestCase
         (new ModelStore(self::$conn, self::$stardust, new WriteVersions(self::$conn), new NamedLock(self::$conn, 1), $this->writer))->syncFields($this->modelId);
 
         $this->assertSame('published', $this->live($id)['hyper_status']);
+    }
+
+    public function testEveryChangeToAnEntryIsToldToTheWebhooks(): void
+    {
+        $this->listen();
+        $id = $this->writer->create(['model_id' => $this->modelId, 'fields' => '{"title":"One"}'], 1);
+        $this->writer->update($id, ['fields' => '{"title":"Two"}'], 1);
+        $this->writer->trash([$id], 1);
+        $this->writer->restore([$id]);
+        $this->writer->trash([$id], 1);
+        $this->writer->purge([$id]);
+
+        $heard = $this->heard();
+
+        $this->assertSame(['entry.created', 'entry.updated', 'entry.trashed', 'entry.restored', 'entry.trashed', 'entry.purged'], array_column($heard, 0));
+        foreach ($heard as [, $data]) {
+            $this->assertSame(['model' => ['id' => $this->modelId, 'handle' => $data['model']['handle']], 'entry' => ['id' => $id]], $data);
+        }
+    }
+
+    public function testAChangeThatChangesNothingIsNotTold(): void
+    {
+        $id = $this->writer->create(['model_id' => $this->modelId, 'fields' => '{"title":"One"}'], 1);
+        $this->listen();
+
+        $this->writer->restore([$id]);
+        $this->writer->purge([$id]);
+        $this->writer->emptyTrash($this->modelId);
+
+        $this->assertSame([], $this->heard());
+    }
+
+    public function testASaveThatFailsIsNotTold(): void
+    {
+        $this->listen();
+        $this->engine->failing['write'] = 'before';
+
+        try {
+            $this->writer->create(['model_id' => $this->modelId, 'fields' => '{"title":"One"}'], 1);
+            $this->fail('The create should have failed.');
+        } catch (RuntimeException) {
+        }
+
+        $this->assertSame([], $this->heard());
+    }
+
+    public function testPublishingAndUnpublishingAreToldBesideTheSave(): void
+    {
+        $model = $this->draftModel();
+        $this->listen();
+        $id = $this->writer->create(['model_id' => $model, 'fields' => '{"title":"A"}', 'status' => 'draft'], 1);
+        $this->writer->update($id, ['fields' => '{"title":"A"}', 'status' => 'published'], 1);
+        $this->writer->update($id, ['fields' => '{"title":"B"}'], 1);
+        $this->writer->update($id, ['fields' => '{"title":"B"}', 'status' => 'draft'], 1);
+        $this->writer->create(['model_id' => $model, 'fields' => '{"title":"C"}'], 1);
+
+        $this->assertSame([
+            'entry.created',
+            'entry.updated', 'entry.published',
+            'entry.updated',
+            'entry.updated', 'entry.unpublished',
+            'entry.created', 'entry.published',
+        ], array_column($this->heard(), 0));
+    }
+
+    public function testAChangeOfSeveralEntriesIsToldOnceForTheirModel(): void
+    {
+        $ids = [];
+        for ($i = 0; $i < 3; $i++) {
+            $ids[] = $this->writer->create(['model_id' => $this->modelId, 'fields' => '{"title":"x"}'], 1);
+        }
+        $this->listen();
+
+        $this->writer->trash($ids, 1);
+        $this->writer->emptyTrash($this->modelId);
+
+        $heard = $this->heard();
+        $this->assertSame(['entry.trashed', 'trash.emptied'], array_column($heard, 0));
+        foreach ($heard as [, $data]) {
+            $this->assertSame($ids, array_column($data['entries'], 'id'));
+            $this->assertFalse($data['truncated']);
+        }
+    }
+
+    public function testEveryChangeToAModelIsToldAsASchemaChange(): void
+    {
+        $models = new ModelStore(self::$conn, self::$stardust, new WriteVersions(self::$conn), new NamedLock(self::$conn, 1), $this->writer);
+        $this->listen();
+
+        $id = $models->create(['name' => 'Told ' . $this->modelId, 'fields' => '[{"id":"title","type":"text"}]'], 1);
+        $models->update($id, ['name' => 'Told again ' . $this->modelId, 'fields' => '[{"id":"title","type":"text"}]'], 1);
+        $models->restore([$id]);
+        $models->trash([$id], 1);
+        $models->trash([$id], 1);
+        $models->restore([$id]);
+
+        $heard = $this->heard();
+        $this->assertSame(array_fill(0, 4, 'schema.changed'), array_column($heard, 0), 'made, saved, trashed once and restored once');
+        $this->assertSame($id, $heard[0][1]['model']['id']);
+        $this->assertNotNull($heard[0][1]['model']['handle']);
+    }
+
+    public function testTheDispatcherSendsWhatIsDueAndRetriesAFailure(): void
+    {
+        $this->listen();
+        $this->writer->create(['model_id' => $this->modelId, 'fields' => '{"title":"One"}'], 1);
+        $this->writer->create(['model_id' => $this->modelId, 'fields' => '{"title":"Two"}'], 1);
+
+        $answers = [200, 500];
+        $seen    = [];
+        $send    = function (string $url, array $target, string $body, array $headers) use (&$answers, &$seen): array {
+            $seen[] = [json_decode($body, true), $headers];
+
+            return [array_shift($answers), null];
+        };
+        $check      = static fn (string $url, bool $allowPrivate): array => ['scheme' => 'https', 'host' => 'hooks.example.com', 'port' => 443, 'ip' => '93.184.216.34', 'url' => $url];
+        $dispatcher = new Dispatcher(self::$conn, $send, $check);
+
+        $this->assertSame(0, $dispatcher->run(seconds: 0)['sent'], 'with no time nothing is started');
+        $this->assertSame(['sent' => 2, 'delivered' => 1, 'retrying' => 1, 'failed' => 0], $dispatcher->run());
+        $this->assertSame(0, $dispatcher->run()['sent'], 'the retry is not due yet');
+
+        $this->assertSame('entry.created', $seen[0][0]['event']);
+        $timestamp = (int) substr($seen[0][1][4], strlen('X-Hyper-Timestamp: '));
+        $this->assertSame('X-Hyper-Signature: ' . Signature::sign('whsec_test', $timestamp, json_encode($seen[0][0], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)), $seen[0][1][5]);
+
+        $rows = self::$conn->table('hyper_webhook_deliveries')->orderBy('id')->get()->getResultArray();
+        $this->assertSame(['delivered', 'pending'], array_column($rows, 'status'));
+        $this->assertNotNull($rows[1]['next_attempt_at']);
+    }
+
+    public function testATestDeliveryThatFailsIsNotTriedAgain(): void
+    {
+        $this->listen();
+        $webhook = (int) self::$conn->table('hyper_webhooks')->get()->getRow()->id;
+        $send    = static fn (): array => [500, null];
+        $check   = static fn (string $url, bool $allowPrivate): array => ['scheme' => 'https', 'host' => 'hooks.example.com', 'port' => 443, 'ip' => '93.184.216.34', 'url' => $url];
+
+        $delivery = (new Dispatcher(self::$conn, $send, $check))->ping($webhook);
+
+        $this->assertSame('failed', $delivery['status']);
+        $this->assertNull($delivery['next_attempt_at']);
+    }
+
+    private function listen(): void
+    {
+        self::$conn->table('hyper_webhooks')->insert([
+            'name' => 'Listener', 'url' => 'https://hooks.example.com/in', 'secret' => 'whsec_test', 'events' => null, 'active' => 1, 'created_at' => '2026-12-01 00:00:00',
+        ]);
+    }
+
+    /**
+     * @return list<array{0: string, 1: array<string, mixed>}> The event and the data of every delivery, oldest first.
+     */
+    private function heard(): array
+    {
+        return array_map(
+            static fn (array $row): array => [$row['event'], json_decode($row['payload'], true)],
+            self::$conn->table('hyper_webhook_deliveries')->orderBy('id')->get()->getResultArray()
+        );
     }
 
     private function entry(int $id): array
