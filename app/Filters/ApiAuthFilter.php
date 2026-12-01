@@ -2,6 +2,9 @@
 
 namespace App\Filters;
 
+use App\Data\ApiCaller;
+use App\Data\ApiKeys;
+use App\Data\UserCaller;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
@@ -22,6 +25,9 @@ use CodeIgniter\Shield\Models\UserIdentityModel;
  * Arguments, in any order:
  *  - A scope such as `entries.read`, which a token must carry. A session has no scopes and skips it.
  *  - `optional`, which lets a caller without credentials through as a visitor.
+ *  - `key`, which lets a delivery key (`Authorization: Bearer hk_...`) use the route. Without it a key is refused, so a key
+ *    can reach only the routes made for it. A scope that starts with `content.` is checked on a key as it is. A person's
+ *    access token must carry `entries.read` for it, and a session has no scopes, so the roles decide what they may read.
  *
  * A token also needs a user in one of the staff groups, as the token API has required from the start.
  * A token past its `expires` date is refused, and so is a token that has no date at all.
@@ -40,6 +46,8 @@ class ApiAuthFilter implements FilterInterface
     public const TOKEN_DAYS = 30;
 
     private static ?User $caller = null;
+
+    private static ?ApiCaller $apiCaller = null;
 
     /**
      * Make an access token that this filter will accept, which means one with an expiry date.
@@ -70,9 +78,18 @@ class ApiAuthFilter implements FilterInterface
         return self::$caller;
     }
 
+    /**
+     * Whoever the filter signed in for the current request, a person or a delivery key, or null for a visitor.
+     */
+    public static function apiCaller(): ?ApiCaller
+    {
+        return self::$apiCaller;
+    }
+
     public function before(RequestInterface $request, $arguments = null)
     {
-        self::$caller = null;
+        self::$caller    = null;
+        self::$apiCaller = null;
 
         if (! $request instanceof IncomingRequest) {
             return;
@@ -82,11 +99,18 @@ class ApiAuthFilter implements FilterInterface
 
         $arguments ??= [];
         $optional  = in_array('optional', $arguments, true);
-        $scopes    = array_values(array_diff($arguments, ['optional']));
+        $takesKey  = in_array('key', $arguments, true);
+        $scopes    = array_values(array_diff($arguments, ['optional', 'key']));
 
         $header = $request->getHeaderLine(setting('Auth.authenticatorHeader')['tokens'] ?? 'Authorization');
+        if ($header !== '' && ApiKeys::claimsKey($header)) {
+            return $takesKey ? $this->signInByKey($header, $scopes) : $this->deny(ResponseInterface::HTTP_FORBIDDEN, lang('Filter.keyNotAccepted'));
+        }
         if ($header !== '') {
-            return $this->signInByToken($header, $scopes);
+            // A token has no content scopes, so reading content takes the scope that reads entries.
+            $asked = array_map(static fn (string $scope): string => str_starts_with($scope, 'content.') ? 'entries.read' : $scope, $scopes);
+
+            return $this->signInByToken($header, array_values(array_unique($asked)));
         }
 
         if ($this->hasLoginCookie($request)) {
@@ -102,7 +126,8 @@ class ApiAuthFilter implements FilterInterface
                 if (setting('Auth.recordActiveDate')) {
                     $session->recordActiveDate();
                 }
-                self::$caller = $user;
+                self::$caller    = $user;
+                self::$apiCaller = new UserCaller($user, service('modelAccess'));
 
                 return;
             }
@@ -165,7 +190,38 @@ class ApiAuthFilter implements FilterInterface
         if (setting('Auth.recordActiveDate')) {
             $authenticator->recordActiveDate();
         }
-        self::$caller = $user;
+        self::$caller    = $user;
+        self::$apiCaller = new UserCaller($user, service('modelAccess'));
+
+        return null;
+    }
+
+    /**
+     * @param list<string> $scopes
+     */
+    private function signInByKey(string $header, array $scopes): ?ResponseInterface
+    {
+        $keys = service('apiKeys');
+        $key  = ApiKeys::fromHeader($header);
+        $row  = $key === null ? null : $keys->find($key);
+        if ($row === null) {
+            return $this->deny(ResponseInterface::HTTP_UNAUTHORIZED, lang('Filter.keyInvalid'));
+        }
+
+        $state = ApiKeys::state($row);
+        if ($state !== 'ok') {
+            return $this->deny(ResponseInterface::HTTP_UNAUTHORIZED, lang($state === 'revoked' ? 'Filter.keyRevoked' : 'Filter.keyExpired'));
+        }
+
+        $caller = ApiKeys::caller($row, service('modelStore')->allIds());
+        foreach ($scopes as $scope) {
+            if (! $caller->hasScope($scope)) {
+                return $this->deny(ResponseInterface::HTTP_FORBIDDEN, lang('Filter.keyNotAllowed'));
+            }
+        }
+
+        $keys->touch((int) $row['id']);
+        self::$apiCaller = $caller;
 
         return null;
     }

@@ -16,6 +16,8 @@ return [
     'pages_manage_text'     => 'Menyunting halaman situs di editor halaman.',
     'tokens_manage'         => 'Kelola token akses',
     'tokens_manage_text'    => 'Membuat dan mencabut token akses untuk API.',
+    'apikeys_manage'        => 'Kelola API key',
+    'apikeys_manage_text'   => 'Membuat dan mencabut key yang memungkinkan situs membaca konten dari API.',
     'entries_browse'        => 'Telusuri semua entri',
     'entries_browse_text'   => 'Membuka daftar entri dari semua model yang boleh dibaca peran ini.',
     'entries_purge'         => 'Kosongkan sampah secara permanen',

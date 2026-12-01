@@ -139,7 +139,7 @@ final class PermissionsTest extends CIUnitTestCase
     {
         $permissions = $this->permissions();
 
-        foreach (['models.manage', 'settings.manage', 'users.manage', 'roles.manage', 'tokens.manage', 'entries.purge'] as $ability) {
+        foreach (['models.manage', 'settings.manage', 'users.manage', 'roles.manage', 'tokens.manage', 'apikeys.manage', 'entries.purge'] as $ability) {
             foreach (['admin', 'developer', 'beta', 'user'] as $role) {
                 $this->assertFalse($permissions->can($this->user([$role]), $ability), "$role $ability");
             }

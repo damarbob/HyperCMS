@@ -79,6 +79,14 @@ final class AdminShell
                     'tooltip_placement' => 'right',
                     'ability' => 'tokens.manage'
                 ],
+                'api-keys' => [
+                    'url' => base_url('admin/api-keys'),
+                    'icon' => 'key',
+                    'text' => lang("ApiKeys.title"),
+                    'tooltip_content' => lang("ApiKeys.title"),
+                    'tooltip_placement' => 'right',
+                    'ability' => 'apikeys.manage'
+                ],
                 'settings' => [
                     // The parent link acting as a container (URL may be "#" or a clickable parent)
                     'url' => base_url('admin/settings'),
