@@ -126,7 +126,8 @@ class Dispatcher
             return $this->finish($delivery, $try, $status, null, false, true);
         }
 
-        return $this->finish($delivery, $try, $status, $error ?? ($status !== null ? lang('Webhooks.errorStatus', ['status' => $status]) : lang('Webhooks.errorNoReply')), false);
+        // A test is not tried again, because the person who asked for it is told the result.
+        return $this->finish($delivery, $try, $status, $error ?? ($status !== null ? lang('Webhooks.errorStatus', ['status' => $status]) : lang('Webhooks.errorNoReply')), $delivery['event'] === Events::PING);
     }
 
     /**

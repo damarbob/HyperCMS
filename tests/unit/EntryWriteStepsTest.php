@@ -721,6 +721,19 @@ final class EntryWriteStepsTest extends CIUnitTestCase
         $this->assertNotNull($rows[1]['next_attempt_at']);
     }
 
+    public function testATestDeliveryThatFailsIsNotTriedAgain(): void
+    {
+        $this->listen();
+        $webhook = (int) self::$conn->table('hyper_webhooks')->get()->getRow()->id;
+        $send    = static fn (): array => [500, null];
+        $check   = static fn (string $url, bool $allowPrivate): array => ['scheme' => 'https', 'host' => 'hooks.example.com', 'port' => 443, 'ip' => '93.184.216.34', 'url' => $url];
+
+        $delivery = (new Dispatcher(self::$conn, $send, $check))->ping($webhook);
+
+        $this->assertSame('failed', $delivery['status']);
+        $this->assertNull($delivery['next_attempt_at']);
+    }
+
     private function listen(): void
     {
         self::$conn->table('hyper_webhooks')->insert([
