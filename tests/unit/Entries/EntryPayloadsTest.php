@@ -88,9 +88,11 @@ final class EntryPayloadsTest extends CIUnitTestCase
         $rows = new EntryRows();
 
         $this->assertSame(
-            ['id', 'created_at', 'date_deleted', 'model_id', 'model_name', 'model_fields', 'user_groups', 'fields', 'date_modified', 'data_id', 'created_by', 'edited_by', 'deleted_by'],
+            ['id', 'created_at', 'date_deleted', 'model_id', 'model_name', 'model_fields', 'user_groups', 'fields', 'date_modified', 'data_id', 'created_by', 'edited_by', 'deleted_by', 'status'],
             array_keys($rows->assemble($entry, ['title' => 'x'])),
         );
+        $this->assertSame('published', $rows->assemble($entry, [])['status'], 'a row with no status column is published');
+        $this->assertSame('draft', $rows->assemble($entry + ['status' => 'draft'], [])['status']);
         $this->assertSame('{}', $rows->assemble($entry, [])['fields']);
         $this->assertSame('{"title":"Judul / 日本語"}', $rows->assemble($entry, ['title' => 'Judul / 日本語'])['fields']);
         // A trashed entry keeps the snapshot text its query selected.
