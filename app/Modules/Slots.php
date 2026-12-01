@@ -3,6 +3,7 @@
 namespace App\Modules;
 
 use App\Modules\Slots\DashboardPanels;
+use App\Modules\Slots\EntryFormFields;
 use App\Modules\Slots\EntryFormToolbar;
 use App\Modules\Slots\ModelListNew;
 use InvalidArgumentException;
@@ -21,6 +22,11 @@ final class Slots
     public const ENTRY_FORM_TOOLBAR = 'entry.form.toolbar';
 
     /**
+     * The fields of the entry form, which a module may keep some of out.
+     */
+    public const ENTRY_FORM_FIELDS = 'entry.form.fields';
+
+    /**
      * The address of the New button of a model's list, which a module may point at its own screen.
      */
     public const MODEL_LIST_NEW = 'model.list.new';
@@ -35,6 +41,7 @@ final class Slots
      */
     private const PAYLOADS = [
         self::ENTRY_FORM_TOOLBAR => EntryFormToolbar::class,
+        self::ENTRY_FORM_FIELDS  => EntryFormFields::class,
         self::MODEL_LIST_NEW     => ModelListNew::class,
         self::DASHBOARD_PANELS   => DashboardPanels::class,
     ];

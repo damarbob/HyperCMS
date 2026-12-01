@@ -9,6 +9,7 @@ use App\Fields\FieldTypes;
 use App\Libraries\AllEntriesPage;
 use App\Libraries\ModelListPage;
 use App\Modules\Slots;
+use App\Modules\Slots\EntryFormFields;
 use App\Modules\Slots\EntryFormToolbar;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -99,7 +100,7 @@ class Entries extends AdminController
 
         $heading = lang('Entries.copyTitle', ['model' => $model['name'], 'name' => $this->labelOf($model, $stored, (int) $id)]);
 
-        return $this->form($model, null, $values, [], heading: $heading);
+        return $this->form($model, null, $values, [], heading: $heading, copyOf: (int) $id);
     }
 
     public function create($modelId)
@@ -109,12 +110,15 @@ class Entries extends AdminController
             return $model;
         }
 
-        [$values, $errors] = $this->read($model, [], $this->posted());
+        // A copy takes the fields that are not in the form from the entry it is a copy of.
+        [$source, $copyOf] = $this->copySource($model);
+
+        [$values, $errors] = $this->read($model, $source, $this->posted());
         if ($errors === []) {
             try {
                 $id = service('entryStore')->create(['model_id' => (int) $modelId, 'fields' => json_encode($values, self::JSON_FLAGS), 'status' => $this->request->getPost('status')], (int) auth()->user()->id);
             } catch (InvalidArgumentException | RuntimeException $e) {
-                return $this->form($model, null, $values, [], $e->getMessage(), 422);
+                return $this->form($model, null, $values, [], $e->getMessage(), 422, copyOf: $copyOf);
             }
 
             // The second button of a new form asks for another empty one in place of the entry just made.
@@ -125,7 +129,7 @@ class Entries extends AdminController
             return $this->isHtmx() ? $this->response->setHeader('HX-Redirect', $to)->setStatusCode(204) : redirect()->to($to);
         }
 
-        return $this->form($model, null, $values, $errors, lang('Entries.fixErrors'), 422);
+        return $this->form($model, null, $values, $errors, lang('Entries.fixErrors'), 422, copyOf: $copyOf);
     }
 
     public function update($modelId, $id)
@@ -524,6 +528,7 @@ class Entries extends AdminController
     private function read(array $model, array $existing, array $posted): array
     {
         $types  = FieldTypes::core();
+        $hidden = $this->hiddenFields((int) $model['id']);
         $values = [];
         $errors = [];
         $named  = [];
@@ -533,6 +538,17 @@ class Entries extends AdminController
             $named[$id] = true;
             $type      = $types->get((string) ($field['type'] ?? ''));
             if ($type === null) {
+                continue;
+            }
+
+            // A field that is not in the form keeps what the entry holds, whatever was posted.
+            if (isset($hidden[$id])) {
+                if (array_key_exists($id, $existing)) {
+                    $values[$id] = $existing[$id];
+                } elseif (isset($field['default'])) {
+                    $values[$id] = $field['default'];
+                }
+
                 continue;
             }
 
@@ -579,6 +595,35 @@ class Entries extends AdminController
         return [$values, $errors];
     }
 
+    /**
+     * The fields of a model that a module keeps out of the entry form, by id.
+     *
+     * @return array<string, true>
+     */
+    private function hiddenFields(int $modelId): array
+    {
+        return service('slots')->fill(Slots::ENTRY_FORM_FIELDS, new EntryFormFields($modelId))->hidden();
+    }
+
+    /**
+     * For a new entry that is a copy, the values of the fields that are not in the form, and the entry they come from.
+     * The entry must be one of this model that the person may read.
+     *
+     * @param array<string, mixed> $model
+     *
+     * @return array{0: array<string, mixed>, 1: int}
+     */
+    private function copySource(array $model): array
+    {
+        $id    = $this->request->getPost('copy_of');
+        $entry = is_string($id) && ctype_digit($id) ? service('entryStore')->findArray((int) $id) : false;
+        if (! is_array($entry) || (int) $entry['model_id'] !== (int) $model['id'] || ! can('entries.read', (int) $model['id'])) {
+            return [[], 0];
+        }
+
+        return [array_intersect_key($this->valuesOf($entry), $this->hiddenFields((int) $model['id'])), (int) $id];
+    }
+
     private function conflictMessage(EditConflict $conflict): string
     {
         $date = FieldTypes::core()->get('datetime')->cell($conflict->savedAt(), ['id' => 'x', 'type' => 'datetime']);
@@ -597,7 +642,7 @@ class Entries extends AdminController
      * @param array<string, mixed>      $values
      * @param array<string, string>     $errors
      */
-    private function form(array $model, ?array $entry, array $values, array $errors, string $message = '', int $status = 200, string $saved = '', bool $conflict = false, string $heading = '')
+    private function form(array $model, ?array $entry, array $values, array $errors, string $message = '', int $status = 200, string $saved = '', bool $conflict = false, string $heading = '', int $copyOf = 0)
     {
         $id   = (int) $model['id'];
         $mode = $entry === null ? 'new' : 'edit';
@@ -611,7 +656,8 @@ class Entries extends AdminController
             'mode'        => $mode,
             'values'      => $values,
             'errors'      => $errors,
-            'definitions' => $this->definition($model),
+            'definitions' => array_values(array_filter($this->definition($model), fn (array $field): bool => ! isset($this->hiddenFields($id)[$field['id']]))),
+            'copyOf'      => $copyOf,
             'types'       => FieldTypes::core(),
             'formUrl'     => $mode === 'new' ? base_url("admin/model/$id") : base_url("admin/model/$id/{$entry['id']}"),
             'listUrl'     => base_url("admin/model/$id"),
