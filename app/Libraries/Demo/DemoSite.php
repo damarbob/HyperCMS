@@ -54,7 +54,7 @@ final class DemoSite
     public function existingPages(): int
     {
         $blueprints = new Blueprints($this->models, $this->modules);
-        $fitting    = array_column($blueprints->fitting($blueprints->find(self::MODULE, 'page')), 'id');
+        $fitting    = array_column($blueprints->fitting(self::MODULE, $blueprints->find(self::MODULE, 'page')), 'id');
         $current    = $this->modules->modelOf(self::MODULE, 'page');
         $model      = $current !== null && in_array($current, $fitting, true) ? $current : ($fitting[0] ?? null);
 
@@ -108,26 +108,13 @@ final class DemoSite
     }
 
     /**
-     * The model for a blueprint of the Paging System. The one already chosen is kept, a model that fits is chosen next, and one
-     * is made only when none fits.
+     * The model for a blueprint of the Paging System.
      */
     private function modelFor(string $key): int
     {
         $blueprints = new Blueprints($this->models, $this->modules);
-        $blueprint  = $blueprints->find(self::MODULE, $key);
-        $fitting    = array_column($blueprints->fitting($blueprint), 'id');
-        $current    = $this->modules->modelOf(self::MODULE, $key);
 
-        if ($current !== null && in_array($current, $fitting, true)) {
-            return $current;
-        }
-        if ($fitting !== []) {
-            $this->modules->useModel(self::MODULE, $key, $fitting[0]);
-
-            return $fitting[0];
-        }
-
-        return $blueprints->make(self::MODULE, $blueprint, $this->userId);
+        return $blueprints->ensure(self::MODULE, $blueprints->find(self::MODULE, $key), $this->userId);
     }
 
     /**

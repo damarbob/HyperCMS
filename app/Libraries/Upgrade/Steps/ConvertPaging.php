@@ -10,6 +10,7 @@ use App\Libraries\Upgrade\Convert\PageUrls;
 use App\Libraries\Upgrade\ConversionStep;
 use App\Libraries\Upgrade\Payload;
 use App\Libraries\Upgrade\SchemaStore;
+use App\Modules\Blueprint;
 use App\Modules\Blueprints;
 use App\Modules\Modules;
 use CodeIgniter\Database\BaseConnection;
@@ -28,6 +29,29 @@ use CodeIgniter\Settings\Settings;
 final class ConvertPaging implements ConversionStep
 {
     private const OLD_SETTINGS = ['page' => 'PagingSystem.primaryModelId', 'asset' => 'PagingSystem.assetsModelId', 'meta' => 'PagingSystem.metaModelId'];
+
+    /**
+     * The fields a model of this age has, by the key of its blueprint, as field id to type. They are written out here
+     * because the blueprints of the module change with later versions, and an old model must still be found.
+     */
+    private const FIELDS = [
+        'page' => [
+            'hyper_title'              => 'text',
+            'hyper_page_hook_id'       => 'hook',
+            'hyper_page_url'           => 'text',
+            'hyper_html'               => 'code',
+            'hyper_css'                => 'code',
+            'hyper_component_elements' => 'code',
+            'hyper_page_project_data'  => 'code',
+        ],
+        'asset' => ['asset_label' => 'text', 'asset_url' => 'file', 'asset_type' => 'choice', 'asset_placement' => 'choice'],
+        'meta'  => ['meta_name' => 'text', 'meta_content' => 'longtext'],
+    ];
+
+    /**
+     * Other types a field may have, by blueprint key and field id.
+     */
+    private const ACCEPTS = ['asset' => ['asset_url' => ['text']], 'meta' => ['meta_content' => ['text', 'richtext']]];
 
     public function __construct(
         private readonly BaseConnection $db,
@@ -61,9 +85,10 @@ final class ConvertPaging implements ConversionStep
         $chosen   = [];
 
         foreach (self::OLD_SETTINGS as $key => $old) {
-            $fitting = array_column($blueprints->fitting($blueprints->find('PagingSystem', $key)), 'id');
+            $fitting = array_column($blueprints->fitting('PagingSystem', self::blueprint($key)), 'id');
             $current = $this->modules->modelOf('PagingSystem', $key);
-            if ($current !== null && in_array($current, $fitting, true)) {
+            // The upgrade can run this step again on a site that has since chosen a model of a later shape.
+            if ($current !== null && (in_array($current, $fitting, true) || $this->fitsToday($blueprints, $key, $current))) {
                 $chosen[$key] = $current;
 
                 continue;
@@ -90,6 +115,33 @@ final class ConvertPaging implements ConversionStep
         }
 
         return ['changed' => $changed, 'problems' => $problems];
+    }
+
+    /**
+     * The blueprint a model had to fit when this step was written.
+     */
+    private static function blueprint(string $key): Blueprint
+    {
+        $fields = [];
+        foreach (self::FIELDS[$key] as $id => $type) {
+            $fields[] = ['id' => $id, 'type' => $type];
+        }
+
+        return new Blueprint($key, $key, '', $fields, accepts: self::ACCEPTS[$key] ?? []);
+    }
+
+    /**
+     * Whether a model fits the blueprint the module declares now, when it still declares one under the key.
+     */
+    private function fitsToday(Blueprints $blueprints, string $key, int $modelId): bool
+    {
+        foreach ($this->modules->blueprints() as ['module' => $module, 'blueprint' => $blueprint]) {
+            if ($module === 'PagingSystem' && $blueprint->key === $key) {
+                return in_array($modelId, array_column($blueprints->fitting($module, $blueprint), 'id'), true);
+            }
+        }
+
+        return false;
     }
 
     /**

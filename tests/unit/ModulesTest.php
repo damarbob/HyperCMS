@@ -1,9 +1,11 @@
 <?php
 
 use App\Data\Abilities;
+use App\Data\ModelStore;
 use App\Fields\FieldType;
 use App\Modules\Ability;
 use App\Modules\Blueprint;
+use App\Modules\Blueprints;
 use App\Modules\MenuEntry;
 use App\Modules\Module;
 use App\Modules\Modules;
@@ -11,6 +13,7 @@ use App\Modules\SettingsScreen;
 use App\Modules\Slots;
 use App\Modules\Slots\EntryFormToolbar;
 use App\Modules\Slots\ModelListNew;
+use CodeIgniter\Settings\Settings;
 use CodeIgniter\Test\CIUnitTestCase;
 
 /**
@@ -120,6 +123,80 @@ final class ModulesTest extends CIUnitTestCase
         $this->assertTrue($blueprint->fits([['id' => 'path', 'type' => 'text'], ['id' => 'html', 'type' => 'code'], ['id' => 'extra', 'type' => 'number']]));
         $this->assertFalse($blueprint->fits([['id' => 'path', 'type' => 'text']]));
         $this->assertFalse($blueprint->fits([['id' => 'path', 'type' => 'longtext'], ['id' => 'html', 'type' => 'code']]));
+    }
+
+    public function testABlueprintFitsAModelThatLeavesOutAnOptionalFieldButNotOneThatHasItWrong(): void
+    {
+        $blueprint = new Blueprint('page', 'Page', '', [['id' => 'path', 'type' => 'text'], ['id' => 'note', 'type' => 'text']], optional: ['note']);
+
+        $this->assertTrue($blueprint->fits([['id' => 'path', 'type' => 'text']]));
+        $this->assertTrue($blueprint->fits([['id' => 'path', 'type' => 'text'], ['id' => 'note', 'type' => 'text']]));
+        $this->assertFalse($blueprint->fits([['id' => 'path', 'type' => 'text'], ['id' => 'note', 'type' => 'number']]));
+        $this->assertFalse($blueprint->fits([['id' => 'note', 'type' => 'text']]));
+    }
+
+    public function testABlueprintRelationMustPointAtAModelOfItsSiblingAndHoldAsManyEntries(): void
+    {
+        $blueprint = new Blueprint('page', 'Page', '', [['id' => 'header', 'type' => 'relation']], relations: ['header' => 'part']);
+        $field     = static fn (array $more): array => [['id' => 'header', 'type' => 'relation'] + $more];
+
+        $this->assertTrue($blueprint->fits($field(['model' => 4]), ['part' => [3, 4]]));
+        $this->assertFalse($blueprint->fits($field(['model' => 5]), ['part' => [3, 4]]));
+        $this->assertFalse($blueprint->fits($field(['model' => 4, 'multiple' => true]), ['part' => [4]]));
+        $this->assertFalse($blueprint->fits($field(['model' => 4])), 'With no model of the sibling there is nothing to point at.');
+    }
+
+    public function testANewModelOfABlueprintPointsItsRelationsAtTheSiblingModels(): void
+    {
+        $blueprint = new Blueprint('page', 'Page', '', [['id' => 'path', 'type' => 'text'], ['id' => 'header', 'type' => 'relation']], optional: ['header'], relations: ['header' => 'part']);
+
+        $this->assertSame([['id' => 'path', 'type' => 'text'], ['id' => 'header', 'type' => 'relation', 'model' => 7]], $blueprint->definitions(['part' => 7]));
+    }
+
+    public function testTheFittingModelsOfABlueprintFollowTheModelChosenForItsSibling(): void
+    {
+        $chosen   = null;
+        $settings = $this->createMock(Settings::class);
+        $settings->method('get')->willReturnCallback(static function (string $key) use (&$chosen): ?int {
+            return str_ends_with($key, '_part') ? $chosen : null;
+        });
+
+        $rows = [];
+        foreach ([3 => null, 4 => null, 10 => 3, 11 => 4] as $id => $target) {
+            $fields = $target === null ? [['id' => 'body', 'type' => 'code']] : [['id' => 'header', 'type' => 'relation', 'model' => $target]];
+            $rows[] = ['id' => $id, 'name' => "Model $id", 'fields' => json_encode($fields)];
+        }
+        $models = $this->createMock(ModelStore::class);
+        $models->method('allArray')->willReturn($rows);
+
+        $page = new Blueprint('page', 'Page', '', [['id' => 'header', 'type' => 'relation']], relations: ['header' => 'part']);
+        $module = new class ($page) extends Module {
+            public function __construct(private Blueprint $page)
+            {
+            }
+
+            public function title(): string
+            {
+                return 'Probe';
+            }
+
+            public function blueprints(): array
+            {
+                return [$this->page, new Blueprint('part', 'Part', '', [['id' => 'body', 'type' => 'code']])];
+            }
+        };
+        $registry = new Modules($this->createMock(Abilities::class), new Slots(), $settings, '0.2.0');
+        $registry->register($module);
+        $blueprints = new Blueprints($models, $registry);
+        $name       = array_key_first($registry->all());
+        $this->assertNotNull($name);
+
+        $ids = static fn (): array => array_column($blueprints->fitting($name, $page), 'id');
+        $this->assertSame([10, 11], $ids(), 'With no part chosen, a page may point at any model that fits the part.');
+        $chosen = 4;
+        $this->assertSame([11], $ids());
+        $chosen = 99;
+        $this->assertSame([10, 11], $ids(), 'A chosen model that does not fit is no choice.');
     }
 
     public function testAnAbilityThatClashesWithCoreOrIsBadlyNamedKeepsTheModuleOut(): void
