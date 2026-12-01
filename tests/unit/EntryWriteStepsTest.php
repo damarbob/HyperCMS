@@ -3,7 +3,9 @@
 use App\Data\EditConflict;
 use App\Data\Entries\EntryEngine;
 use App\Data\Entries\EntryRepair;
+use App\Data\Entries\EntryStatus;
 use App\Data\Entries\EntryWriter;
+use App\Libraries\Upgrade\Payload;
 use App\Data\Entries\StarDustEntries;
 use App\Data\ModelStore;
 use App\Data\NamedLock;
@@ -413,6 +415,139 @@ final class EntryWriteStepsTest extends CIUnitTestCase
     /**
      * @return array<string, mixed>
      */
+    /**
+     * A model that keeps drafts, with its own name so StarDust's model names never clash.
+     */
+    private function draftModel(): int
+    {
+        $versions = new WriteVersions(self::$conn);
+        $models   = new ModelStore(self::$conn, self::$stardust, $versions, new NamedLock(self::$conn, 1), $this->writer);
+
+        return $models->create(['name' => 'Page', 'fields' => '[{"id":"title","type":"text"}]', 'has_drafts' => true], 1);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function live(int $id): array
+    {
+        return self::$stardust->get(1, (int) $this->entry($id)['sd_entry_id'])?->fields ?? [];
+    }
+
+    public function testADraftCarriesItsStatusToStarDustAndNoVersionHoldsIt(): void
+    {
+        $model = $this->draftModel();
+        $id    = $this->writer->create(['model_id' => $model, 'fields' => '{"title":"Soon"}', 'status' => 'draft'], 1);
+        $entry = $this->entry($id);
+
+        $this->assertSame('draft', $entry['status']);
+        $this->assertNull($entry['published_at']);
+        $this->assertSame(['title' => 'Soon', 'hyper_status' => 'draft'], $this->live($id));
+        $this->assertNull($this->revisionText($entry['current_revision_id']), 'The version holds no copy once StarDust has the payload.');
+        $this->assertSame('{"title":"Soon"}', Payload::encode((object) EntryStatus::strip($this->live($id))), 'A snapshot has no status.');
+    }
+
+    public function testAnEntryOfAModelThatKeepsDraftsIsPublishedUnlessToldOtherwise(): void
+    {
+        $id = $this->writer->create(['model_id' => $this->draftModel(), 'fields' => '{"title":"Now"}'], 1);
+
+        $this->assertSame('published', $this->entry($id)['status']);
+        $this->assertNotNull($this->entry($id)['published_at']);
+        $this->assertSame('published', $this->live($id)['hyper_status']);
+    }
+
+    public function testPublishingChangesTheStatusInBothPlacesAndStampsTheDate(): void
+    {
+        $id = $this->writer->create(['model_id' => $this->draftModel(), 'fields' => '{"title":"Soon"}', 'status' => 'draft'], 1);
+
+        $this->writer->update($id, ['fields' => '{"title":"Soon"}', 'status' => 'published'], 1);
+        $entry = $this->entry($id);
+
+        $this->assertSame('published', $entry['status']);
+        $this->assertNotNull($entry['published_at']);
+        $this->assertSame(['title' => 'Soon', 'hyper_status' => 'published'], $this->live($id));
+    }
+
+    public function testASaveThatNamesNoStatusKeepsTheOneTheEntryHas(): void
+    {
+        $id = $this->writer->create(['model_id' => $this->draftModel(), 'fields' => '{"title":"Soon"}', 'status' => 'draft'], 1);
+
+        $this->writer->update($id, ['fields' => '{"title":"Later"}'], 1);
+
+        $this->assertSame('draft', $this->entry($id)['status']);
+        $this->assertSame(['title' => 'Later', 'hyper_status' => 'draft'], $this->live($id));
+    }
+
+    public function testUnpublishingKeepsTheDateOfTheLastPublish(): void
+    {
+        $id = $this->writer->create(['model_id' => $this->draftModel(), 'fields' => '{"title":"A"}'], 1);
+        $at = $this->entry($id)['published_at'];
+
+        $this->writer->update($id, ['fields' => '{"title":"A"}', 'status' => 'draft'], 1);
+
+        $this->assertSame('draft', $this->entry($id)['status']);
+        $this->assertSame($at, $this->entry($id)['published_at']);
+        $this->assertSame('draft', $this->live($id)['hyper_status']);
+    }
+
+    public function testAModelThatKeepsNoDraftsIgnoresAStatus(): void
+    {
+        $id = $this->writer->create(['model_id' => $this->modelId, 'fields' => '{"title":"Plain"}', 'status' => 'draft'], 1);
+
+        $this->assertSame('published', $this->entry($id)['status']);
+        $this->assertSame(['title' => 'Plain'], $this->live($id), 'and nothing is added to the payload');
+    }
+
+    public function testAStatusThatIsNotOneIsRefusedAndWritesNothing(): void
+    {
+        $model = $this->draftModel();
+        $count = self::$conn->table('hyper_entries')->countAllResults();
+
+        $this->expectException(InvalidArgumentException::class);
+
+        try {
+            $this->writer->create(['model_id' => $model, 'fields' => '{"title":"x"}', 'status' => 'archived'], 1);
+        } finally {
+            $this->assertSame($count, self::$conn->table('hyper_entries')->countAllResults());
+        }
+    }
+
+    public function testARestoredDraftIsStillADraftInStarDust(): void
+    {
+        $id = $this->writer->create(['model_id' => $this->draftModel(), 'fields' => '{"title":"Soon"}', 'status' => 'draft'], 1);
+        $this->writer->trash([$id], 1);
+        $this->writer->restore([$id]);
+
+        $this->assertSame('draft', $this->entry($id)['status']);
+        $this->assertSame(['title' => 'Soon', 'hyper_status' => 'draft'], $this->live($id));
+    }
+
+    public function testRepairWritesTheStatusAgainForADraft(): void
+    {
+        $model = $this->draftModel();
+        $this->engine->failing['write'] = 'before';
+
+        try {
+            $this->writer->create(['model_id' => $model, 'fields' => '{"title":"Soon"}', 'status' => 'draft'], 1);
+        } catch (RuntimeException) {
+        }
+        $id = (int) self::$conn->table('hyper_entries')->where('model_id', $model)->get()->getRow()->id;
+
+        $this->assertSame(1, $this->repair->run(0)['rewritten']);
+        $this->assertSame(['title' => 'Soon', 'hyper_status' => 'draft'], $this->live($id));
+    }
+
+    public function testCleaningAModelThatTakesToDraftsGivesEveryEntryItsStatus(): void
+    {
+        $id = $this->writer->create(['model_id' => $this->modelId, 'fields' => '{"title":"Old"}'], 1);
+        $this->assertArrayNotHasKey('hyper_status', $this->live($id));
+
+        self::$conn->table('hyper_models')->where('id', $this->modelId)->update(['has_drafts' => 1]);
+        (new ModelStore(self::$conn, self::$stardust, new WriteVersions(self::$conn), new NamedLock(self::$conn, 1), $this->writer))->syncFields($this->modelId);
+
+        $this->assertSame('published', $this->live($id)['hyper_status']);
+    }
+
     private function entry(int $id): array
     {
         return self::$conn->table('hyper_entries')->where('id', $id)->get()->getRowArray();
