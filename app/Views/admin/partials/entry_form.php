@@ -59,8 +59,7 @@ $stamp = static fn (?string $value): string => $value === null || $value === '' 
             x-data="{ dirty: <?= $errors !== [] || $message !== '' ? 'true' : 'false' ?> }" @input="dirty = true" @change="dirty = true"
             <?php if ($can['update']) : ?>hx-post="<?= attr($formUrl) ?>" hx-target="#entry" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]"<?php endif ?>>
             <?= csrf_field() ?>
-            <?php if (! $isNew) : ?><input type="hidden" name="revision" value="<?= (int) ($entry['data_id'] ?? 0) ?>"><?php endif ?>
-            <?php if ($isNew && $copyOf > 0) : ?><input type="hidden" name="copy_of" value="<?= (int) $copyOf ?>"><?php endif ?>
+            <?php if (! $isNew) : ?><input type="hidden" name="revision" value="<?= (int) ($entry['data_id'] ?? 0) ?>"><?php endif ?><?php if ($isNew && $copyOf > 0) : ?><input type="hidden" name="copy_of" value="<?= (int) $copyOf ?>"><?php endif ?>
 
             <?php if ($message !== '') : ?>
                 <div class="alert" role="alert">
