@@ -8,7 +8,7 @@ use Generator;
 use StarDust\StarDust;
 
 /**
- * Reads the current fields of live entries from StarDust, a bounded chunk at a time.
+ * Reads the current fields of live entries from StarDust, a bounded chunk at a time, without the reserved status field.
  *
  * `getMany()` takes at most 1,000 ids and has no byte cap of its own, and the stress data has bodies of 1 to 3 MB
  * while PHP in Docker stops at 128 MB. A chunk therefore holds at most `HyperEngine::chunkEntries` entries and
@@ -87,7 +87,8 @@ class EntryPayloads
 
                 continue;
             }
-            $fields[(int) $row['id']] = $entry->fields;
+            // The status of an entry that keeps drafts is only there for StarDust's filters, so it is not part of the fields.
+            $fields[(int) $row['id']] = EntryStatus::strip($entry->fields);
         }
 
         return $fields;

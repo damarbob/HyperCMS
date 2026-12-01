@@ -381,7 +381,7 @@ class EntryWriter
             $fields = $this->fieldsOf($current['fields'] ?? null, $this->filterableKinds((int) $entry['model_id']));
 
             $live =$entry['sd_entry_id'] !== null ? $this->engine()->get((int) $entry['sd_entry_id']) : null;
-            if ($live !== null && $live == $fields) {
+            if ($live !== null && EntryStatus::strip($live) == $fields) {
                 $db->table('hyper_entry_revisions')->where('id', (int) $current['id'])->update(['fields' => null]);
                 $this->versions()->bump([(int) $entry['model_id']]);
 
@@ -450,7 +450,7 @@ class EntryWriter
                         }
 
                         $this->engine()->update((int) $entry['sd_entry_id'], $clean);
-                        $this->db()->table('hyper_entries')->where('id', $id)->update(['payload_bytes' => strlen(Payload::encode((object) $clean))]);
+                        $this->db()->table('hyper_entries')->where('id', $id)->update(['payload_bytes' => strlen(Payload::encode((object) EntryStatus::strip($clean)))]);
 
                         return true;
                     });
@@ -733,7 +733,8 @@ class EntryWriter
             return '{}';
         }
 
-        return Payload::encode((object) $live);
+        // A version holds what the person saved, and the status field is only StarDust's copy of the status.
+        return Payload::encode((object) EntryStatus::strip($live));
     }
 
     /**

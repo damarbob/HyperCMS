@@ -53,6 +53,16 @@ final class EntryPayloadsTest extends CIUnitTestCase
         $this->assertSame([1000, 1000, 500], $sizes);
     }
 
+    public function testReadTakesTheStatusFieldOutOfTheFields(): void
+    {
+        $payloads = new EntryPayloads(null, static fn (array $ids): array => [
+            100 => (object) ['fields' => ['title' => 'A', 'hyper_status' => 'draft']],
+            101 => (object) ['fields' => ['title' => 'B']],
+        ], $this->config(10, 1000));
+
+        $this->assertSame([1 => ['title' => 'A'], 2 => ['title' => 'B']], $payloads->read($this->rows([1, 1])));
+    }
+
     public function testReadSkipsAnEntryStarDustDoesNotReturn(): void
     {
         $calls    = [];
