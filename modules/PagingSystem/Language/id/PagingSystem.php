@@ -70,6 +70,28 @@ return [
     'assetModelText' => 'Model yang menyimpan skrip dan gaya yang dimuat setiap halaman.',
     'settingsText' => 'Atur situsnya, lalu pilih model yang menyimpan halaman, bagian halaman, dan aset.',
 
+    // A new page
+    'newPage' => 'Halaman baru',
+    'newPageText' => 'Beri nama halamannya, lalu rancang di editor.',
+    'newPageDraftText' => 'Beri nama halamannya, lalu rancang di editor. Halaman tetap berupa draf sampai Anda terbitkan.',
+    'newTitle' => 'Judul',
+    'newTitleHelp' => 'Tampil di tab peramban dan di daftar halaman Anda.',
+    'newAddress' => 'Alamat',
+    'newAddressHelp' => 'Tempat pengunjung membuka halaman ini.',
+    'newHeader' => 'Header',
+    'newHeaderDefault' => 'Bawaan situs',
+    'newHeaderHelp' => 'Bisa diganti nanti, begitu juga footernya, di rincian halaman.',
+    'newCreate' => 'Buat dan buka editor',
+    'newCancel' => 'Batal',
+    'titleNeeded' => 'Isi judul halaman, paling panjang {max} karakter.',
+    'addressEmpty' => 'Isi alamat halamannya.',
+    'addressBad' => 'Pakai huruf kecil dan angka, dengan tanda hubung, garis bawah, atau garis miring di antaranya.',
+    'addressReserved' => 'Alamat itu dipakai aplikasi. Pilih alamat lain.',
+    'addressTaken' => 'Alamat itu sudah dipakai halaman lain, bisa jadi masih draf.',
+    'headerGone' => 'Header itu sedang tidak tersedia. Pilih yang lain.',
+    'pageNotMade' => 'Halaman tidak bisa dibuat. Periksa log.',
+    'newPageNotAllowed' => 'Anda tidak boleh menambah halaman.',
+
     // Settings of the whole site
     'siteTitle' => 'Situs',
     'siteHome' => 'Halaman beranda',

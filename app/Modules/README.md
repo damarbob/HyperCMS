@@ -92,6 +92,7 @@ changes it through the methods of that class. A slot takes only its own payload 
 | Slot | Payload | What a module does with it |
 | :-- | :-- | :-- |
 | `Slots::ENTRY_FORM_TOOLBAR` | `Slots\EntryFormToolbar` | `link($label, $href, $icon)` adds a button beside the save button of the entry form |
+| `Slots::ENTRY_FORM_FIELDS` | `Slots\EntryFormFields` | `hide(...$ids)` keeps fields out of the entry form, for values the module fills from its own screen. A save of the form leaves them as they are, and a duplicated entry takes them along |
 | `Slots::MODEL_LIST_NEW` | `Slots\ModelListNew` | `pointTo($url)` sends the New button of a model's list to the module's own screen |
 | `Slots::DASHBOARD_PANELS` | `Slots\DashboardPanels` | `panel($title, $view, $data, $ability, $column, $href, $linkLabel)` adds a panel to the dashboard |
 

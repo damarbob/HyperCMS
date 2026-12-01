@@ -166,6 +166,14 @@ final class PagesDraftsTest extends CIUnitTestCase
         $this->assertCount(2, $store->filter->args);
     }
 
+    public function testAnAddressIsTakenByADraftToo(): void
+    {
+        foreach ([[], ['hyper_page_url' => 'string']] as $indexed) {
+            $this->assertTrue($this->pages([$this->row(1, 'soon', 'draft')], $indexed)->addressTaken('soon'));
+            $this->assertFalse($this->pages([], $indexed)->addressTaken('soon'));
+        }
+    }
+
     public function testADraftPartIsNotServed(): void
     {
         $pages = $this->pages([

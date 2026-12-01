@@ -11,6 +11,7 @@ use App\Modules\Module;
 use App\Modules\Modules;
 use App\Modules\SettingsScreen;
 use App\Modules\Slots;
+use App\Modules\Slots\EntryFormFields;
 use App\Modules\Slots\EntryFormToolbar;
 use App\Modules\Slots\ModelListNew;
 use CodeIgniter\Settings\Settings;
@@ -236,6 +237,19 @@ final class ModulesTest extends CIUnitTestCase
 
         $this->expectException(InvalidArgumentException::class);
         $slots->on('no.such.slot', static fn () => null);
+    }
+
+    public function testAModuleKeepsFieldsOutOfTheEntryForm(): void
+    {
+        $slots = new Slots();
+        $slots->on(Slots::ENTRY_FORM_FIELDS, static function (EntryFormFields $fields): void {
+            if ($fields->modelId === 4) {
+                $fields->hide('html', 'css', 'html');
+            }
+        });
+
+        $this->assertSame(['html' => true, 'css' => true], $slots->fill(Slots::ENTRY_FORM_FIELDS, new EntryFormFields(4))->hidden());
+        $this->assertSame([], $slots->fill(Slots::ENTRY_FORM_FIELDS, new EntryFormFields(5))->hidden());
     }
 
     public function testASlotWithNobodyAskingLeavesThePayloadAsItWas(): void

@@ -70,6 +70,28 @@ return [
     'assetModelText' => 'The model that holds the scripts and styles that every page loads.',
     'settingsText' => 'Set up the site, and choose the models that hold its pages, their parts and its assets.',
 
+    // A new page
+    'newPage' => 'New page',
+    'newPageText' => 'Name the page, then design it in the editor.',
+    'newPageDraftText' => 'Name the page, then design it in the editor. It stays a draft until you publish it.',
+    'newTitle' => 'Title',
+    'newTitleHelp' => 'Shown in the browser tab and in your list of pages.',
+    'newAddress' => 'Address',
+    'newAddressHelp' => 'Where visitors find the page.',
+    'newHeader' => 'Header',
+    'newHeaderDefault' => 'The default of the site',
+    'newHeaderHelp' => 'You can change it later, and the footer too, in the details of the page.',
+    'newCreate' => 'Create and open the editor',
+    'newCancel' => 'Cancel',
+    'titleNeeded' => 'Give the page a title of up to {max} characters.',
+    'addressEmpty' => 'Write an address for the page.',
+    'addressBad' => 'Use small letters and digits, with hyphens, underscores or slashes between them.',
+    'addressReserved' => 'That address belongs to the application. Choose another one.',
+    'addressTaken' => 'Another page has that address, which may be a draft.',
+    'headerGone' => 'That header is not available. Choose another one.',
+    'pageNotMade' => 'The page could not be made. Check the log.',
+    'newPageNotAllowed' => 'You may not add pages.',
+
     // Settings of the whole site
     'siteTitle' => 'Site',
     'siteHome' => 'Home page',
