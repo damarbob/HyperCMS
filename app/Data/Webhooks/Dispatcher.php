@@ -170,20 +170,23 @@ class Dispatcher
      * Send the body with cURL, to the address that was checked. The name is not looked up again, so it cannot lead somewhere
      * else between the check and the call, and a redirect is not followed.
      *
-     * @param array{scheme: string, host: string, port: int, ip: string} $target
-     * @param list<string>                                               $headers
+     * @param array{scheme: string, host: string, port: int, ip: string, url: string} $target
+     * @param list<string>                                                           $headers
      *
      * @return array{0: int|null, 1: string|null} The status of the reply and an error.
      */
     private static function post(string $url, array $target, string $body, array $headers): array
     {
-        $curl = curl_init($url);
+        // The address that was checked is the one called, rebuilt from its parts, and the connection is made to the IP that was
+        // checked whatever host cURL reads, since the empty host and port of CONNECT_TO match every request on the handle.
+        $curl = curl_init($target['url']);
         if ($curl === false) {
             return [null, 'cURL could not start.'];
         }
 
         $ip = str_contains($target['ip'], ':') ? '[' . $target['ip'] . ']' : $target['ip'];
         curl_setopt_array($curl, [
+            CURLOPT_CONNECT_TO     => ['::' . $ip . ':' . $target['port']],
             CURLOPT_POST           => true,
             CURLOPT_POSTFIELDS     => $body,
             CURLOPT_HTTPHEADER     => $headers,
@@ -200,7 +203,15 @@ class Dispatcher
         curl_exec($curl);
         $error  = curl_errno($curl) !== 0 ? curl_error($curl) : null;
         $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+        $used   = (string) curl_getinfo($curl, CURLINFO_PRIMARY_IP);
         curl_close($curl);
+
+        // The body holds ids only, but a connection to any other IP than the checked one is a failure all the same.
+        if ($used !== '' && @inet_pton($used) !== @inet_pton($target['ip'])) {
+            log_message('error', 'A webhook connected to {used}, not to the checked {ip}.', ['used' => $used, 'ip' => $target['ip']]);
+
+            return [null, 'The connection went to an address that was not checked.'];
+        }
 
         return [$status > 0 ? $status : null, $error];
     }

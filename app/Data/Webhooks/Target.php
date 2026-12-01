@@ -20,7 +20,8 @@ final class Target
      * @param bool                                 $allowPrivate Whether an address on a private network is allowed, which a site on one network needs.
      * @param (Closure(string): list<string>)|null $resolver     Finds the IP addresses of a name, for a test to replace.
      *
-     * @return array{scheme: string, host: string, port: int, ip: string}
+     * @return array{scheme: string, host: string, port: int, ip: string, url: string} `url` is the address rebuilt from the parts
+     *         that were checked, without a fragment, and it is the one to call.
      *
      * @throws InvalidArgumentException With a message for the person who typed the address.
      */
@@ -41,7 +42,12 @@ final class Target
             throw new InvalidArgumentException(lang('Webhooks.urlCredentials'));
         }
 
-        $host = trim($host, '[]');
+        // A name is plain ASCII, so what this class reads and what cURL reads cannot differ over a character, and a trailing dot
+        // and capitals do not make a second spelling of the same host.
+        $host = strtolower(rtrim(trim($host, '[]'), '.'));
+        if ($host === '' || (! str_contains($host, ':') && preg_match('/^[a-z0-9._-]+$/', $host) !== 1)) {
+            throw new InvalidArgumentException(lang('Webhooks.urlInvalid'));
+        }
         $port = (int) ($parts['port'] ?? ($scheme === 'https' ? 443 : 80));
         if ($port < 1 || $port > 65535) {
             throw new InvalidArgumentException(lang('Webhooks.urlInvalid'));
@@ -59,7 +65,10 @@ final class Target
             }
         }
 
-        return ['scheme' => $scheme, 'host' => $host, 'port' => $port, 'ip' => $ips[0]];
+        $shown = str_contains($host, ':') ? '[' . $host . ']' : $host;
+        $url   = $scheme . '://' . $shown . ':' . $port . ((string) ($parts['path'] ?? '') === '' ? '/' : (string) $parts['path']) . (isset($parts['query']) ? '?' . $parts['query'] : '');
+
+        return ['scheme' => $scheme, 'host' => $host, 'port' => $port, 'ip' => $ips[0], 'url' => $url];
     }
 
     /**

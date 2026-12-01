@@ -33,7 +33,7 @@ final class WebhookTargetTest extends CIUnitTestCase
     {
         $target = Target::check('https://hooks.example.com/in', false, $this->resolving(['93.184.216.34', '93.184.216.35']));
 
-        $this->assertSame(['scheme' => 'https', 'host' => 'hooks.example.com', 'port' => 443, 'ip' => '93.184.216.34'], $target);
+        $this->assertSame(['scheme' => 'https', 'host' => 'hooks.example.com', 'port' => 443, 'ip' => '93.184.216.34', 'url' => 'https://hooks.example.com:443/in'], $target);
         $this->assertSame(80, Target::check('http://hooks.example.com', false, $this->resolving(['93.184.216.34']))['port']);
         $this->assertSame(8443, Target::check('https://hooks.example.com:8443/x', false, $this->resolving(['93.184.216.34']))['port']);
     }
@@ -42,6 +42,26 @@ final class WebhookTargetTest extends CIUnitTestCase
     {
         foreach (['', 'ftp://example.com/x', 'file:///etc/passwd', 'gopher://example.com', 'example.com/hook', '//example.com', 'https://', 'javascript:alert(1)', str_repeat('a', 501)] as $url) {
             $this->assertTrue($this->refused($url), $url);
+        }
+    }
+
+    public function testTheAddressToCallIsRebuiltFromTheCheckedPartsAndKeepsItsQuery(): void
+    {
+        $resolver = $this->resolving(['93.184.216.34']);
+
+        $this->assertSame('https://hooks.example.com:443/', Target::check('https://hooks.example.com', false, $resolver)['url']);
+        $this->assertSame('http://hooks.example.com:8080/a/b?x=1&y=2', Target::check('http://hooks.example.com:8080/a/b?x=1&y=2#frag', false, $resolver)['url'], 'a fragment is dropped');
+        $this->assertSame('https://[2606:4700:4700::1111]:443/in', Target::check('https://[2606:4700:4700::1111]/in', false)['url']);
+    }
+
+    public function testTheHostIsPlainLowercaseAsciiWithNoTrailingDot(): void
+    {
+        $resolver = $this->resolving(['93.184.216.34']);
+
+        $this->assertSame('hooks.example.com', Target::check('https://Hooks.EXAMPLE.com./in', false, $resolver)['host']);
+
+        foreach (['https://h\u00f6oks.example.com/in', 'https://h%6Foks.example.com/in', 'https://hooks.example.com%00.evil.test/in', 'https://hooks example.com/in', 'https://hooks.example.com\\@evil.test/in', 'https://exa mple.com/', 'https://\u2488.example.com/'] as $url) {
+            $this->assertTrue($this->refused($url, $resolver), json_encode($url));
         }
     }
 
