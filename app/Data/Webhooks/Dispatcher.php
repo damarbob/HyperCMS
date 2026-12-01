@@ -51,18 +51,25 @@ class Dispatcher
     /**
      * Send the deliveries that are due, oldest first.
      *
-     * @param int $limit The most deliveries to send in one call.
+     * @param int      $limit   The most deliveries to send in one call.
+     * @param int|null $seconds No send is started after this many seconds, so slow receivers cannot use up the whole tick.
+     *                          One that has started runs to its own timeout. Null sets no such limit.
      *
      * @return array{sent: int, delivered: int, retrying: int, failed: int}
      */
-    public function run(int $limit = 25): array
+    public function run(int $limit = 25, ?int $seconds = null): array
     {
+        $until  = $seconds === null ? null : microtime(true) + $seconds;
         $report = ['sent' => 0, 'delivered' => 0, 'retrying' => 0, 'failed' => 0];
         $due    = $this->db()->table('hyper_webhook_deliveries')
             ->where('status', 'pending')->where('next_attempt_at <=', $this->now())
             ->orderBy('id')->limit(max(1, $limit))->get()->getResultArray();
 
         foreach ($due as $delivery) {
+            if ($until !== null && microtime(true) >= $until) {
+                break;
+            }
+
             $outcome = $this->attempt($delivery);
             $report['sent']++;
             $report[$outcome]++;

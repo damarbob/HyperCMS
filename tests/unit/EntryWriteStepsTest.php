@@ -9,6 +9,8 @@ use App\Libraries\Upgrade\Payload;
 use App\Data\Entries\StarDustEntries;
 use App\Data\ModelStore;
 use App\Data\NamedLock;
+use App\Data\Webhooks\Dispatcher;
+use App\Data\Webhooks\Signature;
 use App\Data\WriteVersions;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Config as DatabaseConfig;
@@ -688,6 +690,35 @@ final class EntryWriteStepsTest extends CIUnitTestCase
         $this->assertSame(array_fill(0, 4, 'schema.changed'), array_column($heard, 0), 'made, saved, trashed once and restored once');
         $this->assertSame($id, $heard[0][1]['model']['id']);
         $this->assertNotNull($heard[0][1]['model']['handle']);
+    }
+
+    public function testTheDispatcherSendsWhatIsDueAndRetriesAFailure(): void
+    {
+        $this->listen();
+        $this->writer->create(['model_id' => $this->modelId, 'fields' => '{"title":"One"}'], 1);
+        $this->writer->create(['model_id' => $this->modelId, 'fields' => '{"title":"Two"}'], 1);
+
+        $answers = [200, 500];
+        $seen    = [];
+        $send    = function (string $url, array $target, string $body, array $headers) use (&$answers, &$seen): array {
+            $seen[] = [json_decode($body, true), $headers];
+
+            return [array_shift($answers), null];
+        };
+        $check      = static fn (string $url, bool $allowPrivate): array => ['scheme' => 'https', 'host' => 'hooks.example.com', 'port' => 443, 'ip' => '93.184.216.34', 'url' => $url];
+        $dispatcher = new Dispatcher(self::$conn, $send, $check);
+
+        $this->assertSame(0, $dispatcher->run(seconds: 0)['sent'], 'with no time nothing is started');
+        $this->assertSame(['sent' => 2, 'delivered' => 1, 'retrying' => 1, 'failed' => 0], $dispatcher->run());
+        $this->assertSame(0, $dispatcher->run()['sent'], 'the retry is not due yet');
+
+        $this->assertSame('entry.created', $seen[0][0]['event']);
+        $timestamp = (int) substr($seen[0][1][4], strlen('X-Hyper-Timestamp: '));
+        $this->assertSame('X-Hyper-Signature: ' . Signature::sign('whsec_test', $timestamp, json_encode($seen[0][0], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)), $seen[0][1][5]);
+
+        $rows = self::$conn->table('hyper_webhook_deliveries')->orderBy('id')->get()->getResultArray();
+        $this->assertSame(['delivered', 'pending'], array_column($rows, 'status'));
+        $this->assertNotNull($rows[1]['next_attempt_at']);
     }
 
     private function listen(): void
