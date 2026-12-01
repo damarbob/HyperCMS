@@ -1,0 +1,11 @@
+{
+    "request": {
+        "method": "GET",
+        "path": "api/v1/content/article?status=draft",
+        "auth": "read key"
+    },
+    "status": 403,
+    "body": {
+        "message": "Pemanggil ini tidak boleh membaca entri yang belum terbit."
+    }
+}

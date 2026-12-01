@@ -1,0 +1,11 @@
+{
+    "request": {
+        "method": "GET",
+        "path": "api/v1/entries-resource",
+        "auth": "read key"
+    },
+    "status": 403,
+    "body": {
+        "message": "Endpoint ini tidak menerima API key."
+    }
+}

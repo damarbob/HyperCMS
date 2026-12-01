@@ -1,0 +1,38 @@
+{
+    "request": {
+        "method": "GET",
+        "path": "api/v1/content/2?limit=2&fields=sku",
+        "auth": "read key"
+    },
+    "status": 200,
+    "body": {
+        "data": [
+            {
+                "id": 36,
+                "model": "product",
+                "created_at": "2026-11-14T11:13:37Z",
+                "updated_at": "2026-11-14T11:13:37Z",
+                "fields": {
+                    "sku": "SKU-011"
+                }
+            },
+            {
+                "id": 35,
+                "model": "product",
+                "created_at": "2026-11-14T11:13:37Z",
+                "updated_at": "2026-11-14T11:13:37Z",
+                "fields": {
+                    "sku": "SKU-010"
+                }
+            }
+        ],
+        "meta": {
+            "model": "product",
+            "page": 1,
+            "limit": 2,
+            "total": 11,
+            "total_pages": 6,
+            "has_more": true
+        }
+    }
+}

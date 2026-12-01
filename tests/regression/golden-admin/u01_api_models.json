@@ -9,11 +9,8 @@
         },
         "account": "capture_user"
     },
-    "status": 200,
+    "status": 403,
     "body": {
-        "draw": 1,
-        "recordsTotal": 0,
-        "recordsFiltered": 0,
-        "data": []
+        "message": "This account or token cannot read models."
     }
 }

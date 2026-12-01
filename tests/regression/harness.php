@@ -192,6 +192,57 @@ foreach (['dev_res_list' => 'api/v1/entries-resource?limit=2', 'dev_res_show' =>
     $save($name, ['method' => 'GET', 'path' => $path, 'auth' => 'bearer of capture_dev'], $s, $body);
 }
 
+// Delivery keys, put straight into the database so their text is fixed. The read key lists two models, the preview key lists
+// every model, and two more are expired and revoked. The paths ask for no file field, since the address of a file follows the
+// base URL of the site, which differs from one machine to another.
+$keys = [
+    'read'    => ['hk_' . str_repeat('1', 48), '[1,2]', '["content.read"]', null, null],
+    'preview' => ['hk_' . str_repeat('2', 48), null, '["content.preview"]', null, null],
+    'expired' => ['hk_' . str_repeat('3', 48), null, '["content.read"]', '2020-01-01 00:00:00', null],
+    'revoked' => ['hk_' . str_repeat('4', 48), null, '["content.read"]', null, '2026-01-01 00:00:00'],
+];
+$addKey = $pdo->prepare('INSERT INTO hyper_api_keys (name, key_hash, prefix, model_ids, scopes, expires_at, revoked_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())');
+foreach ($keys as $name => [$key, $models, $scopes, $expires, $revoked]) {
+    $addKey->execute(["capture $name key", hash('sha256', $key), substr($key, 0, 11), $models, $scopes, $expires, $revoked]);
+}
+$use = fn (string $name): array => ['Authorization: Bearer ' . $keys[$name][0]];
+$content = [
+    'content_list'            => ['api/v1/content/article?limit=3&fields=title,views', 'read'],
+    'content_page2'           => ['api/v1/content/article?limit=3&page=2&fields=title', 'read'],
+    'content_sort_id_desc'    => ['api/v1/content/article?sort=-id&limit=2&fields=title', 'read'],
+    'content_by_model_id'     => ['api/v1/content/2?limit=2&fields=sku', 'read'],
+    'content_show'            => ['api/v1/content/article/1?fields=title,views,published_at', 'read'],
+    'content_show_other_model' => ['api/v1/content/article/38', 'read'],
+    'content_model_not_read'  => ['api/v1/content/restricted', 'read'],
+    'content_model_missing'   => ['api/v1/content/nothing', 'read'],
+    'content_restricted_all'  => ['api/v1/content/restricted', 'preview'],
+    'content_limit_too_big'   => ['api/v1/content/article?limit=500', 'read'],
+    'content_bad_sort'        => ['api/v1/content/article?sort=nope', 'read'],
+    'content_bad_fields'      => ['api/v1/content/article?fields=nope', 'read'],
+    'content_bad_populate'    => ['api/v1/content/article?populate=title', 'read'],
+    'content_draft_refused'   => ['api/v1/content/article?status=draft', 'read'],
+    'content_draft_none'      => ['api/v1/content/article?status=draft', 'preview'],
+    'content_slug_no_field'   => ['api/v1/content/article/slug/x', 'read'],
+    'content_expired_key'     => ['api/v1/content/article', 'expired'],
+    'content_revoked_key'     => ['api/v1/content/article', 'revoked'],
+    'content_key_on_staff'    => ['api/v1/entries-resource', 'read'],
+    'schema_list'             => ['api/v1/schema', 'read'],
+    'schema_article'          => ['api/v1/schema/article', 'read'],
+    'schema_not_read'         => ['api/v1/schema/restricted', 'read'],
+    'schema_all'              => ['api/v1/schema', 'preview'],
+];
+foreach ($content as $name => [$path, $who]) {
+    [$s, $body] = call('GET', $base . $path, null, null, $use($who));
+    $save($name, ['method' => 'GET', 'path' => $path, 'auth' => "$who key"], $s, $body);
+}
+[$s, $body] = call('GET', $base . 'api/v1/content/article');
+$save('content_no_key', ['method' => 'GET', 'path' => 'api/v1/content/article', 'auth' => 'none'], $s, $body);
+[$s, $body] = call('GET', $base . 'api/v1/content/article', null, null, ['Authorization: Bearer hk_' . str_repeat('9', 48)]);
+$save('content_unknown_key', ['method' => 'GET', 'path' => 'api/v1/content/article', 'auth' => 'a key nobody made'], $s, $body);
+// A person with a token reads content through the roles, and a token that only reads models is refused.
+[$s, $body] = call('GET', $base . 'api/v1/content/article?limit=2&fields=title', null, null, ['Authorization: Bearer ' . $token]);
+$save('content_list_token', ['method' => 'GET', 'path' => 'api/v1/content/article?limit=2&fields=title', 'auth' => 'bearer of capture_admin'], $s, $body);
+
 [$s, $body] = call('GET', $base . 'api/v1/entries-resource');
 $save('res_no_token', ['method' => 'GET', 'path' => 'api/v1/entries-resource', 'auth' => 'none'], $s, $body);
 
