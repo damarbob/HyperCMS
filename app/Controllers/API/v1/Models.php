@@ -28,8 +28,9 @@ class Models extends ApiController
             return $this->deny(ResponseInterface::HTTP_FORBIDDEN, 'This account or token cannot read deleted models.');
         }
 
-        // The DataTables POST parameters go to the store.
-        $list = service('modelStore')->dataTable($post, $manage ? [] : service('modelAccess')->hiddenIds($caller));
+        // The DataTables POST parameters go to the store. A search leaves the field definitions out, since it would match the
+        // default of a password field that the rows below no longer show.
+        $list = service('modelStore')->dataTable($post, $manage ? [] : service('modelAccess')->hiddenIds($caller), false);
 
         // A default is a value too, so the one of a password field is not handed out.
         foreach ($list['data'] as $index => $row) {
