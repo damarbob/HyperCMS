@@ -606,7 +606,7 @@ foreach ([...$gone, 7] as $entryId) {
 $pdo->exec('DELETE FROM hyper_entries WHERE id IN (' . implode(',', $gone) . ')');
 $pdo->exec('UPDATE hyper_entries SET sd_entry_id = NULL, payload_bytes = 0 WHERE id = 7');
 $pdo->exec('UPDATE hyper_models SET sd_model_id = NULL WHERE id = 3');
-$check('the cut state has fewer hyper_entries and unrecorded StarDust ids', (int) $pdo->query('SELECT COUNT(*) FROM hyper_entries')->fetchColumn() === count($wantEntries) - count($gone));
+$check('the cut state has fewer hyper_entries and unrecorded StarDust ids', (int) $pdo->query("SELECT COUNT(*) FROM hyper_entries WHERE model_id <> $partsId")->fetchColumn() === count($wantEntries) - count($gone));
 
 [$code, $text] = $spark('--yes');
 echo preg_replace('/^/m', '      | ', $text) . PHP_EOL;
