@@ -85,6 +85,16 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin'], static functio
             $routes->post('(:num)/revoke', 'ApiKeys::revoke/$1');
         });
 
+        // The webhooks, which tell other systems that something changed.
+        $routes->group('webhooks', ['filter' => 'can:webhooks.manage'], static function ($routes) {
+            $routes->get('/', 'Webhooks::index');
+            $routes->post('/', 'Webhooks::create');
+            $routes->post('(:num)/test', 'Webhooks::test/$1');
+            $routes->post('(:num)/pause', 'Webhooks::pause/$1');
+            $routes->post('(:num)/resume', 'Webhooks::resume/$1');
+            $routes->post('(:num)/delete', 'Webhooks::delete/$1');
+        });
+
         // Roles and abilities. Giving a role what the person has themselves is checked in the controller.
         $routes->group('roles', ['filter' => 'can:roles.manage'], static function ($routes) {
             $routes->get('/', 'Roles::index');
