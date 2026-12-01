@@ -9,6 +9,7 @@ use App\Modules\SettingsScreen;
 use App\Modules\Slots;
 use App\Data\WriteVersions;
 use App\Modules\Slots\DashboardPanels;
+use App\Modules\Slots\EntryFormFields;
 use App\Modules\Slots\EntryFormToolbar;
 use PagingSystem\Config\PagingSystem as PagingConfig;
 use PagingSystem\Libraries\Pages;
@@ -61,6 +62,14 @@ final class Module extends BaseModule
             $edited  = [$modules->modelOf('PagingSystem', 'page'), $modules->modelOf('PagingSystem', 'part')];
             if (in_array($toolbar->modelId, $edited, true) && ! $toolbar->isNew() && can('pages.manage')) {
                 $toolbar->link(lang('PagingSystem.openWithEditor'), base_url('admin/editor?entry_id=' . $toolbar->entryId), 'edit');
+            }
+        });
+
+        // The editor fills these in, so the form would only offer to break them.
+        $slots->on(Slots::ENTRY_FORM_FIELDS, static function (EntryFormFields $fields): void {
+            $modules = service('modules');
+            if (in_array($fields->modelId, [$modules->modelOf('PagingSystem', 'page'), $modules->modelOf('PagingSystem', 'part')], true)) {
+                $fields->hide(Pages::HTML, Pages::CSS, Pages::PROJECT);
             }
         });
 
