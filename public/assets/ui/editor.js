@@ -657,7 +657,6 @@
     var body = new FormData();
     body.append('html', doc.documentElement.outerHTML);
     body.append('css', editor.getCss());
-    body.append('components', JSON.stringify(editor.getComponents()));
     body.append('project', JSON.stringify(editor.getProjectData()));
     body.append(data.csrf.name, data.csrf.hash);
 
