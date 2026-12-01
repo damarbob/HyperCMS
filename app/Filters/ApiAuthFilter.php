@@ -5,6 +5,7 @@ namespace App\Filters;
 use App\Data\ApiCaller;
 use App\Data\ApiKeys;
 use App\Data\UserCaller;
+use App\Libraries\ApiCors;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
@@ -49,6 +50,8 @@ class ApiAuthFilter implements FilterInterface
 
     private static ?ApiCaller $apiCaller = null;
 
+    private static ?string $identity = null;
+
     /**
      * Make an access token that this filter will accept, which means one with an expiry date.
      *
@@ -79,6 +82,15 @@ class ApiAuthFilter implements FilterInterface
     }
 
     /**
+     * What the credential of the current request stands for, such as `key:4` or `token:12`, or null when nobody signed in
+     * with a credential. It names the row that was found, so every way of writing the same header gives the same answer.
+     */
+    public static function identity(): ?string
+    {
+        return self::$identity;
+    }
+
+    /**
      * Whoever the filter signed in for the current request, a person or a delivery key, or null for a visitor.
      */
     public static function apiCaller(): ?ApiCaller
@@ -90,6 +102,7 @@ class ApiAuthFilter implements FilterInterface
     {
         self::$caller    = null;
         self::$apiCaller = null;
+        self::$identity  = null;
 
         if (! $request instanceof IncomingRequest) {
             return;
@@ -192,6 +205,7 @@ class ApiAuthFilter implements FilterInterface
         }
         self::$caller    = $user;
         self::$apiCaller = new UserCaller($user, service('modelAccess'));
+        self::$identity  = 'token:' . (int) $user->currentAccessToken()?->id;
 
         return null;
     }
@@ -222,6 +236,7 @@ class ApiAuthFilter implements FilterInterface
 
         $keys->touch((int) $row['id']);
         self::$apiCaller = $caller;
+        self::$identity  = 'key:' . (int) $row['id'];
 
         return null;
     }
@@ -239,6 +254,6 @@ class ApiAuthFilter implements FilterInterface
 
     private function deny(int $status, string $message): ResponseInterface
     {
-        return service('response')->setStatusCode($status)->setJSON(['message' => $message]);
+        return ApiCors::apply(service('response')->setStatusCode($status)->setJSON(['message' => $message]));
     }
 }

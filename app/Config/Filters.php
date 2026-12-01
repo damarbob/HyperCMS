@@ -3,6 +3,7 @@
 namespace Config;
 
 use App\Filters\ApiAuthFilter;
+use App\Filters\ApiThrottle;
 use App\Filters\AbilityFilter;
 use App\Filters\InstallRedirect;
 use App\Filters\UpgradeRedirect;
@@ -42,6 +43,7 @@ class Filters extends BaseFilters
         // Hyper
         'can'           => AbilityFilter::class,
         'api-auth'      => ApiAuthFilter::class,
+        'api-throttle'  => ApiThrottle::class,
         'install'       => InstallRedirect::class,
         'upgrade'       => UpgradeRedirect::class,
     ];
