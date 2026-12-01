@@ -129,6 +129,28 @@ class Pages
     }
 
     /**
+     * The published pages of the site, by title, for a choice among them.
+     *
+     * @return list<array{id: int, title: string, path: string}>
+     */
+    public function choices(): array
+    {
+        $model = $this->modelId('page');
+        if ($model === null) {
+            return [];
+        }
+
+        $pages = [];
+        foreach ($this->where($model, self::HOOK, [self::MAIN]) as $page) {
+            $title   = trim((string) ($page['fields'][self::TITLE] ?? ''));
+            $pages[] = ['id' => $page['id'], 'title' => $title !== '' ? $title : '#' . $page['id'], 'path' => trim((string) ($page['fields'][self::URL] ?? ''))];
+        }
+        usort($pages, static fn (array $a, array $b): int => strcasecmp($a['title'], $b['title']) ?: $a['id'] <=> $b['id']);
+
+        return $pages;
+    }
+
+    /**
      * The page that an entry is, or null when the entry is not a published page of the site.
      *
      * @return array{id: int, fields: array<string, mixed>}|null

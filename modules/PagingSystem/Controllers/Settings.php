@@ -5,17 +5,57 @@ namespace PagingSystem\Controllers;
 use App\Modules\Blueprints;
 use App\Modules\ModuleController;
 use InvalidArgumentException;
+use PagingSystem\Libraries\Pages;
+use PagingSystem\Libraries\SiteSettings;
 use Throwable;
 
 /**
- * The models the page module works with. For each of its blueprints the screen shows the model that is chosen, the models
- * that fit and could be chosen, and a button that makes a model when none fits yet.
+ * The settings of the site and the models the page module works with. For each of its blueprints the screen shows the
+ * model that is chosen, the models that fit and could be chosen, and a button that makes a model when none fits yet.
+ *
+ * The settings of the site put HTML on every page, so a person needs to change the entries of the page model to save them.
  */
 class Settings extends ModuleController
 {
     private const KEYS = ['page', 'asset', 'meta'];
 
     public function index()
+    {
+        return $this->screen(SiteSettings::read(service('settings')));
+    }
+
+    public function site()
+    {
+        if (! $this->maySetSite()) {
+            return $this->leave(base_url('admin/settings/paging-system'), lang('PagingSystem.siteNotAllowed'));
+        }
+
+        $site     = SiteSettings::from($this->request->getPost());
+        $problems = $site->problems();
+        if ($problems !== []) {
+            $this->response->setStatusCode(422);
+
+            return $this->screen($site, array_map(static fn (string $key): string => lang('PagingSystem.' . $key), $problems));
+        }
+
+        $site->save(service('settings'));
+        // Every page is made with these settings, so every kept page is stale.
+        (new \App\Data\WriteVersions())->bumpGlobal();
+
+        return $this->leave(base_url('admin/settings/paging-system'), lang('PagingSystem.siteSaved'), 'ok');
+    }
+
+    private function maySetSite(): bool
+    {
+        $model = service('modules')->modelOf('PagingSystem', 'page');
+
+        return $model !== null && $this->allowed('entries.update', $model);
+    }
+
+    /**
+     * @param list<string> $errors What stood in the way of saving the settings of the site.
+     */
+    private function screen(SiteSettings $site, array $errors = []): string
     {
         $blueprints = $this->blueprints();
         $rows       = [];
@@ -38,7 +78,11 @@ class Settings extends ModuleController
             'title'  => lang('PagingSystem.moduleName'),
             'crumbs' => [[lang('Admin.settings'), base_url('admin/settings')], [lang('PagingSystem.moduleName'), null]],
             'rows'   => $rows,
-            'urls'   => ['save' => base_url('admin/settings/paging-system'), 'make' => base_url('admin/settings/paging-system/make/')],
+            // Null when this person may not change them, which includes a site with no page model.
+            'site'   => $this->maySetSite() ? $site : null,
+            'pages'  => $this->maySetSite() ? (new Pages(service('modules'), service('entryStore'), new \App\Data\WriteVersions()))->choices() : [],
+            'errors' => $errors,
+            'urls'   => ['save' => base_url('admin/settings/paging-system'), 'make' => base_url('admin/settings/paging-system/make/'), 'site' => base_url('admin/settings/paging-system/site')],
         ]);
     }
 

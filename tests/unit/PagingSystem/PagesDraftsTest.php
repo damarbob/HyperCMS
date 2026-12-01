@@ -109,6 +109,17 @@ final class PagesDraftsTest extends CIUnitTestCase
         $this->assertNull($pages->home(null, 'nowhere'));
     }
 
+    public function testThePagesToChooseFromArePublishedPagesByTitle(): void
+    {
+        $pages = $this->pages([
+            $this->row(2, 'b', 'published'),
+            $this->row(1, 'a', 'published'),
+            $this->row(3, 'c', 'draft'),
+        ], []);
+
+        $this->assertSame([['id' => 1, 'title' => 'Page 1', 'path' => 'a'], ['id' => 2, 'title' => 'Page 2', 'path' => 'b']], $pages->choices());
+    }
+
     public function testAPublishedPageIsFound(): void
     {
         $pages = $this->pages([$this->row(1, '/about', 'published')], ['hyper_page_url' => 'string']);
