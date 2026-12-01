@@ -9,9 +9,9 @@ use PagingSystem\Libraries\Pages;
 use PagingSystem\Libraries\SiteSettings;
 
 /**
- * The visual editor of a page. It opens one entry of the page model, and saving writes the three fields that the editor
- * owns, the HTML, the CSS and the project data, and leaves every other field of the entry alone.
- * The person must be allowed to open the pages and to change entries of that model.
+ * The visual editor of a page, or of a header or footer. It opens one entry of the page model or the part model, and saving
+ * writes the three fields that the editor owns, the HTML, the CSS and the project data, and leaves every other field of the
+ * entry alone. The person must be allowed to open the pages and to change entries of that model.
  */
 class Editor extends ModuleController
 {
@@ -33,7 +33,7 @@ class Editor extends ModuleController
             throw PageNotFoundException::forPageNotFound(lang('Admin.noEntryFound'));
         }
 
-        $entry = $this->pageEntry($entryId);
+        $entry = $this->editable($entryId);
         if ($entry === null) {
             throw PageNotFoundException::forPageNotFound(lang('Admin.noEntryFoundWithIdx', ['x' => $entryId]));
         }
@@ -47,30 +47,8 @@ class Editor extends ModuleController
             $canvas[$asset['type'] === 'script' ? 'scripts' : 'styles'][$asset['placement'] === 'body' ? 'body' : 'head'][] = $asset['url'];
         }
 
-        // The parts that sit on every page, which the canvas shows around the page so the person sees the whole of it.
-        $parts = [];
-        foreach ($this->pages()->parts() as $part) {
-            if ((int) $part['id'] === (int) $entry['id']) {
-                continue;
-            }
-            $html    = (string) ($part['fields'][Pages::HTML] ?? '');
-            $title   = trim((string) ($part['fields'][Pages::TITLE] ?? ''));
-            $parts[] = [
-                'id'      => (int) $part['id'],
-                'hook'    => (string) ($part['fields'][Pages::HOOK] ?? ''),
-                'title'   => $title !== '' ? $title : lang('PagingSystem.editor_untitled'),
-                'html'    => $html,
-                'css'     => (string) ($part['fields'][Pages::CSS] ?? ''),
-                'scripts' => str_contains(strtolower($html), '<script'),
-                'edit'    => base_url('admin/editor?entry_id=' . (int) $part['id']),
-            ];
-        }
-
-        // The head code of the site is shown like a head part, after the others, which is where a page gets it.
-        $headCode = SiteSettings::read(service('settings'))->headCode;
-        if ($headCode !== '') {
-            $parts[] = ['id' => 0, 'hook' => Pages::HEAD, 'title' => '', 'html' => $headCode, 'css' => '', 'scripts' => false, 'edit' => ''];
-        }
+        $model = (int) service('entryStore')->modelIdOf((int) $entry['id']);
+        $parts = $this->canvasParts((int) $entry['id'], $model, $values);
 
         $label  = static fn (string $key): string => lang('PagingSystem.editor_' . $key);
         $labels = [];
@@ -78,7 +56,6 @@ class Editor extends ModuleController
             $labels[$key] = $label($key);
         }
 
-        $model = (int) service('entryStore')->modelIdOf((int) $entry['id']);
         $name  = (string) ($values[Pages::TITLE] ?? '') !== '' ? (string) $values[Pages::TITLE] : lang('PagingSystem.editor_untitled');
 
         return view('PagingSystem\Views\editor', [
@@ -121,7 +98,7 @@ class Editor extends ModuleController
 
     public function save($id = 0)
     {
-        $entry = $this->pageEntry((int) $id);
+        $entry = $this->editable((int) $id);
         if ($entry === null) {
             return $this->json(['error' => lang('PagingSystem.editorNotAllowed')], 403);
         }
@@ -153,15 +130,59 @@ class Editor extends ModuleController
     }
 
     /**
-     * The entry, when it is an entry of the page model and the person may change it. Null otherwise.
+     * What the canvas shows around the entry, so the person sees the whole page: the header and the footer, and the head
+     * code of the site. A page has its own parts, and a part is shown with the default of the other kind. They come in the
+     * order of their ids, which is the order their rules apply in on the site.
+     *
+     * @param array<string, mixed> $values The values of the entry that is edited.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function canvasParts(int $entryId, int $model, array $values): array
+    {
+        $site   = SiteSettings::read(service('settings'));
+        $isPart = $model === $this->pages()->modelId('part');
+        $around = $this->pages()->partsOf($isPart ? [] : $values, $site);
+        if ($isPart) {
+            unset($around[(string) ($values[Pages::KIND] ?? 'header')]);
+        }
+        $around = array_filter($around, static fn (?array $part): bool => $part !== null && (int) $part['id'] !== $entryId);
+        uasort($around, static fn (array $a, array $b): int => $a['id'] <=> $b['id']);
+
+        $parts = [];
+        foreach ($around as $kind => $part) {
+            $html    = (string) ($part['fields'][Pages::HTML] ?? '');
+            $title   = trim((string) ($part['fields'][Pages::TITLE] ?? ''));
+            $parts[] = [
+                'id'      => (int) $part['id'],
+                'kind'    => $kind,
+                'title'   => $title !== '' ? $title : lang('PagingSystem.editor_untitled'),
+                'html'    => $html,
+                'css'     => (string) ($part['fields'][Pages::CSS] ?? ''),
+                'scripts' => str_contains(strtolower($html), '<script'),
+                'edit'    => base_url('admin/editor?entry_id=' . (int) $part['id']),
+            ];
+        }
+
+        // The head code comes after the parts, which is where a page gets it.
+        if ($site->headCode !== '') {
+            $parts[] = ['id' => 0, 'kind' => 'head', 'title' => '', 'html' => $site->headCode, 'css' => '', 'scripts' => false, 'edit' => ''];
+        }
+
+        return $parts;
+    }
+
+    /**
+     * The entry, when it is a page or a part and the person may change it. Null otherwise.
      *
      * @return array<string, mixed>|null
      */
-    private function pageEntry(int $id): ?array
+    private function editable(int $id): ?array
     {
-        $model = $this->pages()->modelId('page');
-        $entry = $id > 0 ? service('entryStore')->findArray($id) : false;
-        if ($model === null || ! is_array($entry) || (int) service('entryStore')->modelIdOf($id) !== $model) {
+        $models = array_filter([$this->pages()->modelId('page'), $this->pages()->modelId('part')]);
+        $entry  = $id > 0 ? service('entryStore')->findArray($id) : false;
+        $model  = is_array($entry) ? (int) service('entryStore')->modelIdOf($id) : 0;
+        if (! in_array($model, $models, true)) {
             return null;
         }
 

@@ -356,7 +356,7 @@
 
   /* ---- The parts of the site, around the page -------------------------------------------------------------------- */
 
-  // The header, the footer and the head parts sit on every page of the site, in their own entries. The canvas shows them as
+  // The header and the footer of a page are entries of their own, and the head code is a setting. The canvas shows them as
   // plain HTML around the page, so the person sees the whole of it. They are not components of the editor, so they are not in
   // the layers, the style rules, the undo list or anything that is saved, and the person cannot select or change them here.
   var parts = Array.isArray(data.parts) ? data.parts : [];
@@ -387,7 +387,7 @@
 
       var source = partSource(part.html);
 
-      if (part.hook === 'frontend:head') {
+      if (part.kind === 'head') {
         source.querySelectorAll('link[rel~="stylesheet"], style').forEach(function (el) {
           var copy = doc.importNode(el, true);
           copy.setAttribute('data-hyper-part', part.id);
@@ -396,8 +396,8 @@
         return;
       }
 
-      var header = part.hook === 'frontend:header';
-      if (!header && part.hook !== 'frontend:footer') return;
+      var header = part.kind === 'header';
+      if (!header && part.kind !== 'footer') return;
 
       partElements[part.id] = [];
       Array.prototype.slice.call(source.body.childNodes).forEach(function (node) {

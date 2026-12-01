@@ -6,6 +6,8 @@
  * @var list<array<string, mixed>>                            $rows
  * @var \PagingSystem\Libraries\SiteSettings|null             $site
  * @var list<array{id: int, title: string, path: string}>     $pages
+ * @var list<array{id: int, title: string, path: string}>     $headers
+ * @var list<array{id: int, title: string, path: string}>     $footers
  * @var list<string>                                          $errors
  * @var array<string, string>                                 $urls
  */
@@ -24,13 +26,13 @@ $limits = \PagingSystem\Libraries\SiteSettings::LIMITS;
 
 <?php if ($site !== null) : ?>
     <?php
-    $choice = static function (string $name, ?int $chosen, string $none) use ($pages): string {
+    $choice = static function (string $name, ?int $chosen, string $none, array $offered): string {
         $html = '<option value="">' . esc($none) . '</option>';
-        // A chosen page that is not offered, such as one that is a draft now, is kept so saving does not drop it.
-        if ($chosen !== null && ! in_array($chosen, array_column($pages, 'id'), true)) {
-            $html .= '<option value="' . $chosen . '" selected>' . esc(lang('PagingSystem.sitePageGone', ['id' => $chosen])) . '</option>';
+        // A chosen entry that is not offered, such as one that is a draft now, is kept so saving does not drop it.
+        if ($chosen !== null && ! in_array($chosen, array_column($offered, 'id'), true)) {
+            $html .= '<option value="' . $chosen . '" selected>' . esc(lang('PagingSystem.siteEntryGone', ['id' => $chosen])) . '</option>';
         }
-        foreach ($pages as $page) {
+        foreach ($offered as $page) {
             $html .= '<option value="' . $page['id'] . '"' . ($chosen === $page['id'] ? ' selected' : '') . '>' . esc($page['title'] . ($page['path'] === '' ? '' : ' (/' . $page['path'] . ')')) . '</option>';
         }
 
@@ -48,13 +50,23 @@ $limits = \PagingSystem\Libraries\SiteSettings::LIMITS;
 
             <div class="field" style="max-width: 420px">
                 <label for="s-homePage"><?= esc(lang('PagingSystem.siteHome')) ?></label>
-                <?= $choice('homePage', $site->homePage, lang('PagingSystem.siteHomeNone')) ?>
+                <?= $choice('homePage', $site->homePage, lang('PagingSystem.siteHomeNone'), $pages) ?>
                 <p class="help" id="s-homePage-help"><?= esc(lang('PagingSystem.siteHomeHelp')) ?></p>
             </div>
             <div class="field" style="max-width: 420px">
                 <label for="s-notFoundPage"><?= esc(lang('PagingSystem.siteMissing')) ?></label>
-                <?= $choice('notFoundPage', $site->notFoundPage, lang('PagingSystem.siteMissingNone')) ?>
+                <?= $choice('notFoundPage', $site->notFoundPage, lang('PagingSystem.siteMissingNone'), $pages) ?>
                 <p class="help" id="s-notFoundPage-help"><?= esc(lang('PagingSystem.siteMissingHelp')) ?></p>
+            </div>
+            <div class="field" style="max-width: 420px">
+                <label for="s-defaultHeader"><?= esc(lang('PagingSystem.siteHeader')) ?></label>
+                <?= $choice('defaultHeader', $site->defaultHeader, lang('PagingSystem.siteNoPart'), $headers) ?>
+                <p class="help" id="s-defaultHeader-help"><?= esc(lang('PagingSystem.siteHeaderHelp')) ?></p>
+            </div>
+            <div class="field" style="max-width: 420px">
+                <label for="s-defaultFooter"><?= esc(lang('PagingSystem.siteFooter')) ?></label>
+                <?= $choice('defaultFooter', $site->defaultFooter, lang('PagingSystem.siteNoPart'), $footers) ?>
+                <p class="help" id="s-defaultFooter-help"><?= esc(lang('PagingSystem.siteFooterHelp')) ?></p>
             </div>
             <div class="field" style="max-width: 200px">
                 <label for="s-language"><?= esc(lang('PagingSystem.siteLanguage')) ?></label>

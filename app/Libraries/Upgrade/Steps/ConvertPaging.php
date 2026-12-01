@@ -97,7 +97,10 @@ final class ConvertPaging implements ConversionStep
             $was  = (int) $this->settings->get($old);
             $pick = in_array($was, $fitting, true) ? $was : ($fitting[0] ?? null);
             if ($pick === null) {
-                $problems[] = "No model has the fields of the $key model of the page module, so none is chosen. Make one in the settings of the module.";
+                // A model the module no longer asks for, such as the one of the meta tags, cannot be made in its settings.
+                if ($this->today($key) !== null) {
+                    $problems[] = "No model has the fields of the $key model of the page module, so none is chosen. Make one in the settings of the module.";
+                }
 
                 continue;
             }
@@ -135,13 +138,23 @@ final class ConvertPaging implements ConversionStep
      */
     private function fitsToday(Blueprints $blueprints, string $key, int $modelId): bool
     {
+        $blueprint = $this->today($key);
+
+        return $blueprint !== null && in_array($modelId, array_column($blueprints->fitting('PagingSystem', $blueprint), 'id'), true);
+    }
+
+    /**
+     * The blueprint the module declares under a key now, or null.
+     */
+    private function today(string $key): ?Blueprint
+    {
         foreach ($this->modules->blueprints() as ['module' => $module, 'blueprint' => $blueprint]) {
             if ($module === 'PagingSystem' && $blueprint->key === $key) {
-                return in_array($modelId, array_column($blueprints->fitting($module, $blueprint), 'id'), true);
+                return $blueprint;
             }
         }
 
-        return false;
+        return null;
     }
 
     /**

@@ -6,7 +6,7 @@
 return [
     ['name' => 'Users', 'summary' => 'People and roles. Make a user, ban one, give or take a role, and set what each role may do.'],
     ['name' => 'Media', 'summary' => 'The library of files, in folders, served by id so that a rename keeps every link.'],
-    ['name' => 'Paging System', 'summary' => 'Pages for visitors, made in a visual editor and kept as entries, with shared parts, assets and meta tags.'],
+    ['name' => 'Pages', 'formerly' => 'Paging System', 'summary' => 'Pages for visitors, made in a visual editor and kept as entries, with headers and footers they share.'],
     ['name' => 'Voltic AI', 'summary' => 'An assistant in a chat that proposes actions, which run only when the person confirms them.'],
     ['name' => 'Data Comparison', 'summary' => 'A table that sets entries side by side, from this site or from another one.'],
 ];

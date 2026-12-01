@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'moduleName' => 'Sistem Paging',
+    'moduleName' => 'Halaman',
     'moduleDescription' => 'Modul untuk mengelola dan mengedit halaman dengan editor kustom.',
 
     // Editor
@@ -55,7 +55,7 @@ return [
     'primary' => 'Primer',
     'page' => 'Halaman',
     'chosenPrimaryModelWillBeRoutedToTheFrontend' => "Model primer yang dipilih akan dirutekan ke frontend tanpa prefix path. Contoh: model bernama <b>Halaman</b> dengan nama/URL entri <b>produk</b> akan diarahkan ke <i>" . base_url('produk') . "</i> alih-alih <i>" . base_url('halaman/produk') . "</i>.",
-    'assets' => 'Aset',
+    'assets' => 'Gaya dan skrip situs',
     'selectedModelWillServeAsPrimaryModelForServingAssets' => 'Model terpilih akan berfungsi sebagai model utama untuk menyajikan aset di frontend.',
     'meta' => 'Meta',
     'selectedMetaModelWillBeUsedToInject' => 'Model meta yang dipilih akan digunakan untuk menyisipkan tag meta ke dalam halaman.',
@@ -65,9 +65,10 @@ return [
 
     // Settings and saving
     'pageModelText' => 'Model yang menyimpan halaman situs dan bagian yang ada di setiap halaman, seperti header atau footer.',
+    'part' => 'Bagian halaman',
+    'partModelText' => 'Model yang menyimpan header dan footer yang bisa dipilih tiap halaman.',
     'assetModelText' => 'Model yang menyimpan skrip dan gaya yang dimuat setiap halaman.',
-    'metaModelText' => 'Model yang menyimpan tag meta di setiap halaman, seperti deskripsi.',
-    'settingsText' => 'Atur situsnya, lalu pilih model yang menyimpan halaman, aset, dan tag meta.',
+    'settingsText' => 'Atur situsnya, lalu pilih model yang menyimpan halaman, bagian halaman, dan aset.',
 
     // Settings of the whole site
     'siteTitle' => 'Situs',
@@ -77,7 +78,12 @@ return [
     'siteMissing' => 'Halaman untuk alamat yang tidak ada',
     'siteMissingNone' => 'Halaman galat bawaan',
     'siteMissingHelp' => 'Ditampilkan dengan status 404 saat tidak ada halaman di alamat tersebut.',
-    'sitePageGone' => 'Halaman {id}, sedang tidak tersedia',
+    'siteEntryGone' => 'Entri {id}, sedang tidak tersedia',
+    'siteHeader' => 'Header bawaan',
+    'siteHeaderHelp' => 'Header untuk setiap halaman yang tidak memilih sendiri. Agar sebuah halaman tanpa header, pilih bagian halaman yang kosong.',
+    'siteFooter' => 'Footer bawaan',
+    'siteFooterHelp' => 'Footer untuk setiap halaman yang tidak memilih sendiri.',
+    'siteNoPart' => 'Tidak ada',
     'siteLanguage' => 'Bahasa',
     'siteLanguageHelp' => 'Kode bahasa, misalnya id, en, atau en-GB.',
     'sitePattern' => 'Pola judul',
@@ -89,7 +95,7 @@ return [
     'siteMetaContent' => 'Isi',
     'siteMetaAdd' => 'Tambah tag meta',
     'siteMetaRemove' => 'Hapus',
-    'siteMetaHelp' => 'Tag di sini menggantikan tag bernama sama di model meta.',
+    'siteMetaHelp' => 'Isi nama seperti author, lalu isinya.',
     'siteHeadCode' => 'Kode head',
     'siteHeadCodeHelp' => 'HTML yang dipasang di bagian head setiap halaman, misalnya tautan font atau skrip analitik. Kode ini berjalan di peramban setiap pengunjung, jadi tempel hanya kode yang Anda percaya.',
     'siteSave' => 'Simpan pengaturan situs',

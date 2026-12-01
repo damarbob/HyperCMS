@@ -27,6 +27,7 @@ final class SiteSettingsTest extends CIUnitTestCase
         $site = SiteSettings::from([
             'homePage'     => '12',
             'notFoundPage' => '0',
+            'defaultHeader' => '7',
             'language'     => ' en-GB ',
             'titlePattern' => '{title} | Acme',
             'meta'         => [3 => ['name' => 'author', 'content' => ' Acme ']],
@@ -34,6 +35,8 @@ final class SiteSettingsTest extends CIUnitTestCase
 
         $this->assertSame(12, $site->homePage);
         $this->assertNull($site->notFoundPage);
+        $this->assertSame(7, $site->defaultHeader);
+        $this->assertNull($site->defaultFooter);
         $this->assertSame('en-GB', $site->language);
         $this->assertSame([['name' => 'author', 'content' => 'Acme']], $site->meta);
         $this->assertSame([], $site->problems());

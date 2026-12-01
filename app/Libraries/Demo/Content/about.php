@@ -22,7 +22,7 @@ return [
       <dl class="ledger">
         <div><dt>Source</dt><dd><p><a href="https://github.com/damarbob/HyperCMS">github.com/damarbob/HyperCMS</a></p></dd></div>
         <div><dt>Write to us</dt><dd><p>For a contribution, a donation, a question or a security issue, write to <a href="mailto:hyper.cms@outlook.com">hyper.cms@outlook.com</a>.</p></dd></div>
-        <div><dt>This site</dt><dd><p>Every page here is an entry of the page model of HyperCMS, drawn by the Paging System module. The stylesheet is a file in the media library, and the meta tags are entries of their own model.</p></dd></div>
+        <div><dt>This site</dt><dd><p>Every page here is an entry of the page model of HyperCMS, drawn by the Pages module. The stylesheet is a file in the media library, and the header and the footer are entries of the part model.</p></dd></div>
       </dl>
     </div>
   </section>

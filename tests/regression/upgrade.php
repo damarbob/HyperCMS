@@ -294,6 +294,19 @@ $check('no answer to the backup question changes nothing', $hashes($tables()) ==
  * @param int $orphans How many StarDust entries nothing points at, left by a run that was cut short.
  */
 $verify = function (string $label, int $orphans) use ($check, $byId, $rows, $pairs, $pdo, $wantModels, $wantModelRevisions, $wantEntries, $wantVersions, $payload, $oldTables, $before, $withFiles): void {
+    // The step that splits the pages makes the part model and its entries, saves the page model again, and trashes the
+    // entries it copied. Those are checked on their own, so here they are set aside and the rest must be the seed.
+    $parts      = (int) $pdo->query("SELECT value FROM settings WHERE class = 'HyperModules' AND `key` = 'PagingSystem_part'")->fetchColumn();
+    $pages      = (int) $pdo->query("SELECT value FROM settings WHERE class = 'HyperModules' AND `key` = 'PagingSystem_page'")->fetchColumn();
+    $notParts   = static fn (array $all): array => array_filter($all, static fn (array $row): bool => (int) $row['model_id'] !== $parts);
+    $partIds    = array_map('intval', $pdo->query("SELECT id FROM hyper_entries WHERE model_id = $parts")->fetchAll(PDO::FETCH_COLUMN));
+    $movedIds   = [];
+    foreach ($wantEntries as $id => $entry) {
+        if ((int) $entry['model_id'] === $pages && $entry['deleted_at'] === null && $pdo->query('SELECT deleted_at FROM hyper_entries WHERE id = ' . (int) $id)->fetchColumn() !== null) {
+            $movedIds[] = (int) $id;
+        }
+    }
+
     // The files are in the library by now, so the versions are expected with their links rewritten.
     $libraryFiles = [];
     foreach ($pdo->query('SELECT id, path, name FROM hyper_files')->fetchAll(PDO::FETCH_ASSOC) as $f) {
@@ -315,7 +328,18 @@ $verify = function (string $label, int $orphans) use ($check, $byId, $rows, $pai
     };
 
     $gotModels = $byId('SELECT id, name, fields, `group`, icon, user_groups, current_revision_id, creator_id, editor_id, deleter_id, created_at, updated_at, deleted_at FROM hyper_models ORDER BY id');
-    $gotRevisions = $byId('SELECT id, model_id, name, fields, `group`, icon, user_groups, creator_id, created_at FROM hyper_model_revisions ORDER BY id');
+    $gotRevisions = $notParts($byId('SELECT id, model_id, name, fields, `group`, icon, user_groups, creator_id, created_at FROM hyper_model_revisions ORDER BY id'));
+    unset($gotModels[$parts]);
+    foreach ($gotRevisions as $id => $revision) {
+        if ((int) $revision['model_id'] === $pages && ! isset($wantModelRevisions[$id])) {
+            unset($gotRevisions[$id]);
+        }
+    }
+    if (isset($gotModels[$pages], $wantModels[$pages])) {
+        foreach (['fields', 'current_revision_id', 'editor_id', 'updated_at'] as $column) {
+            $gotModels[$pages][$column] = $wantModels[$pages][$column];
+        }
+    }
 
     // The page module's step makes two fields of the page model filterable, which saves the model as a new version. The
     // model must then be what the seed was plus those two flags, and the extra version must be the one that holds them.
@@ -348,14 +372,19 @@ $verify = function (string $label, int $orphans) use ($check, $byId, $rows, $pai
     $detail = $same($wantModelRevisions, $gotRevisions);
     $check("$label: hyper_model_revisions hold every model version of the seed", $detail === '', $detail);
 
-    $gotEntries = $byId('SELECT id, model_id, current_revision_id, creator_id, editor_id, deleter_id, created_at, updated_at, deleted_at FROM hyper_entries ORDER BY id');
+    $gotEntries = $notParts($byId('SELECT id, model_id, current_revision_id, creator_id, editor_id, deleter_id, created_at, updated_at, deleted_at FROM hyper_entries ORDER BY id'));
+    foreach ($movedIds as $id) {
+        foreach (['deleter_id', 'updated_at', 'deleted_at'] as $column) {
+            $wantEntries[$id][$column] = $gotEntries[$id][$column];
+        }
+    }
     $detail     = $same($wantEntries, $gotEntries);
     $check("$label: hyper_entries keep the seed's ids, models, authors and dates (public ids preserved)", $detail === '', $detail);
     $check("$label: every current_revision_id is the seed's current version", array_column($gotEntries, 'current_revision_id') === array_column($wantEntries, 'current_revision_id'));
     $check("$label: every editor_id is the creator of the current version", array_column($gotEntries, 'editor_id') === array_column($wantEntries, 'editor_id'));
 
     // Every version came across with its id and its object-format text.
-    $revisions = $byId('SELECT id, entry_id, fields, creator_id, created_at FROM hyper_entry_revisions ORDER BY id');
+    $revisions = array_filter($byId('SELECT id, entry_id, fields, creator_id, created_at FROM hyper_entry_revisions ORDER BY id'), static fn (array $row): bool => ! in_array((int) $row['entry_id'], $partIds, true));
     $currents  = array_column($gotEntries, 'deleted_at', 'current_revision_id');
     $badText   = $badNull = $badOther = $badFormat = [];
     foreach ($wantVersions as $id => $want) {
@@ -373,7 +402,8 @@ $verify = function (string $label, int $orphans) use ($check, $byId, $rows, $pai
 
             continue;
         }
-        if ($got['fields'] !== $want['text']) {
+        // A trashed copy of a moved entry is what StarDust held, written out again.
+        if (in_array((int) $want['entry_id'], $movedIds, true) ? $payload((string) $got['fields']) !== $want['payload'] : $got['fields'] !== $want['text']) {
             $badText[] = $id;
         }
         if ($want['wasList'] && ! (json_decode((string) $got['fields']) instanceof stdClass)) {
@@ -387,8 +417,9 @@ $verify = function (string $label, int $orphans) use ($check, $byId, $rows, $pai
 
     // Live entries live in StarDust now.
     $live       = array_filter($gotEntries, fn(array $e): bool => $e['deleted_at'] === null);
-    $sdIds      = $pairs('SELECT id, sd_entry_id FROM hyper_entries WHERE deleted_at IS NULL ORDER BY id');
-    $sdRows     = $byId('SELECT id, model_id, fields FROM sd_entry_data');
+    $sdIds      = $pairs("SELECT id, sd_entry_id FROM hyper_entries WHERE deleted_at IS NULL AND model_id <> $parts ORDER BY id");
+    // What StarDust holds for a deleted entry is marked deleted and stays.
+    $sdRows     = $byId("SELECT d.id, d.model_id, d.fields FROM sd_entry_data d JOIN sd_stardust_models m ON m.id = d.model_id WHERE d.deleted_at IS NULL AND m.name <> 'm$parts'");
     $noId       = array_keys(array_filter($sdIds, fn($v) => $v === null));
     $check("$label: every live entry has sd_entry_id", $noId === [] && count($sdIds) === count($live), 'ids ' . implode(', ', $noId));
 
@@ -410,9 +441,9 @@ $verify = function (string $label, int $orphans) use ($check, $byId, $rows, $pai
     $check("$label: sd_entry_id is unique", count(array_unique($sdIds)) === count($sdIds));
 
     $trashed = array_filter($gotEntries, fn(array $e): bool => $e['deleted_at'] !== null);
-    $check("$label: trashed entries have NULL sd_entry_id", $pairs('SELECT COUNT(*), COUNT(sd_entry_id) FROM hyper_entries WHERE deleted_at IS NOT NULL') === [count($trashed) => 0]);
+    $check("$label: trashed entries have NULL sd_entry_id", $pairs("SELECT COUNT(*), COUNT(sd_entry_id) FROM hyper_entries WHERE deleted_at IS NOT NULL AND model_id <> $parts") === [count($trashed) => 0]);
 
-    $names = $pairs('SELECT name, id FROM sd_stardust_models ORDER BY name');
+    $names = $pairs("SELECT name, id FROM sd_stardust_models WHERE name <> 'm$parts' ORDER BY name");
     $want  = [];
     foreach (array_keys($wantModels) as $id) {
         $want['m' . $id] = $sdModelOf[$id];
@@ -447,7 +478,7 @@ $verify = function (string $label, int $orphans) use ($check, $byId, $rows, $pai
         }
     }
     sort($wantGrants);
-    $gotGrants = array_map(fn(array $r): string => $r['model_id'] . '|' . $r['role'] . '|' . $r['action'], $rows('SELECT model_id, role, action FROM hyper_model_permissions'));
+    $gotGrants = array_map(fn(array $r): string => $r['model_id'] . '|' . $r['role'] . '|' . $r['action'], $rows("SELECT model_id, role, action FROM hyper_model_permissions WHERE model_id <> $parts"));
     sort($gotGrants);
     $check("$label: every model has the permissions its user groups meant", $gotGrants === $wantGrants && $wantGrants !== [], count($gotGrants) . ' rows, want ' . count($wantGrants));
 };
@@ -531,7 +562,14 @@ $assetsId = (int) $pdo->query("SELECT id FROM hyper_models WHERE name = 'Assets'
 $chosen   = $pairs("SELECT `key`, value FROM settings WHERE class = 'HyperModules'");
 $pagesDef = array_column(json_decode((string) $pdo->query("SELECT fields FROM hyper_models WHERE id = $pagesId")->fetchColumn(), true), null, 'id');
 $check('the page module is pointed at the page and the asset model', (int) ($chosen['PagingSystem_page'] ?? 0) === $pagesId && (int) ($chosen['PagingSystem_asset'] ?? 0) === $assetsId && $pagesId > 0, json_encode($chosen));
-$check('the address and the attachment of the page model are filterable', ($pagesDef['hyper_page_url']['filterable'] ?? false) === true && ($pagesDef['hyper_page_hook_id']['filterable'] ?? false) === true && ($pagesDef['hyper_page_hook_id']['type'] ?? '') === 'hook', json_encode([$pagesDef['hyper_page_url'] ?? null, $pagesDef['hyper_page_hook_id'] ?? null]));
+$partsId = (int) ($chosen['PagingSystem_part'] ?? 0);
+$check('the address of the page model is filterable', ($pagesDef['hyper_page_url']['filterable'] ?? false) === true, json_encode($pagesDef['hyper_page_url'] ?? null));
+$check('the page model lost the attachment and the component list, and its header and footer point at the part model', ! isset($pagesDef['hyper_page_hook_id'], $pagesDef['hyper_component_elements']) && isset($pagesDef['page_description']) && ($pagesDef['page_header']['model'] ?? 0) === $partsId && ($pagesDef['page_footer']['model'] ?? 0) === $partsId && $partsId > 0, json_encode(array_keys($pagesDef)));
+$moved    = $rows("SELECT e.id, d.fields FROM hyper_entries e JOIN sd_entry_data d ON d.id = e.sd_entry_id WHERE e.model_id = $partsId AND e.deleted_at IS NULL");
+$part     = json_decode((string) ($moved[0]['fields'] ?? ''), true);
+$siteSaid = unserialize((string) $pdo->query("SELECT value FROM settings WHERE class = 'HyperModules' AND `key` = 'PagingSystem_siteSettings'")->fetchColumn(), ['allowed_classes' => false]);
+$check('the footer became a part and the default footer of the site', count($moved) === 1 && ($part['part_kind'] ?? '') === 'footer' && ($part['hyper_html'] ?? '') === '<footer>The end</footer>' && ($part['hyper_css'] ?? '') === 'footer { color: grey; }' && (int) ($siteSaid['defaultFooter'] ?? 0) === (int) ($moved[0]['id'] ?? -1) && ($siteSaid['defaultHeader'] ?? null) === null, json_encode([$moved, $siteSaid]));
+$check('the old footer entry is in the trash', (int) $pdo->query("SELECT COUNT(*) FROM hyper_entries WHERE model_id = $pagesId AND deleted_at IS NOT NULL")->fetchColumn() === 1);
 $versionsLeft = (int) $pdo->query("SELECT COUNT(*) FROM hyper_entry_revisions WHERE fields LIKE '%file-server%' AND fields NOT LIKE '%" . bin2hex('uploads/upgrade-test/gone.png') . "%'")->fetchColumn();
 $check('no saved version still holds a link to a file that was moved', $versionsLeft === 0, "$versionsLeft versions");
 $check('the report names the link that could not be moved and the files it copied', str_contains($text, 'gone.png') && str_contains($text, 'Files copied into the media library'), $text);
@@ -568,7 +606,7 @@ foreach ([...$gone, 7] as $entryId) {
 $pdo->exec('DELETE FROM hyper_entries WHERE id IN (' . implode(',', $gone) . ')');
 $pdo->exec('UPDATE hyper_entries SET sd_entry_id = NULL, payload_bytes = 0 WHERE id = 7');
 $pdo->exec('UPDATE hyper_models SET sd_model_id = NULL WHERE id = 3');
-$check('the cut state has fewer hyper_entries and unrecorded StarDust ids', (int) $pdo->query('SELECT COUNT(*) FROM hyper_entries')->fetchColumn() === count($wantEntries) - count($gone));
+$check('the cut state has fewer hyper_entries and unrecorded StarDust ids', (int) $pdo->query("SELECT COUNT(*) FROM hyper_entries WHERE model_id <> $partsId")->fetchColumn() === count($wantEntries) - count($gone));
 
 [$code, $text] = $spark('--yes');
 echo preg_replace('/^/m', '      | ', $text) . PHP_EOL;

@@ -8,15 +8,15 @@ use CodeIgniter\CLI\CLI;
 use Throwable;
 
 /**
- * Fills an empty site with a demo of HyperCMS, made with the Paging System. It makes the models the module needs, a stylesheet in
- * the media library, the shared header and footer, six pages and a short note on each module, which the meta tag of the modules page reads. It refuses a site whose
- * page model already holds entries.
+ * Fills an empty site with a demo of HyperCMS, made with the Pages module. It makes the models the module needs, a stylesheet in
+ * the media library, a header and a footer, six pages, the settings of the site and a short note on each module, which the meta
+ * tag of the modules page reads. It refuses a site whose page model already holds entries.
  */
 class Demo extends BaseCommand
 {
     protected $group       = 'Hyper';
     protected $name        = 'hyper:demo';
-    protected $description = 'Fill an empty site with a demo website made with the Paging System.';
+    protected $description = 'Fill an empty site with a demo website made with the Pages module.';
     protected $usage       = 'hyper:demo [--refresh] [--user <username or id>] [--yes]';
     protected $options     = [
         '--refresh' => 'Write the demo over a site that was seeded before, and make whatever is missing, instead of refusing it.',

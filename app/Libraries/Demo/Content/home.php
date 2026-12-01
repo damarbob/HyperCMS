@@ -73,21 +73,21 @@ body       richtext</pre>
     <div class="wrap split s57">
       <div>
         <h2>This site is an entry in its own database</h2>
-        <p>The pages you are reading were made with the Paging System, a module of HyperCMS. A page is an entry of a model. One field, the hook, says where the entry is drawn, and another holds its address.</p>
-        <p>An entry whose hook is <code>frontend:main</code> becomes a page at its address. The header and the footer are entries too, with hooks that draw them above and below every page. The visual editor opens any of them.</p>
+        <p>The pages you are reading were made with Pages, a module of HyperCMS. A page is an entry of a model, and one of its fields holds its address.</p>
+        <p>A header and a footer are entries of a second model, the parts. A page chooses the ones it wants, and a page that chooses none takes the defaults of the site. The visual editor opens a page or a part.</p>
         <p><a href="/modules">More about the modules</a></p>
       </div>
       <div class="scroll">
         <table class="grid data">
-          <thead><tr><th>hyper_title</th><th>hyper_page_hook_id</th><th>hyper_page_url</th></tr></thead>
+          <thead><tr><th>model</th><th>hyper_title</th><th>hyper_page_url</th><th>part_kind</th></tr></thead>
           <tbody>
-            <tr><td>Site header</td><td>frontend:header</td><td></td></tr>
-            <tr><td>HyperCMS</td><td>frontend:main</td><td>home</td></tr>
-            <tr><td>Features</td><td>frontend:main</td><td>features</td></tr>
-            <tr><td>Site footer</td><td>frontend:footer</td><td></td></tr>
+            <tr><td>Page</td><td>HyperCMS</td><td>home</td><td></td></tr>
+            <tr><td>Page</td><td>Features</td><td>features</td><td></td></tr>
+            <tr><td>Part</td><td>Site header</td><td></td><td>header</td></tr>
+            <tr><td>Part</td><td>Site footer</td><td></td><td>footer</td></tr>
           </tbody>
         </table>
-        <p class="small" style="margin-top:14px">The address <code>/</code> shows the page whose address is <code>home</code>. Any other address that no route of the application takes is looked up the same way.</p>
+        <p class="small" style="margin-top:14px">The address <code>/</code> shows the page chosen as the home page, or else the one whose address is <code>home</code>. Any other address that no route of the application takes is looked up the same way.</p>
       </div>
     </div>
   </section>

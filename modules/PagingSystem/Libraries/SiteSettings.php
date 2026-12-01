@@ -31,6 +31,8 @@ final class SiteSettings
      * @param string                                      $description  The description of a page that has none.
      * @param list<array{name: string, content: string}>  $meta         Meta tags that every page carries.
      * @param string                                      $headCode     HTML that goes in the head of every page.
+     * @param int|null                                    $defaultHeader The part above a page that chooses none.
+     * @param int|null                                    $defaultFooter The part below a page that chooses none.
      */
     public function __construct(
         public readonly ?int $homePage = null,
@@ -40,6 +42,8 @@ final class SiteSettings
         public readonly string $description = '',
         public readonly array $meta = [],
         public readonly string $headCode = '',
+        public readonly ?int $defaultHeader = null,
+        public readonly ?int $defaultFooter = null,
     ) {
     }
 
@@ -60,7 +64,7 @@ final class SiteSettings
     {
         $values = is_array($values) ? $values : [];
         $text   = static fn (mixed $value): string => is_string($value) ? trim($value) : '';
-        $page   = static fn (mixed $value): ?int => (is_int($value) || (is_string($value) && ctype_digit($value))) && (int) $value > 0 ? (int) $value : null;
+        $id     = static fn (mixed $value): ?int => (is_int($value) || (is_string($value) && ctype_digit($value))) && (int) $value > 0 ? (int) $value : null;
 
         $meta = [];
         foreach (is_array($values['meta'] ?? null) ? $values['meta'] : [] as $tag) {
@@ -72,13 +76,15 @@ final class SiteSettings
         }
 
         return new self(
-            $page($values['homePage'] ?? null),
-            $page($values['notFoundPage'] ?? null),
+            $id($values['homePage'] ?? null),
+            $id($values['notFoundPage'] ?? null),
             $text($values['language'] ?? null),
             $text($values['titlePattern'] ?? null),
             $text($values['description'] ?? null),
             $meta,
             $text($values['headCode'] ?? null),
+            $id($values['defaultHeader'] ?? null),
+            $id($values['defaultFooter'] ?? null),
         );
     }
 

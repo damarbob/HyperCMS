@@ -5,15 +5,13 @@ namespace PagingSystem\Libraries;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
-use Masterminds\HTML5;
 
 /**
- * Makes the HTML of a page from the page, the parts that sit on every page, and the assets, meta tags and settings of
- * the site.
+ * Makes the HTML of a page from the page, its header and footer, and the assets and settings of the site.
  *
- * The parts go where their attachment says: the head, above the page, or below it. The CSS of the parts comes first and the
- * CSS of the page last, so the page wins over a part whatever the order of their ids. The meta tags that name a model, a
- * field and a value are filled from the entries, which is why a page that has them depends on the address it was asked for.
+ * The header goes above the page and the footer below it. The CSS of the parts comes first and the CSS of the page last, so
+ * the page wins over a part whatever the order of their ids. The meta tags that name a model, a field and a value are
+ * filled from the entries, which is why a page that has them depends on the address it was asked for.
  */
 final class PageRenderer
 {
@@ -51,11 +49,7 @@ final class PageRenderer
         $main   = '';
         $footer = '';
 
-        // A tag of the settings takes the place of a tag of the same name in the meta model.
-        $named = array_map(static fn (array $tag): string => strtolower($tag['name']), $this->site->meta);
-        $tags  = array_filter($this->pages->metaTags(), static fn (array $tag): bool => ! in_array(strtolower($tag['name']), $named, true));
-
-        foreach ([...$tags, ...$this->site->meta] as $tag) {
+        foreach ($this->site->meta as $tag) {
             $head .= '<meta name="' . esc($tag['name'], 'attr') . '" content="' . esc($tag['content'], 'attr') . '">';
         }
 
@@ -71,56 +65,40 @@ final class PageRenderer
             };
         }
 
-        $dynamic  = false;
-        $params   = [];
-        $pageCss  = '';
         $partBody = [];
-        $pageBody = [];
-        $entries  = array_merge($this->pages->parts(), [$page]);
-        usort($entries, static fn (array $a, array $b): int => $a['id'] <=> $b['id']);
+        // In the order of their ids, which is the order their rules and the attributes of their bodies apply in.
+        $parts = array_filter($this->pages->partsOf($page['fields'], $this->site));
+        uasort($parts, static fn (array $a, array $b): int => $a['id'] <=> $b['id']);
 
-        foreach ($entries as $entry) {
-            $fields = $entry['fields'];
-            $hook   = (string) ($fields[Pages::HOOK] ?? '');
-            $css    = (string) ($fields[Pages::CSS] ?? '');
-            $html   = (string) ($fields[Pages::HTML] ?? '');
-
-            if ($entry['id'] === $page['id']) {
-                $head .= '<title>' . esc($this->site->title((string) ($fields[Pages::TITLE] ?? ''))) . '</title>';
-                $pageCss = "<style>$css</style>";
-
-                $dom      = $this->html5()->loadHTML($html);
-                $dynamic  = $this->fillMeta($dom, $query, $params) || $dynamic;
-                $split    = $this->split($dom);
-                $head    .= $split['head'];
-                $main    .= $split['body'];
-                $pageBody = $split['attributes'];
-
-                continue;
+        foreach ($parts as $slot => $part) {
+            $split = StoredHtml::split(StoredHtml::parse((string) ($part['fields'][Pages::HTML] ?? '')));
+            $head .= '<style>' . ($part['fields'][Pages::CSS] ?? '') . '</style>' . $split['head'];
+            if ($slot === 'header') {
+                $header .= $split['body'];
+            } else {
+                $footer .= $split['body'];
             }
-
-            $head .= "<style>$css</style>";
-            if ($hook === Pages::HEAD) {
-                $head .= $html;
-            } elseif ($hook === Pages::HEADER || $hook === Pages::FOOTER) {
-                $split = $this->split($this->html5()->loadHTML($html));
-                $head .= $split['head'];
-                if ($hook === Pages::HEADER) {
-                    $header .= $split['body'];
-                } else {
-                    $footer .= $split['body'];
-                }
-                $partBody = $this->mergeAttributes($partBody, $split['attributes']);
-            }
+            $partBody = StoredHtml::mergeAttributes($partBody, $split['attributes']);
         }
+
+        $fields = $page['fields'];
+        $params = [];
+        $head .= '<title>' . esc($this->site->title((string) ($fields[Pages::TITLE] ?? ''))) . '</title>';
+
+        $dom     = StoredHtml::parse((string) ($fields[Pages::HTML] ?? ''));
+        $dynamic = $this->fillMeta($dom, $query, $params);
+        $split   = StoredHtml::split($dom);
+        $head   .= $split['head'];
+        $main   .= $split['body'];
+
+        $pageBody    = $split['attributes'];
+        $pageCss     = '<style>' . ($fields[Pages::CSS] ?? '') . '</style>';
+        $description = trim((string) ($fields[Pages::DESCRIPTION] ?? ''));
 
         // The page comes after the head code and every part, so its rules win over theirs whatever the order of the ids.
         $head .= $this->site->headCode . $pageCss;
 
-        $attributes = '';
-        foreach ($this->mergeAttributes($partBody, $pageBody, true) as $name => $value) {
-            $attributes .= ' ' . $name . '="' . esc($value, 'attr') . '"';
-        }
+        $attributes = StoredHtml::tagAttributes(StoredHtml::mergeAttributes($partBody, $pageBody, true));
 
         $language = $this->site->language === '' ? '' : ' lang="' . esc($this->site->language, 'attr') . '"';
 
@@ -140,73 +118,7 @@ final class PageRenderer
 
 </html>";
 
-        return ['html' => $this->arrange($document), 'dynamic' => $dynamic, 'params' => array_values(array_unique($params))];
-    }
-
-    private function html5(): HTML5
-    {
-        return new HTML5(['disable_html_ns' => true, 'preserve_whitespace' => true]);
-    }
-
-    /**
-     * Take what a stored page or part holds apart: what sits in its head, what sits in its body, and the attributes of its body.
-     * The editor stores a whole document, and a document pasted inside the page would nest an html, a head and a body inside
-     * the ones of the page. A fragment with no such tags is all body.
-     *
-     * @return array{head: string, body: string, attributes: array<string, string>}
-     */
-    private function split(DOMDocument $dom): array
-    {
-        $html5 = $this->html5();
-        $head  = $dom->getElementsByTagName('head')->item(0);
-        $body  = $dom->getElementsByTagName('body')->item(0);
-        $out   = ['head' => '', 'body' => '', 'attributes' => []];
-
-        if ($head === null && $body === null) {
-            $root = $dom->documentElement;
-            $list = $root !== null && strtolower($root->nodeName) === 'html' ? $root->childNodes : $dom->childNodes;
-            foreach ($list as $node) {
-                if ($node->nodeType !== XML_DOCUMENT_TYPE_NODE) {
-                    $out['body'] .= $html5->saveHTML($node);
-                }
-            }
-
-            return $out;
-        }
-
-        if ($head !== null) {
-            $out['head'] = $html5->saveHTML($head->childNodes);
-        }
-        if ($body !== null) {
-            $out['body'] = $html5->saveHTML($body->childNodes);
-            foreach ($body->attributes as $attribute) {
-                $out['attributes'][$attribute->name] = $attribute->value;
-            }
-        }
-
-        return $out;
-    }
-
-    /**
-     * Put the attributes of one body on those of another. A class is added to the ones there, and any other attribute is kept
-     * from the first body unless the new one is allowed to replace it.
-     *
-     * @param array<string, string> $into
-     * @param array<string, string> $from
-     *
-     * @return array<string, string>
-     */
-    private function mergeAttributes(array $into, array $from, bool $replace = false): array
-    {
-        foreach ($from as $name => $value) {
-            if ($name === 'class' && isset($into['class'])) {
-                $into['class'] = implode(' ', array_unique(array_filter(explode(' ', $into['class'] . ' ' . $value))));
-            } elseif ($replace || ! isset($into[$name])) {
-                $into[$name] = $value;
-            }
-        }
-
-        return $into;
+        return ['html' => $this->arrange($document, $description !== '' ? $description : $this->site->description), 'dynamic' => $dynamic, 'params' => array_values(array_unique($params))];
     }
 
     /**
@@ -252,11 +164,11 @@ final class PageRenderer
 
     /**
      * Put every meta tag in the head and every script that is not in the head at the end of the body, whatever the editor
-     * left in the page. The description of the site is added when nothing gave the page one.
+     * left in the page. The description is added when the HTML of nothing on the page gave it one.
      */
-    private function arrange(string $document): string
+    private function arrange(string $document, string $description): string
     {
-        $html5 = $this->html5();
+        $html5 = StoredHtml::html5();
         $dom   = $html5->loadHTML($document);
 
         $head = $dom->getElementsByTagName('head')->item(0);
@@ -293,10 +205,10 @@ final class PageRenderer
             }
         }
 
-        if ($this->site->description !== '' && ! $this->describes($head)) {
+        if ($description !== '' && ! $this->describes($head)) {
             $meta = $dom->createElement('meta');
             $meta->setAttribute('name', 'description');
-            $meta->setAttribute('content', $this->site->description);
+            $meta->setAttribute('content', $description);
             $head->appendChild($meta);
         }
 
