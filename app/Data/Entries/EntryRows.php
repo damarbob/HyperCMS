@@ -103,6 +103,7 @@ class EntryRows
             'ed.' . $users['name'] . ' AS edited_by',
             'd.' . $users['name'] . ' AS deleted_by',
             'e.sd_entry_id',
+            'e.status',
         ];
         if ($trashed) {
             $select[] = 'r.fields';
