@@ -88,7 +88,7 @@ The page checks the result by counting, and does not compare every entry with it
 
 ## The background work
 
-HyperCMS hands some work to StarDust to do after you save. It builds the index of a field you flag as filterable, finishes a model you deleted, and completes a save that a crash cut short. None of it runs by itself on a host, so something has to call it about once a minute. Use one of the two ways below, never both.
+Some work happens after you save. HyperCMS sends the webhook messages and completes a save that a crash cut short, and StarDust builds the index of a field you flag as filterable and finishes a model you deleted. None of it runs by itself on a host, so something has to call it about once a minute. Use one of the two ways below, never both.
 
 ### With a cron line
 
@@ -119,6 +119,59 @@ Until a secret of at least 32 characters is set, the address answers 404, as if 
 ### Check that it works
 
 Make a model, add a text field, tick "filterable" and save. The model page shows the field as being indexed. Within a minute or two of the first call it changes to ready. If it never does, open the tick address by hand and read the answer, or look at the files in `writable/logs`.
+
+## Webhooks
+
+A webhook is an address of another system that HyperCMS calls when content changes, so that a static site can rebuild itself, for example. A superadmin, or a role with the `webhooks.manage` ability, makes them under "Webhooks" in the admin. The background work sends the messages, so a change reaches the receiver at the next call, about a minute later at most. The "Send a test" button sends at once.
+
+Each message is a POST with a JSON body that names what changed by id and holds no content. The receiver asks the API for the rest with a key of its own.
+
+```json
+{"id":12,"event":"entry.updated","created_at":"2026-01-15T08:30:00Z","data":{"model":{"id":3,"handle":"article"},"entry":{"id":41}}}
+```
+
+A change to several entries of one model is one message with an `entries` list of at most 100 ids, and `truncated` is true when there were more.
+
+| Event | Sent when |
+| :-- | :-- |
+| `entry.created` | An entry is made |
+| `entry.updated` | An entry is saved |
+| `entry.trashed` | An entry is trashed |
+| `entry.restored` | An entry is restored |
+| `entry.purged` | An entry is deleted for good |
+| `entry.published` | An entry of a model that keeps drafts is published |
+| `entry.unpublished` | An entry is taken back to a draft |
+| `trash.emptied` | The trash of a model is emptied |
+| `schema.changed` | A model is made, saved, trashed, restored or removed |
+
+Trashing or restoring a model sends `schema.changed` only, with no message for each of its entries.
+
+### Check the signature
+
+The secret of a webhook is shown once, when you make it. Every message carries `X-Hyper-Timestamp` and `X-Hyper-Signature`. Compute the HMAC-SHA256 of the timestamp, a dot and the raw body with the secret, and compare it with the signature. Refuse an old timestamp, so that nobody can send a message again later.
+
+```php
+$body     = file_get_contents('php://input');
+$stamp    = $_SERVER['HTTP_X_HYPER_TIMESTAMP'] ?? '';
+$expected = 'sha256=' . hash_hmac('sha256', $stamp . '.' . $body, $secret);
+
+if (! hash_equals($expected, $_SERVER['HTTP_X_HYPER_SIGNATURE'] ?? '') || abs(time() - (int) $stamp) > 300) {
+    http_response_code(401);
+    exit;
+}
+```
+
+### Failures
+
+An answer with a 2xx status is a success. Anything else, a redirect included, or no answer within 10 seconds is tried again after 1 minute, 5 minutes, 30 minutes, 2 hours and 6 hours, and then given up. The log under the list shows the latest messages. Finished ones are deleted after 30 days. A message can arrive twice or out of order, so use `id` to drop a repeat.
+
+### Receivers on a private network
+
+An address on the server's own network is refused. If your receiver is there, add this line to `.env`. Anyone who may manage webhooks can then make the server call addresses on that network.
+
+```ini
+webhooks.allowPrivate = true
+```
 
 ## Sending email
 
