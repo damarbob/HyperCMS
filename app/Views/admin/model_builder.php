@@ -287,6 +287,23 @@ $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | 
                 <p class="help" id="m-group-help"><?= esc(lang('Models.detailsGroupHelp')) ?></p>
                 <?php foreach ($errors['group'] ?? [] as $message) : ?><p class="error"><?= icon('alert') ?><?= esc($message) ?></p><?php endforeach ?>
             </div>
+            <div class="field <?= isset($errors['handle']) ? 'invalid' : '' ?>">
+                <label for="m-handle"><?= esc(lang('Models.detailsHandle')) ?></label>
+                <input id="m-handle" class="input" type="text" name="handle" value="<?= attr($values['handle']) ?>" maxlength="64" autocomplete="off" spellcheck="false" aria-describedby="m-handle-help">
+                <p class="help" id="m-handle-help"><?= esc(lang('Models.detailsHandleHelp')) ?></p>
+                <?php foreach ($errors['handle'] ?? [] as $message) : ?><p class="error"><?= icon('alert') ?><?= esc($message) ?></p><?php endforeach ?>
+            </div>
+            <div class="field <?= isset($errors['slug_field']) ? 'invalid' : '' ?>">
+                <label for="m-slug-field"><?= esc(lang('Models.detailsSlugField')) ?></label>
+                <select id="m-slug-field" class="select" name="slug_field" aria-describedby="m-slug-field-help">
+                    <option value=""><?= esc(lang('Models.detailsSlugNone')) ?></option>
+                    <?php foreach ($slugChoices as $fieldId => $fieldLabel) : ?>
+                        <option value="<?= attr((string) $fieldId) ?>" <?= (string) $fieldId === $values['slug_field'] ? 'selected' : '' ?>><?= esc($fieldLabel) ?></option>
+                    <?php endforeach ?>
+                </select>
+                <p class="help" id="m-slug-field-help"><?= esc(lang('Models.detailsSlugFieldHelp')) ?></p>
+                <?php foreach ($errors['slug_field'] ?? [] as $message) : ?><p class="error"><?= icon('alert') ?><?= esc($message) ?></p><?php endforeach ?>
+            </div>
 
             <fieldset class="field wide icon-pick" x-data="{ icon: <?= attr(json_encode($values['icon'], JSON_UNESCAPED_UNICODE)) ?> }">
                 <legend><?= esc(lang('Models.detailsIcon')) ?></legend>
