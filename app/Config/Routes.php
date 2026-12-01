@@ -152,6 +152,15 @@ $routes->group('api', ['namespace' => 'App\Controllers\API\v1'], static function
             $routes->post('models', 'Models');
         });
 
+        // The content API, for a website or an app. It takes a delivery key, an access token or the admin session.
+        $routes->group('', ['filter' => ['api-auth:key,content.read', 'api-throttle']], static function ($routes) {
+            $routes->get('schema', 'Schema::index');
+            $routes->get('schema/(:segment)', 'Schema::show/$1');
+            $routes->get('content/(:segment)', 'Content::index/$1');
+            $routes->get('content/(:segment)/slug/(:segment)', 'Content::slug/$1/$2');
+            $routes->get('content/(:segment)/(:num)', 'Content::show/$1/$2');
+        });
+
         // Entries, for the token API
         $routes->group('', ['filter' => ['api-auth:entries.read', 'api-throttle']], static function ($routes) {
             $routes->resource('entries-resource', ['controller' => 'EntriesResource', 'only' => ['index', 'show']]);
