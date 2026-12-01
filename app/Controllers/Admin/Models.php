@@ -190,6 +190,7 @@ class Models extends AdminController
             'label_field' => ($post['label_field'] ?? '') === '' ? null : (string) $post['label_field'],
             'handle'      => $handle,
             'slug_field'  => ($post['slug_field'] ?? '') === '' ? null : (string) $post['slug_field'],
+            'has_drafts'  => ! empty($post['has_drafts']),
         ];
 
         return [$data, $fields, $errors];
@@ -279,6 +280,7 @@ class Models extends AdminController
             'icon'        => (string) ($data['icon'] ?? ''),
             'handle'      => (string) ($data['handle'] ?? ''),
             'slug_field'  => (string) ($data['slug_field'] ?? ''),
+            'has_drafts'  => ! empty($data['has_drafts']),
             'access'      => is_array($data['access'] ?? null) ? $data['access'] : [],
         ];
     }
@@ -332,6 +334,7 @@ class Models extends AdminController
             'icon'   => $typed['icon'] ?? (string) ($model['icon'] ?? ''),
             'handle' => $typed['handle'] ?? (string) ($model['handle'] ?? ''),
             'slug_field' => $typed['slug_field'] ?? (string) ($model['slug_field'] ?? ''),
+            'has_drafts' => $typed['has_drafts'] ?? ! empty($model['has_drafts']),
             'access' => $access,
         ];
 

@@ -2,6 +2,8 @@
 
 namespace App\Fields;
 
+use App\Data\Entries\EntryStatus;
+
 /**
  * Checks the definition of a model against version 2 before it is saved, whether it came from the visual builder or from
  * the JSON editor, and returns it in the shape it is stored in.
@@ -53,6 +55,10 @@ final class DefinitionCheck
             }
             if (preg_match(self::ID, $id) !== 1) {
                 $errors[] = ['field' => $id, 'message' => lang('Models.checkIdBad', ['id' => $id])];
+                continue;
+            }
+            if ($id === EntryStatus::FIELD) {
+                $errors[] = ['field' => $id, 'message' => lang('Models.checkIdReserved', ['id' => $id])];
                 continue;
             }
             if (isset($seen[$id])) {

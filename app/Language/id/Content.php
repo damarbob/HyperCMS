@@ -14,5 +14,6 @@ return [
     'noSlugField'    => 'Model ini tidak punya isian slug, jadi entri tidak bisa dicari lewat slug.',
     'slugNotIndexed' => 'Isian slug model ini belum diindeks, jadi entri belum bisa dicari lewat slug.',
     'draftNotAllowed' => 'Pemanggil ini tidak boleh membaca entri yang belum terbit.',
+    'statusNotReady' => 'Status entri model ini masih diindeks, jadi belum ada yang bisa diberikan. Coba lagi sebentar lagi.',
     'notAllowed'     => 'Akun atau token ini tidak bisa membaca konten.',
 ];

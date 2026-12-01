@@ -304,6 +304,10 @@ $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | 
                 <p class="help" id="m-slug-field-help"><?= esc(lang('Models.detailsSlugFieldHelp')) ?></p>
                 <?php foreach ($errors['slug_field'] ?? [] as $message) : ?><p class="error"><?= icon('alert') ?><?= esc($message) ?></p><?php endforeach ?>
             </div>
+            <div class="field wide">
+                <label class="check"><input type="checkbox" name="has_drafts" value="1" <?= $values['has_drafts'] ? 'checked' : '' ?> aria-describedby="m-drafts-help"> <span><?= esc(lang('Models.detailsDrafts')) ?></span></label>
+                <p class="help" id="m-drafts-help"><?= esc(lang('Models.detailsDraftsHelp')) ?></p>
+            </div>
 
             <fieldset class="field wide icon-pick" x-data="{ icon: <?= attr(json_encode($values['icon'], JSON_UNESCAPED_UNICODE)) ?> }">
                 <legend><?= esc(lang('Models.detailsIcon')) ?></legend>

@@ -164,6 +164,12 @@ final class DefinitionCheckTest extends CIUnitTestCase
         $this->assertNotNull($this->check->checkLabelField('gone', $fields));
     }
 
+    public function testTheIdOfTheStatusFieldIsReserved(): void
+    {
+        $this->assertNotSame([], $this->problems(['id' => 'hyper_status', 'type' => 'text']));
+        $this->assertSame([], $this->problems(['id' => 'hyper_state', 'type' => 'text']), 'control: a similar id is fine');
+    }
+
     public function testTheSlugFieldIsAFilterablePlainTextField(): void
     {
         $fields = [

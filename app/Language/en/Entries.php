@@ -108,4 +108,14 @@ return [
     'model'            => 'Model',
     'allModels'        => 'All models',
     'searchAll'        => 'Search all entries',
+
+    // Drafts, for a model that keeps them
+    'saveDraft'        => 'Save draft',
+    'publish'          => 'Publish',
+    'unpublish'        => 'Unpublish',
+    'statusColumn'     => 'Status',
+    'statusAll'        => 'All',
+    'statusPublished'  => 'Published',
+    'statusDraft'      => 'Draft',
+    'statusNotIndexed' => 'The status of the entries is still being indexed, so the list cannot be limited to one status yet. Try again in a moment.',
 ];

@@ -5,6 +5,7 @@ namespace App\Data;
 use App\Libraries\SortColumn;
 use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Database\BaseConnection;
+use App\Data\Entries\EntryStatus;
 use App\Data\Entries\EntryWriter;
 use App\Data\Entries\FilterableFields;
 use App\Libraries\Upgrade\ModelCopier;
@@ -71,6 +72,7 @@ class ModelStore
                 'user_groups'   => $data['user_groups'] ?? null,
                 'label_field'   => $data['label_field'] ?? null,
                 'slug_field'    => $data['slug_field'] ?? null,
+                'has_drafts'    => empty($data['has_drafts']) ? 0 : 1,
                 'creator_id'    => $userId,
                 'editor_id'     => $userId,
                 'created_at'    => $now,
@@ -104,6 +106,7 @@ class ModelStore
         }
 
         $handle = $this->handleFor($data, $id);
+        $this->assertDraftsMayStop($id, $data);
 
         $this->grantAccess($id, $data);
 
@@ -124,6 +127,7 @@ class ModelStore
                     'updated_at'          => $now,
                 ] + (array_key_exists('label_field', $data) ? ['label_field' => $data['label_field']] : [])
                   + (array_key_exists('slug_field', $data) ? ['slug_field' => $data['slug_field']] : [])
+                  + (array_key_exists('has_drafts', $data) ? ['has_drafts' => empty($data['has_drafts']) ? 0 : 1] : [])
                   + ($handle !== null ? ['handle' => $handle] : []));
             });
 
@@ -423,6 +427,7 @@ class ModelStore
                 'm.handle',
                 'm.label_field',
                 'm.slug_field',
+                'm.has_drafts',
                 'm.group',
                 'm.user_groups',
                 'm.icon',
@@ -542,11 +547,18 @@ class ModelStore
     public function syncFields(int $id): void
     {
         $sdId = $this->ensureRegistered($id);
-        $row  = $this->db()->table('hyper_models')->select('fields')->where('id', $id)->get()->getRow();
+        $row  = $this->db()->table('hyper_models')->select('fields, has_drafts')->where('id', $id)->get()->getRow();
         $kind = FilterableFields::read($row->fields ?? null)['fields'];
 
         foreach (ModelCopier::fieldDefinitions($row->fields ?? null) as $field) {
             $this->engine()->schemaBuilder()->defineField($sdId, $field->name, $kind[$field->name] ?? 'string', false);
+        }
+
+        // A model that keeps drafts carries the status of each entry in a reserved field that StarDust indexes, which is how a
+        // list leaves the drafts out. Promoting it also has the entries of the model written with their status first.
+        if (! empty($row->has_drafts)) {
+            $this->engine()->schemaBuilder()->defineField($sdId, EntryStatus::FIELD, 'string', false);
+            $kind[EntryStatus::FIELD] = 'string';
         }
 
         $failures  = [];
@@ -677,6 +689,24 @@ class ModelStore
 
         if ($failed !== null) {
             throw $failed;
+        }
+    }
+
+    /**
+     * Refuse to stop keeping drafts while the model still has any, since they would be published by it.
+     *
+     * @param array<string, mixed> $data What is being saved.
+     */
+    private function assertDraftsMayStop(int $id, array $data): void
+    {
+        if (! array_key_exists('has_drafts', $data) || ! empty($data['has_drafts'])) {
+            return;
+        }
+
+        $drafts = $this->db()->table('hyper_entries')->where('model_id', $id)->where('status', EntryStatus::DRAFT)->where('deleted_at', null)->countAllResults();
+        $kept   = (bool) ($this->db()->table('hyper_models')->select('has_drafts')->where('id', $id)->get()->getRow()->has_drafts ?? 0);
+        if ($kept && $drafts > 0) {
+            throw new InvalidArgumentException(lang('Models.draftsExist', ['count' => $drafts]));
         }
     }
 

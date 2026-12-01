@@ -100,6 +100,7 @@ class Schema extends ContentController
             'handle'      => ($model['handle'] ?? '') !== '' ? (string) $model['handle'] : null,
             'name'        => (string) $model['name'],
             'label_field' => ($model['label_field'] ?? '') !== '' ? (string) $model['label_field'] : null,
+            'drafts'      => ! empty($model['has_drafts']),
             'slug_field'  => ($model['slug_field'] ?? '') !== '' && ! in_array($model['slug_field'], $secret, true) ? (string) $model['slug_field'] : null,
             'fields'      => $fields,
         ];

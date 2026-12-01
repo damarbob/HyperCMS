@@ -2,6 +2,7 @@
 
 namespace App\Controllers\API\v1;
 
+use App\Data\Entries\EntryStatus;
 use App\Data\Entries\FieldFilters;
 use App\Data\Entries\ScanLimitExceeded;
 use App\Data\Entries\SecretFields;
@@ -135,7 +136,7 @@ class EntriesResource extends ResourceController
 
         // A model this caller may not read is answered like one with no entries, as `model_id` always was.
         $store   = service('entryStore');
-        $indexed = in_array($modelId, array_map('intval', $hidden), true) ? [] : $store->indexedFields($modelId);
+        $indexed = in_array($modelId, array_map('intval', $hidden), true) ? [] : array_diff_key($store->indexedFields($modelId), [EntryStatus::FIELD => true]);
         // Sorting or filtering on a password would tell a caller what it holds, so those fields count as not indexed.
         if ($indexed !== []) {
             $model   = service('modelStore')->findArray($modelId);

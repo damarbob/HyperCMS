@@ -69,6 +69,10 @@ class EntryWriter
         // The model is registered before anything is written, so a failure here leaves nothing behind.
         $model     = $this->model($modelId);
         $sdModelId = $model['sd_model_id'] !== null ? (int) $model['sd_model_id'] : $this->models()->ensureRegistered($modelId);
+        $status    = $this->statusFor($model, $data['status'] ?? null, EntryStatus::PUBLISHED);
+        if ($model['has_drafts']) {
+            $fields = EntryStatus::with($fields, $status);
+        }
 
         $db  = $this->db();
         $now = $this->now();
@@ -79,7 +83,7 @@ class EntryWriter
         $lockName = null;
 
         try {
-            [$id, $revisionId] = $this->transact(function () use ($db, $modelId, $userId, $text, $now, &$lockName): array {
+            [$id, $revisionId] = $this->transact(function () use ($db, $modelId, $userId, $text, $now, $status, &$lockName): array {
                 $db->table('hyper_entries')->insert([
                     'model_id'      => $modelId,
                     'creator_id'    => $userId,
@@ -87,6 +91,8 @@ class EntryWriter
                     'created_at'    => $now,
                     'updated_at'    => $now,
                     'payload_bytes' => strlen($text),
+                    'status'        => $status,
+                    'published_at'  => $status === EntryStatus::PUBLISHED ? $now : null,
                 ]);
                 $id = (int) $db->insertID();
 
@@ -129,11 +135,14 @@ class EntryWriter
         $modelId         = (int) ($this->db()->table('hyper_entries')->select('model_id')->where('id', $id)->get()->getRow()->model_id ?? 0);
         [$text, $fields] = $this->payload($data['fields'] ?? null, $this->filterableKinds($modelId));
 
-        $this->locks()->run(NamedLock::forEntry($id), function () use ($id, $userId, $text, $fields, $expectedRevision): void {
+        $asked = $data['status'] ?? null;
+
+        $this->locks()->run(NamedLock::forEntry($id), function () use ($id, $userId, $text, $fields, $expectedRevision, $asked): void {
             $entry = $this->entryRow($id);
             if ($entry === null) {
                 throw new LookupException("Entry $id does not exist.");
             }
+            $before = $this->statusOf($entry);
 
             // Checked under the lock, so no other save can slip in between this look and the write.
             if ($expectedRevision !== null && (int) $entry['current_revision_id'] !== $expectedRevision) {
@@ -155,6 +164,10 @@ class EntryWriter
 
             $current = $this->currentRevision($entry);
 
+            // A save that names no status keeps the one the entry has.
+            $status          = $this->statusFor($entry, $asked, $before);
+            $entry['status'] = $status;
+
             // Step 1. The live payload is copied out of StarDust into the version it belongs to, unless that
             // version already holds one. That means an earlier save stopped before step 3, and the payload it
             // holds is the one that was meant to be live.
@@ -163,12 +176,15 @@ class EntryWriter
                 $copy = $this->snapshotOf((int) $entry['sd_entry_id'], $id);
             }
 
-            $revisionId = $this->transact(function () use ($db, $id, $userId, $text, $now, $current, $copy): int {
+            $revisionId = $this->transact(function () use ($db, $id, $userId, $text, $now, $current, $copy, $status, $before): int {
                 if ($copy !== null) {
                     $db->table('hyper_entry_revisions')->where('id', (int) $current['id'])->update(['fields' => $copy]);
                 }
 
-                return $this->supersede($id, $userId, $text, $now);
+                $revisionId = $this->supersede($id, $userId, $text, $now);
+                $this->recordStatus($id, $status, $before, $now);
+
+                return $revisionId;
             });
 
             // Step 2.
@@ -381,7 +397,9 @@ class EntryWriter
             $fields = $this->fieldsOf($current['fields'] ?? null, $this->filterableKinds((int) $entry['model_id']));
 
             $live =$entry['sd_entry_id'] !== null ? $this->engine()->get((int) $entry['sd_entry_id']) : null;
-            if ($live !== null && $live == $fields) {
+            // A save that changed only the status leaves the same fields, so the status is compared as well.
+            $sameStatus = empty($entry['has_drafts']) || ($live[EntryStatus::FIELD] ?? null) === $this->statusOf($entry);
+            if ($live !== null && $sameStatus && EntryStatus::strip($live) == $fields) {
                 $db->table('hyper_entry_revisions')->where('id', (int) $current['id'])->update(['fields' => null]);
                 $this->versions()->bump([(int) $entry['model_id']]);
 
@@ -413,8 +431,9 @@ class EntryWriter
     public function normaliseModel(int $modelId): array
     {
         $kinds  = $this->filterableKinds($modelId);
+        $drafts = $this->keepsDrafts($modelId);
         $report = ['checked' => 0, 'rewritten' => 0, 'failed' => []];
-        if ($kinds === []) {
+        if ($kinds === [] && ! $drafts) {
             return $report;
         }
 
@@ -433,7 +452,7 @@ class EntryWriter
                 $id = (int) $row['id'];
 
                 try {
-                    $changed = $this->locks()->run(NamedLock::forEntry($id), function () use ($id, $kinds): ?bool {
+                    $changed = $this->locks()->run(NamedLock::forEntry($id), function () use ($id, $kinds, $drafts): ?bool {
                         $entry = $this->entryRow($id);
                         if ($entry === null || $entry['deleted_at'] !== null || $entry['sd_entry_id'] === null) {
                             return null;
@@ -445,12 +464,17 @@ class EntryWriter
                         }
 
                         $clean = FilterableFields::normalise($live, $kinds);
+                        // A model that keeps drafts has the status of every entry in its payload, which is how an entry that was
+                        // there before the model took to drafts gets one.
+                        if ($drafts) {
+                            $clean = EntryStatus::with($clean, (string) $entry['status']);
+                        }
                         if (json_encode($clean) === json_encode($live)) {
                             return false;
                         }
 
                         $this->engine()->update((int) $entry['sd_entry_id'], $clean);
-                        $this->db()->table('hyper_entries')->where('id', $id)->update(['payload_bytes' => strlen(Payload::encode((object) $clean))]);
+                        $this->db()->table('hyper_entries')->where('id', $id)->update(['payload_bytes' => strlen(Payload::encode((object) EntryStatus::strip($clean)))]);
 
                         return true;
                     });
@@ -548,6 +572,7 @@ class EntryWriter
 
             // Registered before anything changes, so a failure here leaves the entry in the trash.
             $sdModelId = $entry['sd_model_id'] !== null ? (int) $entry['sd_model_id'] : $this->models()->ensureRegistered((int) $entry['model_id']);
+            $fields    = $this->withStatus($fields, $entry);
 
             // Step 1. Live again, with no StarDust id until step 3, so lists skip it.
             $restored = $this->transact(function () use ($db, $id, $now, $text): bool {
@@ -683,6 +708,78 @@ class EntryWriter
     }
 
     /**
+     * The status a save gives an entry.
+     *
+     * A model that does not keep drafts has only published entries, whatever is asked. For one that does, a status that is
+     * asked for must be a real one, and no status keeps `$fallback`.
+     *
+     * @param array<string, mixed> $row      The model, or the entry with `has_drafts` of its model.
+     * @param string               $fallback The status when none is asked for.
+     *
+     * @throws InvalidArgumentException When the status is not `published` or `draft`.
+     */
+    protected function statusFor(array $row, mixed $asked, string $fallback): string
+    {
+        if (empty($row['has_drafts'])) {
+            return EntryStatus::PUBLISHED;
+        }
+        if ($asked === null || $asked === '') {
+            return $fallback;
+        }
+        if (! EntryStatus::isValid($asked)) {
+            throw new InvalidArgumentException('The status of an entry must be `published` or `draft`.');
+        }
+
+        return $asked;
+    }
+
+    /**
+     * The status an entry row holds, which is `published` for a model that does not keep drafts.
+     *
+     * @param array<string, mixed> $entry
+     */
+    protected function statusOf(array $entry): string
+    {
+        return ! empty($entry['has_drafts']) && EntryStatus::isValid($entry['status'] ?? null) ? (string) $entry['status'] : EntryStatus::PUBLISHED;
+    }
+
+    /**
+     * The fields with the status of the entry written into them, for a model that keeps drafts.
+     *
+     * @param array<string, mixed> $fields
+     * @param array<string, mixed> $entry  The entry row with `has_drafts` of its model.
+     *
+     * @return array<string, mixed>
+     */
+    protected function withStatus(array $fields, array $entry): array
+    {
+        return empty($entry['has_drafts']) ? $fields : EntryStatus::with($fields, $this->statusOf($entry));
+    }
+
+    /**
+     * Write the status of an entry and, when it has just been published, when. Runs inside the caller's transaction.
+     *
+     * @param string $before The status the entry had.
+     */
+    protected function recordStatus(int $id, string $status, string $before, string $now): void
+    {
+        $columns = ['status' => $status];
+        if ($status === EntryStatus::PUBLISHED && $before !== EntryStatus::PUBLISHED) {
+            $columns['published_at'] = $now;
+        }
+
+        $this->db()->table('hyper_entries')->where('id', $id)->update($columns);
+    }
+
+    /**
+     * Whether a model keeps drafts, which means its entries carry their status in StarDust.
+     */
+    protected function keepsDrafts(int $modelId): bool
+    {
+        return (bool) ($this->db()->table('hyper_models')->select('has_drafts')->where('id', $modelId)->get()->getRow()->has_drafts ?? 0);
+    }
+
+    /**
      * The filterable fields of a model and the StarDust type each is indexed as.
      *
      * @return array<string, string>
@@ -704,6 +801,8 @@ class EntryWriter
      */
     protected function push(array $entry, array $fields): int
     {
+        $fields = $this->withStatus($fields, $entry);
+
         if ($entry['sd_entry_id'] !== null) {
             try {
                 $this->engine()->update((int) $entry['sd_entry_id'], $fields);
@@ -733,7 +832,8 @@ class EntryWriter
             return '{}';
         }
 
-        return Payload::encode((object) $live);
+        // A version holds what the person saved, and the status field is only StarDust's copy of the status.
+        return Payload::encode((object) EntryStatus::strip($live));
     }
 
     /**
@@ -790,7 +890,7 @@ class EntryWriter
     protected function entryRow(int $id): ?array
     {
         return $this->db()->query(
-            'SELECT e.*, m.sd_model_id, m.deleted_at AS model_deleted_at, m.id AS found_model_id
+            'SELECT e.*, m.sd_model_id, m.has_drafts, m.deleted_at AS model_deleted_at, m.id AS found_model_id
             FROM ' . $this->table('hyper_entries') . ' e LEFT JOIN ' . $this->table('hyper_models') . ' m ON m.id = e.model_id
             WHERE e.id = ?',
             [$id]
@@ -835,7 +935,7 @@ class EntryWriter
      */
     protected function model(int $modelId): array
     {
-        $row = $this->db()->table('hyper_models')->select('id, sd_model_id, deleted_at')->where('id', $modelId)->get()->getRowArray();
+        $row = $this->db()->table('hyper_models')->select('id, sd_model_id, has_drafts, deleted_at')->where('id', $modelId)->get()->getRowArray();
         if ($row === null) {
             throw new LookupException("Model $modelId does not exist.");
         }

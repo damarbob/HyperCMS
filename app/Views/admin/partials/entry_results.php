@@ -16,7 +16,7 @@ $matching = $result['matching'] ?? $result['total'];
 $hasQuery = $request['q'] !== '' || $request['filter'] !== [];
 
 // The request is carried by the form, so the list that comes back is the one the person was looking at.
-$carry = ['q' => $request['q'], 'sort' => $request['sort'], 'dir' => $request['dir'], 'per' => $request['per'], 'page' => $request['page'], 'trash' => $trash ? 1 : 0];
+$carry = ['q' => $request['q'], 'sort' => $request['sort'], 'dir' => $request['dir'], 'per' => $request['per'], 'page' => $request['page'], 'trash' => $trash ? 1 : 0, 'status' => $request['status']];
 ?>
 <div id="entries" class="stack" style="gap: var(--s4)" x-data="selection">
     <?php if ($result['error'] !== '') : ?>

@@ -74,6 +74,8 @@ class EntryRows
             'created_by'    => $entry['created_by'],
             'edited_by'     => $entry['edited_by'],
             'deleted_by'    => $entry['deleted_by'],
+            // Only an entry of a model that keeps drafts can be anything but published.
+            'status'        => $entry['status'] ?? 'published',
         ];
     }
 
@@ -103,6 +105,7 @@ class EntryRows
             'ed.' . $users['name'] . ' AS edited_by',
             'd.' . $users['name'] . ' AS deleted_by',
             'e.sd_entry_id',
+            'e.status',
         ];
         if ($trashed) {
             $select[] = 'r.fields';

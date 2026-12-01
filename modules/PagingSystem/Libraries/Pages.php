@@ -2,12 +2,14 @@
 
 namespace PagingSystem\Libraries;
 
+use App\Data\Entries\EntryStatus;
 use App\Data\Entries\FieldFilters;
 use App\Data\Entries\ScanLimitExceeded;
 use App\Data\Entries\SecretFields;
 use App\Data\EntryStore;
 use App\Data\WriteVersions;
 use App\Modules\Modules;
+use StarDust\Filter\Ast\AndNode;
 use StarDust\Read\SortDirection;
 use StarDust\Read\SortSpec;
 
@@ -18,6 +20,9 @@ use StarDust\Read\SortSpec;
  * them. A page is found by its address through one indexed read of the `hyper_page_url` field, and the parts that sit on
  * every page are found by one indexed read of `hyper_page_hook_id`. While a field is still being indexed, which the
  * tick finishes after a model is changed, the same question is answered by reading the entries of the model instead.
+ *
+ * A page, a part, an asset or a meta tag that is a draft is not served. A model keeps drafts only when it opts in, and
+ * every entry of a model that does not is published.
  */
 class Pages
 {
@@ -230,7 +235,7 @@ class Pages
 
         $rows = [];
         foreach ($this->entries->ofModels([$model]) as $row) {
-            if ((int) ($row['model_id'] ?? 0) === $model) {
+            if ((int) ($row['model_id'] ?? 0) === $model && $this->published($row)) {
                 $rows[] = $this->present($row);
             }
         }
@@ -252,9 +257,14 @@ class Pages
         $indexed = $this->entries->indexedFields($modelId);
         if (isset($indexed[$field])) {
             $filter = FieldFilters::parse([$field => count($values) === 1 ? ['eq' => $values[0]] : ['in' => $values]], $indexed);
-            $page   = $this->entries->fieldPage($modelId, [], SortSpec::byId(SortDirection::Asc), $filter, $limit, 1, 1);
+            // A draft is left out by the index when the model keeps them, so one cannot take the place of the published page that
+            // shares its address. The status of each row is checked below as well.
+            if (isset($indexed[EntryStatus::FIELD])) {
+                $filter = new AndNode([...($filter instanceof AndNode ? $filter->args : [$filter]), FieldFilters::parse([EntryStatus::FIELD => EntryStatus::PUBLISHED], $indexed)]);
+            }
+            $page = $this->entries->fieldPage($modelId, [], SortSpec::byId(SortDirection::Asc), $filter, $limit, 1, 1);
 
-            return array_map($this->present(...), $page['data']);
+            return array_map($this->present(...), array_values(array_filter($page['data'], $this->published(...))));
         }
 
         try {
@@ -265,7 +275,7 @@ class Pages
 
         $found = [];
         foreach ($rows as $row) {
-            if ((int) ($row['model_id'] ?? 0) !== $modelId) {
+            if ((int) ($row['model_id'] ?? 0) !== $modelId || ! $this->published($row)) {
                 continue;
             }
             $entry = $this->present($row);
@@ -278,6 +288,16 @@ class Pages
         }
 
         return $found;
+    }
+
+    /**
+     * Whether an entry row is published, which every entry of a model that keeps no drafts is.
+     *
+     * @param array<string, mixed> $row
+     */
+    private function published(array $row): bool
+    {
+        return ($row['status'] ?? EntryStatus::PUBLISHED) === EntryStatus::PUBLISHED;
     }
 
     /**
