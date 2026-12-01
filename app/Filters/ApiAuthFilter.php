@@ -26,8 +26,8 @@ use CodeIgniter\Shield\Models\UserIdentityModel;
  *  - A scope such as `entries.read`, which a token must carry. A session has no scopes and skips it.
  *  - `optional`, which lets a caller without credentials through as a visitor.
  *  - `key`, which lets a delivery key (`Authorization: Bearer hk_...`) use the route. Without it a key is refused, so a key
- *    can reach only the routes made for it. A scope that starts with `content.` is checked on a key and skipped on a
- *    person, whose roles decide what they may read.
+ *    can reach only the routes made for it. A scope that starts with `content.` is checked on a key as it is. A person's
+ *    access token must carry `entries.read` for it, and a session has no scopes, so the roles decide what they may read.
  *
  * A token also needs a user in one of the staff groups, as the token API has required from the start.
  * A token past its `expires` date is refused, and so is a token that has no date at all.
@@ -107,7 +107,10 @@ class ApiAuthFilter implements FilterInterface
             return $takesKey ? $this->signInByKey($header, $scopes) : $this->deny(ResponseInterface::HTTP_FORBIDDEN, lang('Filter.keyNotAccepted'));
         }
         if ($header !== '') {
-            return $this->signInByToken($header, array_values(array_filter($scopes, static fn (string $scope): bool => ! str_starts_with($scope, 'content.'))));
+            // A token has no content scopes, so reading content takes the scope that reads entries.
+            $asked = array_map(static fn (string $scope): string => str_starts_with($scope, 'content.') ? 'entries.read' : $scope, $scopes);
+
+            return $this->signInByToken($header, array_values(array_unique($asked)));
         }
 
         if ($this->hasLoginCookie($request)) {
