@@ -17,12 +17,12 @@ use Throwable;
  */
 class Settings extends ModuleController
 {
-    private const KEYS = ['page', 'part', 'asset', 'meta'];
+    private const KEYS = ['page', 'part', 'asset'];
 
     /**
      * The order the choices are saved in. A page model fits only when it points at the part model, so that one goes first.
      */
-    private const SAVE_ORDER = ['part', 'page', 'asset', 'meta'];
+    private const SAVE_ORDER = ['part', 'page', 'asset'];
 
     public function index()
     {
@@ -79,13 +79,18 @@ class Settings extends ModuleController
             ];
         }
 
+        $pages = new Pages(service('modules'), service('entryStore'), new \App\Data\WriteVersions());
+        $may   = $this->maySetSite();
+
         return $this->page('PagingSystem\Views\settings', [
             'title'  => lang('PagingSystem.moduleName'),
             'crumbs' => [[lang('Admin.settings'), base_url('admin/settings')], [lang('PagingSystem.moduleName'), null]],
             'rows'   => $rows,
             // Null when this person may not change them, which includes a site with no page model.
-            'site'   => $this->maySetSite() ? $site : null,
-            'pages'  => $this->maySetSite() ? (new Pages(service('modules'), service('entryStore'), new \App\Data\WriteVersions()))->choices() : [],
+            'site'    => $may ? $site : null,
+            'pages'   => $may ? $pages->choices() : [],
+            'headers' => $may ? $pages->partChoices('header') : [],
+            'footers' => $may ? $pages->partChoices('footer') : [],
             'errors' => $errors,
             'urls'   => ['save' => base_url('admin/settings/paging-system'), 'make' => base_url('admin/settings/paging-system/make/'), 'site' => base_url('admin/settings/paging-system/site')],
         ]);

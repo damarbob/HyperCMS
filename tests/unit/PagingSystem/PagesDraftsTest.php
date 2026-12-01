@@ -5,11 +5,12 @@ use App\Data\WriteVersions;
 use App\Modules\Modules;
 use CodeIgniter\Test\CIUnitTestCase;
 use PagingSystem\Libraries\Pages;
+use PagingSystem\Libraries\SiteSettings;
 use StarDust\Filter\Ast\AndNode;
 use StarDust\Filter\Ast\FilterNode;
 
 /**
- * A page, a part, an asset and a meta tag that is a draft is not served, and a published page is not hidden by a draft that
+ * A page, a part and an asset that is a draft is not served, and a published page is not hidden by a draft that
  * shares its address.
  *
  * @internal
@@ -57,6 +58,11 @@ final class PagesDraftsTest extends CIUnitTestCase
                 return $this->rows;
             }
 
+            public function dataTable(array $post, array $hiddenModelIds = []): array
+            {
+                return ['data' => array_values(array_filter($this->rows, static fn (array $row): bool => (int) $row['model_id'] === $post['model_id']))];
+            }
+
             public function findArray(int $id): array|false
             {
                 foreach ($this->rows as $row) {
@@ -74,7 +80,7 @@ final class PagesDraftsTest extends CIUnitTestCase
         return new class ($modules, $store, new WriteVersions()) extends Pages {
             public function modelId(string $key): ?int
             {
-                return 7;
+                return $key === 'part' ? 9 : 7;
             }
         };
     }
@@ -82,13 +88,13 @@ final class PagesDraftsTest extends CIUnitTestCase
     /**
      * @return array<string, mixed>
      */
-    private function row(int $id, string $url, string $status, string $hook = 'frontend:main'): array
+    private function row(int $id, string $url, string $status, int $model = 7, array $more = []): array
     {
         return [
             'id'       => (string) $id,
-            'model_id' => '7',
+            'model_id' => (string) $model,
             'status'   => $status,
-            'fields'   => json_encode(['hyper_page_url' => $url, 'hyper_page_hook_id' => $hook, 'hyper_title' => 'Page ' . $id]),
+            'fields'   => json_encode(['hyper_page_url' => $url, 'hyper_title' => 'Page ' . $id] + $more),
         ];
     }
 
@@ -98,13 +104,13 @@ final class PagesDraftsTest extends CIUnitTestCase
             $this->row(1, 'home', 'published'),
             $this->row(2, 'welcome', 'published'),
             $this->row(3, 'soon', 'draft'),
-            $this->row(4, '', 'published', 'frontend:header'),
+            $this->row(4, '', 'published', 9),
         ], []);
 
         $this->assertSame(2, $pages->home(2, 'home')['id']);
         $this->assertSame(1, $pages->home(null, 'home')['id']);
         $this->assertSame(1, $pages->home(3, 'home')['id'], 'A draft is not served.');
-        $this->assertSame(1, $pages->home(4, 'home')['id'], 'A part is not a page.');
+        $this->assertSame(1, $pages->home(4, 'home')['id'], 'An entry of another model is not a page.');
         $this->assertSame(1, $pages->home(99, 'home')['id']);
         $this->assertNull($pages->home(null, 'nowhere'));
     }
@@ -163,10 +169,15 @@ final class PagesDraftsTest extends CIUnitTestCase
     public function testADraftPartIsNotServed(): void
     {
         $pages = $this->pages([
-            $this->row(1, '', 'published', 'frontend:header'),
-            $this->row(2, '', 'draft', 'frontend:footer'),
-        ], ['hyper_page_hook_id' => 'string']);
+            $this->row(1, '', 'published', 9, ['part_kind' => 'header']),
+            $this->row(2, '', 'draft', 9, ['part_kind' => 'footer']),
+        ], []);
 
-        $this->assertSame([1], array_column($pages->parts(), 'id'));
+        $parts = $pages->partsOf(['page_header' => 1, 'page_footer' => 2], new SiteSettings());
+
+        $this->assertSame(1, $parts['header']['id'], 'control: a published part is served');
+        $this->assertNull($parts['footer']);
+        $this->assertSame([1], array_column($pages->partChoices('header'), 'id'));
+        $this->assertSame([], $pages->partChoices('footer'));
     }
 }

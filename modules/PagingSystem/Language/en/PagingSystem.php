@@ -64,12 +64,11 @@ return [
     'pleaseWait' => 'Please wait...',
 
     // Settings and saving
-    'pageModelText' => 'The model that holds the pages of the site, and the parts that sit on every page, such as a header or a footer.',
+    'pageModelText' => 'The model that holds the pages of the site.',
     'part' => 'Part',
     'partModelText' => 'The model that holds the headers and footers that pages choose from.',
     'assetModelText' => 'The model that holds the scripts and styles that every page loads.',
-    'metaModelText' => 'The model that holds the meta tags that every page carries, such as a description.',
-    'settingsText' => 'Set up the site, and choose the models that hold its pages, assets and meta tags.',
+    'settingsText' => 'Set up the site, and choose the models that hold its pages, their parts and its assets.',
 
     // Settings of the whole site
     'siteTitle' => 'Site',
@@ -79,7 +78,12 @@ return [
     'siteMissing' => 'Page for an unknown address',
     'siteMissingNone' => 'The plain error page',
     'siteMissingHelp' => 'Shown with status 404 when no page has the address.',
-    'sitePageGone' => 'Page {id}, not available now',
+    'siteEntryGone' => 'Entry {id}, not available now',
+    'siteHeader' => 'Default header',
+    'siteHeaderHelp' => 'The header of every page that chooses none. To give a page no header, choose an empty part on it.',
+    'siteFooter' => 'Default footer',
+    'siteFooterHelp' => 'The footer of every page that chooses none.',
+    'siteNoPart' => 'None',
     'siteLanguage' => 'Language',
     'siteLanguageHelp' => 'A language code such as en, id or en-GB.',
     'sitePattern' => 'Title pattern',
@@ -91,7 +95,7 @@ return [
     'siteMetaContent' => 'Content',
     'siteMetaAdd' => 'Add a meta tag',
     'siteMetaRemove' => 'Remove',
-    'siteMetaHelp' => 'A tag here replaces one of the same name in the meta model.',
+    'siteMetaHelp' => 'A name such as author, and what it says.',
     'siteHeadCode' => 'Head code',
     'siteHeadCodeHelp' => 'HTML that goes in the head of every page, such as a font link or an analytics script. It runs for every visitor, so paste only code you trust.',
     'siteSave' => 'Save the site settings',

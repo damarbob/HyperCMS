@@ -15,8 +15,8 @@ use PagingSystem\Libraries\Pages;
 
 /**
  * Pages of the site, made in a visual editor. It uses the ability `pages.manage` of core and three models that the
- * settings of the module name: the page model, the model of the scripts and styles every page loads, and the model of the
- * meta tags every page carries. Every address that no other route takes goes to the page that has it.
+ * settings of the module name: the page model, the model of the headers and footers, and the model of the scripts and
+ * styles every page loads. Every address that no other route takes goes to the page that has it.
  */
 final class Module extends BaseModule
 {
@@ -57,8 +57,9 @@ final class Module extends BaseModule
     public function slots(Slots $slots): void
     {
         $slots->on(Slots::ENTRY_FORM_TOOLBAR, static function (EntryFormToolbar $toolbar): void {
-            $page = service('modules')->modelOf('PagingSystem', 'page');
-            if ($page !== null && $toolbar->modelId === $page && ! $toolbar->isNew() && can('pages.manage')) {
+            $modules = service('modules');
+            $edited  = [$modules->modelOf('PagingSystem', 'page'), $modules->modelOf('PagingSystem', 'part')];
+            if (in_array($toolbar->modelId, $edited, true) && ! $toolbar->isNew() && can('pages.manage')) {
                 $toolbar->link(lang('PagingSystem.openWithEditor'), base_url('admin/editor?entry_id=' . $toolbar->entryId), 'edit');
             }
         });
@@ -77,6 +78,7 @@ final class Module extends BaseModule
     public function blueprints(): array
     {
         $code = static fn (string $id, string $label, string $language, string $help): array => ['id' => $id, 'label' => $label, 'type' => 'code', 'language' => $language, 'list' => false, 'help' => $help];
+        $part = static fn (string $id, string $label, string $help): array => ['id' => $id, 'label' => $label, 'type' => 'relation', 'help' => $help];
 
         return [
             new Blueprint(
@@ -84,16 +86,19 @@ final class Module extends BaseModule
                 lang('PagingSystem.page'),
                 lang('PagingSystem.pageModelText'),
                 [
-                    ['id' => 'hyper_title', 'label' => 'Title', 'type' => 'text', 'required' => true, 'help' => 'Used for display purposes. When the attachment is Main Frontend, this title is the title of the page.'],
-                    ['id' => 'hyper_page_hook_id', 'label' => 'Part attachment', 'type' => 'hook', 'group' => 'Frontend', 'filterable' => true, 'help' => 'The attachment says where the part is shown. To make a page, choose Main Frontend.'],
-                    ['id' => 'hyper_page_url', 'label' => 'Url', 'type' => 'text', 'filterable' => true, 'help' => 'For the Main Frontend attachment, the address of the page without a slash in front, such as products.'],
-                    $code('hyper_html', 'HTML', 'html', 'The HTML of the part. The editor fills it in.'),
-                    $code('hyper_css', 'CSS', 'css', 'The CSS of the part. The editor fills it in.'),
-                    $code('hyper_component_elements', 'Component elements', 'json', 'The editor fills this in.'),
+                    ['id' => 'hyper_title', 'label' => 'Title', 'type' => 'text', 'required' => true, 'help' => 'The title of the page.'],
+                    ['id' => 'hyper_page_url', 'label' => 'Address', 'type' => 'text', 'required' => true, 'filterable' => true, 'help' => 'The address of the page without a slash in front, such as products.'],
+                    ['id' => 'page_description', 'label' => 'Description', 'type' => 'longtext', 'list' => false, 'help' => 'What the page is about, for search results. An empty one takes the default of the site.'],
+                    $part('page_header', 'Header', 'An empty one takes the default header of the site.'),
+                    $part('page_footer', 'Footer', 'An empty one takes the default footer of the site.'),
+                    $code('hyper_html', 'HTML', 'html', 'The HTML of the page. The editor fills it in.'),
+                    $code('hyper_css', 'CSS', 'css', 'The CSS of the page. The editor fills it in.'),
                     $code('hyper_page_project_data', 'Project data', 'json', 'The editor fills this in.'),
                 ],
                 'hyper_title',
                 'doc',
+                optional: ['page_description', 'page_header', 'page_footer'],
+                relations: ['page_header' => 'part', 'page_footer' => 'part'],
             ),
             new Blueprint(
                 'part',
@@ -122,18 +127,6 @@ final class Module extends BaseModule
                 'asset_label',
                 'doc',
                 ['asset_url' => ['text']],
-            ),
-            new Blueprint(
-                'meta',
-                lang('PagingSystem.meta'),
-                lang('PagingSystem.metaModelText'),
-                [
-                    ['id' => 'meta_name', 'label' => 'Name', 'type' => 'text', 'required' => true, 'help' => 'The name of the meta tag, such as description.'],
-                    ['id' => 'meta_content', 'label' => 'Content', 'type' => 'longtext', 'help' => 'The content of the meta tag.'],
-                ],
-                'meta_name',
-                'doc',
-                ['meta_content' => ['text', 'richtext']],
             ),
         ];
     }

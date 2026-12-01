@@ -14,32 +14,35 @@ use StarDust\Read\SortDirection;
 use StarDust\Read\SortSpec;
 
 /**
- * Reads the pages, the page parts, the assets and the meta tags that the page module serves.
+ * Reads the pages, the parts and the assets that the page module serves.
  *
- * The three models are the ones chosen in the settings of the module, and nothing here looks through the models to find
- * them. A page is found by its address through one indexed read of the `hyper_page_url` field, and the parts that sit on
- * every page are found by one indexed read of `hyper_page_hook_id`. While a field is still being indexed, which the
- * tick finishes after a model is changed, the same question is answered by reading the entries of the model instead.
+ * The models are the ones chosen in the settings of the module, and nothing here looks through the models to find them. A
+ * page is found by its address through one indexed read of the `hyper_page_url` field. While a field is still being
+ * indexed, which the tick finishes after a model is changed, the same question is answered by reading the entries of the
+ * model instead. A part is read by its id, which a page or the settings of the site name.
  *
- * A page, a part, an asset or a meta tag that is a draft is not served. A model keeps drafts only when it opts in, and
- * every entry of a model that does not is published.
+ * A page, a part or an asset that is a draft is not served. A model keeps drafts only when it opts in, and every entry of
+ * a model that does not is published.
  */
 class Pages
 {
-    public const MAIN   = 'frontend:main';
-    public const HEAD   = 'frontend:head';
-    public const HEADER = 'frontend:header';
-    public const FOOTER = 'frontend:footer';
-
-    public const URL   = 'hyper_page_url';
-    public const HOOK  = 'hyper_page_hook_id';
-    public const TITLE = 'hyper_title';
-    public const HTML  = 'hyper_html';
-    public const CSS   = 'hyper_css';
-    public const PROJECT = 'hyper_page_project_data';
+    public const URL         = 'hyper_page_url';
+    public const TITLE       = 'hyper_title';
+    public const HTML        = 'hyper_html';
+    public const CSS         = 'hyper_css';
+    public const PROJECT     = 'hyper_page_project_data';
+    public const DESCRIPTION = 'page_description';
+    public const HEADER      = 'page_header';
+    public const FOOTER      = 'page_footer';
+    public const KIND        = 'part_kind';
 
     /**
-     * The most entries one indexed read of parts or meta tags brings.
+     * The two places a part has around a page, which are also the two kinds of part.
+     */
+    public const SLOTS = ['header' => self::HEADER, 'footer' => self::FOOTER];
+
+    /**
+     * The most entries one indexed read, or one list to choose from, brings.
      */
     private const LIMIT = 200;
 
@@ -48,7 +51,7 @@ class Pages
     }
 
     /**
-     * The model chosen for `page`, `meta` or `asset`, or null when none is chosen.
+     * The model chosen for `page`, `part` or `asset`, or null when none is chosen.
      */
     public function modelId(string $key): ?int
     {
@@ -64,34 +67,15 @@ class Pages
     }
 
     /**
-     * The pages of the site that were edited last, newest first. A part that sits on every page is not one of them.
+     * The pages of the site that were edited last, newest first.
      *
      * @return list<array{id: int, title: string, path: string, edited: string}>
      */
     public function latest(int $limit): array
     {
-        $model = $this->modelId('page');
-        if ($model === null) {
-            return [];
-        }
-
-        // Parts and pages share a model, so a few more than asked for are read to find enough pages among them.
-        $rows = $this->entries->dataTable([
-            'draw'     => 1,
-            'start'    => 0,
-            'length'   => max(20, $limit * 4),
-            'model_id' => $model,
-            'order'    => [['column' => 0, 'dir' => 'desc']],
-            'columns'  => [['data' => 'date_modified']],
-        ])['data'];
-
         $pages = [];
-        foreach ($rows as $row) {
-            $page = $this->present($row);
-            if (($page['fields'][self::HOOK] ?? null) !== self::MAIN) {
-                continue;
-            }
-
+        foreach ($this->newest('page', $limit) as $row) {
+            $page    = $this->present($row);
             $title   = trim((string) ($page['fields'][self::TITLE] ?? ''));
             $pages[] = [
                 'id'     => $page['id'],
@@ -99,9 +83,6 @@ class Pages
                 'path'   => trim((string) ($page['fields'][self::URL] ?? '')),
                 'edited' => (string) ($row['date_modified'] ?? ''),
             ];
-            if (count($pages) >= $limit) {
-                break;
-            }
         }
 
         return $pages;
@@ -115,17 +96,8 @@ class Pages
     public function find(string $path): ?array
     {
         $model = $this->modelId('page');
-        if ($model === null) {
-            return null;
-        }
 
-        foreach ($this->where($model, self::URL, [$path]) as $page) {
-            if (($page['fields'][self::HOOK] ?? null) === self::MAIN) {
-                return $page;
-            }
-        }
-
-        return null;
+        return $model === null ? null : ($this->where($model, self::URL, [$path])[0] ?? null);
     }
 
     /**
@@ -135,19 +107,29 @@ class Pages
      */
     public function choices(): array
     {
-        $model = $this->modelId('page');
-        if ($model === null) {
-            return [];
-        }
-
         $pages = [];
-        foreach ($this->where($model, self::HOOK, [self::MAIN]) as $page) {
-            $title   = trim((string) ($page['fields'][self::TITLE] ?? ''));
-            $pages[] = ['id' => $page['id'], 'title' => $title !== '' ? $title : '#' . $page['id'], 'path' => trim((string) ($page['fields'][self::URL] ?? ''))];
+        foreach ($this->titled('page') as [$page, $title]) {
+            $pages[] = ['id' => $page['id'], 'title' => $title, 'path' => trim((string) ($page['fields'][self::URL] ?? ''))];
         }
-        usort($pages, static fn (array $a, array $b): int => strcasecmp($a['title'], $b['title']) ?: $a['id'] <=> $b['id']);
 
         return $pages;
+    }
+
+    /**
+     * The published parts of one kind, by name, for a choice among them.
+     *
+     * @return list<array{id: int, title: string, path: string}>
+     */
+    public function partChoices(string $kind): array
+    {
+        $parts = [];
+        foreach ($this->titled('part') as [$part, $title]) {
+            if (($part['fields'][self::KIND] ?? null) === $kind) {
+                $parts[] = ['id' => $part['id'], 'title' => $title, 'path' => ''];
+            }
+        }
+
+        return $parts;
     }
 
     /**
@@ -157,15 +139,37 @@ class Pages
      */
     public function page(int $id): ?array
     {
-        $model = $this->modelId('page');
-        $row   = $model === null ? false : $this->entries->findArray($id);
-        if ($row === false || (int) ($row['model_id'] ?? 0) !== $model || ! $this->published($row)) {
-            return null;
+        return $this->entryOf('page', $id);
+    }
+
+    /**
+     * The part that an entry is, or null when the entry is not a published part.
+     *
+     * @return array{id: int, fields: array<string, mixed>}|null
+     */
+    public function part(int $id): ?array
+    {
+        return $this->entryOf('part', $id);
+    }
+
+    /**
+     * The header and the footer of a page. A page that chooses none, or one that cannot be served, has the one of the
+     * site.
+     *
+     * @param array<string, mixed> $fields The values of the page.
+     *
+     * @return array{header: array{id: int, fields: array<string, mixed>}|null, footer: array{id: int, fields: array<string, mixed>}|null}
+     */
+    public function partsOf(array $fields, SiteSettings $site): array
+    {
+        $parts = [];
+        foreach (self::SLOTS as $slot => $field) {
+            $own          = is_numeric($fields[$field] ?? null) ? $this->part((int) $fields[$field]) : null;
+            $default      = $slot === 'header' ? $site->defaultHeader : $site->defaultFooter;
+            $parts[$slot] = $own ?? ($default === null ? null : $this->part($default));
         }
 
-        $page = $this->present($row);
-
-        return ($page['fields'][self::HOOK] ?? null) === self::MAIN ? $page : null;
+        return $parts;
     }
 
     /**
@@ -176,24 +180,6 @@ class Pages
     public function home(?int $chosen, string $path): ?array
     {
         return ($chosen === null ? null : $this->page($chosen)) ?? $this->find($path);
-    }
-
-    /**
-     * The pages that are not a page of their own but a part of every page, in the order of their ids.
-     *
-     * @return list<array{id: int, fields: array<string, mixed>}>
-     */
-    public function parts(): array
-    {
-        $model = $this->modelId('page');
-        if ($model === null) {
-            return [];
-        }
-
-        $parts = $this->where($model, self::HOOK, [self::HEAD, self::HEADER, self::FOOTER]);
-        usort($parts, static fn (array $a, array $b): int => $a['id'] <=> $b['id']);
-
-        return $parts;
     }
 
     /**
@@ -211,24 +197,6 @@ class Pages
                 continue;
             }
             $found[] = ['type' => $type, 'url' => $url, 'placement' => (string) ($asset['fields']['asset_placement'] ?? 'head')];
-        }
-
-        return $found;
-    }
-
-    /**
-     * The meta tags that every page carries.
-     *
-     * @return list<array{name: string, content: string}>
-     */
-    public function metaTags(): array
-    {
-        $found = [];
-        foreach ($this->all('meta') as $meta) {
-            $name = trim((string) ($meta['fields']['meta_name'] ?? ''));
-            if ($name !== '') {
-                $found[] = ['name' => $name, 'content' => (string) ($meta['fields']['meta_content'] ?? '')];
-            }
         }
 
         return $found;
@@ -269,6 +237,65 @@ class Pages
             ...SecretFields::ids(is_array($model) ? (string) ($model['fields'] ?? '') : ''),
             ...(SecretFields::pastIds([$modelId])[$modelId] ?? []),
         ]));
+    }
+
+    /**
+     * The published entry of the model chosen for a key that has an id, or null.
+     *
+     * @return array{id: int, fields: array<string, mixed>}|null
+     */
+    private function entryOf(string $key, int $id): ?array
+    {
+        $model = $this->modelId($key);
+        $row   = $model === null ? false : $this->entries->findArray($id);
+        if ($row === false || (int) ($row['model_id'] ?? 0) !== $model || ! $this->published($row)) {
+            return null;
+        }
+
+        return $this->present($row);
+    }
+
+    /**
+     * The rows of the model chosen for a key that were edited last, drafts included.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function newest(string $key, int $limit): array
+    {
+        $model = $this->modelId($key);
+        if ($model === null) {
+            return [];
+        }
+
+        return $this->entries->dataTable([
+            'draw'     => 1,
+            'start'    => 0,
+            'length'   => $limit,
+            'model_id' => $model,
+            'order'    => [['column' => 0, 'dir' => 'desc']],
+            'columns'  => [['data' => 'date_modified']],
+        ])['data'];
+    }
+
+    /**
+     * The published entries of the model chosen for a key, each with its title, by title.
+     *
+     * @return list<array{0: array{id: int, fields: array<string, mixed>}, 1: string}>
+     */
+    private function titled(string $key): array
+    {
+        $found = [];
+        foreach ($this->newest($key, self::LIMIT) as $row) {
+            if (! $this->published($row)) {
+                continue;
+            }
+            $entry   = $this->present($row);
+            $title   = trim((string) ($entry['fields'][self::TITLE] ?? ''));
+            $found[] = [$entry, $title !== '' ? $title : '#' . $entry['id']];
+        }
+        usort($found, static fn (array $a, array $b): int => strcasecmp($a[1], $b[1]) ?: $a[0]['id'] <=> $b[0]['id']);
+
+        return $found;
     }
 
     /**
