@@ -16,6 +16,8 @@ final class Blueprint
      * @param string                       $icon        The icon of a model made from the blueprint.
      * @param array<string, list<string>>  $accepts     Other types a field may have and still fit, by field id. A model
      *                                                  that holds a link as text fits a blueprint that asks for a file.
+     * @param list<string>                 $optional    The ids of fields a model may leave out. A model that has one must
+     *                                                  still have it in the right type, and a new model gets them all.
      */
     public function __construct(
         public readonly string $key,
@@ -25,11 +27,13 @@ final class Blueprint
         public readonly ?string $labelField = null,
         public readonly string $icon = 'doc',
         public readonly array $accepts = [],
+        public readonly array $optional = [],
     ) {
     }
 
     /**
-     * Whether a model's fields include every field the blueprint asks for, with the same type or one it accepts.
+     * Whether a model has every field the blueprint asks for, apart from optional ones, with the same type or one it
+     * accepts.
      *
      * @param list<array<string, mixed>> $modelFields
      */
@@ -44,6 +48,10 @@ final class Blueprint
 
         foreach ($this->fields as $wanted) {
             $id   = (string) ($wanted['id'] ?? '');
+            if (! array_key_exists($id, $byId) && in_array($id, $this->optional, true)) {
+                continue;
+            }
+
             $have = $byId[$id] ?? null;
             if ($have !== ($wanted['type'] ?? null) && ! in_array($have, $this->accepts[$id] ?? [], true)) {
                 return false;

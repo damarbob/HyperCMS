@@ -122,6 +122,16 @@ final class ModulesTest extends CIUnitTestCase
         $this->assertFalse($blueprint->fits([['id' => 'path', 'type' => 'longtext'], ['id' => 'html', 'type' => 'code']]));
     }
 
+    public function testABlueprintFitsAModelThatLeavesOutAnOptionalFieldButNotOneThatHasItWrong(): void
+    {
+        $blueprint = new Blueprint('page', 'Page', '', [['id' => 'path', 'type' => 'text'], ['id' => 'note', 'type' => 'text']], optional: ['note']);
+
+        $this->assertTrue($blueprint->fits([['id' => 'path', 'type' => 'text']]));
+        $this->assertTrue($blueprint->fits([['id' => 'path', 'type' => 'text'], ['id' => 'note', 'type' => 'text']]));
+        $this->assertFalse($blueprint->fits([['id' => 'path', 'type' => 'text'], ['id' => 'note', 'type' => 'number']]));
+        $this->assertFalse($blueprint->fits([['id' => 'note', 'type' => 'text']]));
+    }
+
     public function testAnAbilityThatClashesWithCoreOrIsBadlyNamedKeepsTheModuleOut(): void
     {
         foreach (['media.manage', 'entries.read', 'single'] as $name) {
