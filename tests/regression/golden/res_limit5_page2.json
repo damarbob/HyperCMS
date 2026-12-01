@@ -20,7 +20,8 @@
                 "data_id": "28",
                 "created_by": "capture_admin",
                 "edited_by": "capture_admin",
-                "deleted_by": null
+                "deleted_by": null,
+                "status": "published"
             },
             {
                 "id": "29",
@@ -35,7 +36,8 @@
                 "data_id": "29",
                 "created_by": "capture_admin",
                 "edited_by": "capture_admin",
-                "deleted_by": null
+                "deleted_by": null,
+                "status": "published"
             },
             {
                 "id": "30",
@@ -50,7 +52,8 @@
                 "data_id": "30",
                 "created_by": "capture_admin",
                 "edited_by": "capture_admin",
-                "deleted_by": null
+                "deleted_by": null,
+                "status": "published"
             },
             {
                 "id": "31",
@@ -65,7 +68,8 @@
                 "data_id": "31",
                 "created_by": "capture_admin",
                 "edited_by": "capture_admin",
-                "deleted_by": null
+                "deleted_by": null,
+                "status": "published"
             },
             {
                 "id": "32",
@@ -80,7 +84,8 @@
                 "data_id": "32",
                 "created_by": "capture_admin",
                 "edited_by": "capture_admin",
-                "deleted_by": null
+                "deleted_by": null,
+                "status": "published"
             }
         ],
         "pager": {

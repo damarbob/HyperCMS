@@ -20,7 +20,8 @@
                 "data_id": "45",
                 "created_by": "capture_admin",
                 "edited_by": "capture_admin",
-                "deleted_by": null
+                "deleted_by": null,
+                "status": "published"
             },
             {
                 "id": "2",
@@ -35,7 +36,8 @@
                 "data_id": "46",
                 "created_by": "capture_admin",
                 "edited_by": "capture_admin",
-                "deleted_by": null
+                "deleted_by": null,
+                "status": "published"
             },
             {
                 "id": "23",
@@ -50,7 +52,8 @@
                 "data_id": "23",
                 "created_by": "capture_admin",
                 "edited_by": "capture_admin",
-                "deleted_by": null
+                "deleted_by": null,
+                "status": "published"
             }
         ],
         "pager": {

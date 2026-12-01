@@ -11,22 +11,24 @@
     "body": "",
     "changes": {
         "settings": {
-            "added": [
+            "changed": [
                 {
-                    "id": 2,
-                    "class": "Config\\App",
-                    "key": "datatableEntriesPerPage",
-                    "value": "25",
-                    "type": "integer",
-                    "context": "user:1"
-                },
-                {
-                    "id": 3,
-                    "class": "Config\\Hyper",
-                    "key": "twoFactor",
-                    "value": "0",
-                    "type": "boolean",
-                    "context": null
+                    "from": {
+                        "id": 3,
+                        "class": "Config\\Hyper",
+                        "key": "twoFactor",
+                        "value": "1",
+                        "type": "boolean",
+                        "context": null
+                    },
+                    "to": {
+                        "id": 3,
+                        "class": "Config\\Hyper",
+                        "key": "twoFactor",
+                        "value": "0",
+                        "type": "boolean",
+                        "context": null
+                    }
                 }
             ]
         }
