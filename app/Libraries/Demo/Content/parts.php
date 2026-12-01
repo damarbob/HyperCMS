@@ -20,7 +20,7 @@ return [
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
   <div class="wrap">
-    <a class="brand" href="/home">{$markHead}HyperCMS</a>
+    <a class="brand" href="/">{$markHead}HyperCMS</a>
     <details class="menu-toggle"><summary>Menu</summary></details>
     <nav class="site-nav" aria-label="Main">
       <a href="/features">Features</a>
@@ -39,7 +39,7 @@ HTML,
   <div class="wrap">
     <div class="foot-grid">
       <div>
-        <a class="brand" href="/home">{$markFoot}HyperCMS</a>
+        <a class="brand" href="/">{$markFoot}HyperCMS</a>
         <p style="margin-top:1rem;max-width:26em">A content management system built around models. You describe a kind of content once, and the entry form and the API follow from it.</p>
       </div>
       <div>

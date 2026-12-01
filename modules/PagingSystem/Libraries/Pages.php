@@ -129,6 +129,56 @@ class Pages
     }
 
     /**
+     * The published pages of the site, by title, for a choice among them.
+     *
+     * @return list<array{id: int, title: string, path: string}>
+     */
+    public function choices(): array
+    {
+        $model = $this->modelId('page');
+        if ($model === null) {
+            return [];
+        }
+
+        $pages = [];
+        foreach ($this->where($model, self::HOOK, [self::MAIN]) as $page) {
+            $title   = trim((string) ($page['fields'][self::TITLE] ?? ''));
+            $pages[] = ['id' => $page['id'], 'title' => $title !== '' ? $title : '#' . $page['id'], 'path' => trim((string) ($page['fields'][self::URL] ?? ''))];
+        }
+        usort($pages, static fn (array $a, array $b): int => strcasecmp($a['title'], $b['title']) ?: $a['id'] <=> $b['id']);
+
+        return $pages;
+    }
+
+    /**
+     * The page that an entry is, or null when the entry is not a published page of the site.
+     *
+     * @return array{id: int, fields: array<string, mixed>}|null
+     */
+    public function page(int $id): ?array
+    {
+        $model = $this->modelId('page');
+        $row   = $model === null ? false : $this->entries->findArray($id);
+        if ($row === false || (int) ($row['model_id'] ?? 0) !== $model || ! $this->published($row)) {
+            return null;
+        }
+
+        $page = $this->present($row);
+
+        return ($page['fields'][self::HOOK] ?? null) === self::MAIN ? $page : null;
+    }
+
+    /**
+     * The page that `/` shows, which is the chosen one while it can be served and else the page at the usual address.
+     *
+     * @return array{id: int, fields: array<string, mixed>}|null
+     */
+    public function home(?int $chosen, string $path): ?array
+    {
+        return ($chosen === null ? null : $this->page($chosen)) ?? $this->find($path);
+    }
+
+    /**
      * The pages that are not a page of their own but a part of every page, in the order of their ids.
      *
      * @return list<array{id: int, fields: array<string, mixed>}>

@@ -3,11 +3,13 @@
 namespace PagingSystem\Libraries;
 
 use DOMDocument;
+use DOMElement;
 use DOMXPath;
 use Masterminds\HTML5;
 
 /**
- * Makes the HTML of a page from the page, the parts that sit on every page, and the assets and meta tags of the site.
+ * Makes the HTML of a page from the page, the parts that sit on every page, and the assets, meta tags and settings of
+ * the site.
  *
  * The parts go where their attachment says: the head, above the page, or below it. The CSS of the parts comes first and the
  * CSS of the page last, so the page wins over a part whatever the order of their ids. The meta tags that name a model, a
@@ -17,7 +19,7 @@ final class PageRenderer
 {
     private const DYNAMIC = ['data-hyper-query-model-id', 'data-hyper-query-find-field', 'data-hyper-query-find-value', 'data-hyper-query-return-field'];
 
-    public function __construct(private readonly Pages $pages)
+    public function __construct(private readonly Pages $pages, private readonly SiteSettings $site = new SiteSettings())
     {
     }
 
@@ -30,16 +32,30 @@ final class PageRenderer
     public function render(string $path, array $query): ?array
     {
         $page = $this->pages->find($path);
-        if ($page === null) {
-            return null;
-        }
 
+        return $page === null ? null : $this->compose($page, $query);
+    }
+
+    /**
+     * The HTML of a page that was already found.
+     *
+     * @param array{id: int, fields: array<string, mixed>} $page
+     * @param array<string, mixed>                         $query
+     *
+     * @return array{html: string, dynamic: bool, params: list<string>}
+     */
+    public function compose(array $page, array $query): array
+    {
         $head   = '';
         $header = '';
         $main   = '';
         $footer = '';
 
-        foreach ($this->pages->metaTags() as $tag) {
+        // A tag of the settings takes the place of a tag of the same name in the meta model.
+        $named = array_map(static fn (array $tag): string => strtolower($tag['name']), $this->site->meta);
+        $tags  = array_filter($this->pages->metaTags(), static fn (array $tag): bool => ! in_array(strtolower($tag['name']), $named, true));
+
+        foreach ([...$tags, ...$this->site->meta] as $tag) {
             $head .= '<meta name="' . esc($tag['name'], 'attr') . '" content="' . esc($tag['content'], 'attr') . '">';
         }
 
@@ -70,7 +86,7 @@ final class PageRenderer
             $html   = (string) ($fields[Pages::HTML] ?? '');
 
             if ($entry['id'] === $page['id']) {
-                $head .= '<title>' . esc((string) ($fields[Pages::TITLE] ?? '')) . '</title>';
+                $head .= '<title>' . esc($this->site->title((string) ($fields[Pages::TITLE] ?? ''))) . '</title>';
                 $pageCss = "<style>$css</style>";
 
                 $dom      = $this->html5()->loadHTML($html);
@@ -98,15 +114,17 @@ final class PageRenderer
             }
         }
 
-        // The page comes after every part, so its rules win over theirs whatever the order of the ids.
-        $head .= $pageCss;
+        // The page comes after the head code and every part, so its rules win over theirs whatever the order of the ids.
+        $head .= $this->site->headCode . $pageCss;
 
         $attributes = '';
         foreach ($this->mergeAttributes($partBody, $pageBody, true) as $name => $value) {
             $attributes .= ' ' . $name . '="' . esc($value, 'attr') . '"';
         }
 
-        $document = "<html>
+        $language = $this->site->language === '' ? '' : ' lang="' . esc($this->site->language, 'attr') . '"';
+
+        $document = "<html$language>
 
 <head>
     <meta charset=\"UTF-8\">
@@ -234,7 +252,7 @@ final class PageRenderer
 
     /**
      * Put every meta tag in the head and every script that is not in the head at the end of the body, whatever the editor
-     * left in the page.
+     * left in the page. The description of the site is added when nothing gave the page one.
      */
     private function arrange(string $document): string
     {
@@ -275,6 +293,24 @@ final class PageRenderer
             }
         }
 
+        if ($this->site->description !== '' && ! $this->describes($head)) {
+            $meta = $dom->createElement('meta');
+            $meta->setAttribute('name', 'description');
+            $meta->setAttribute('content', $this->site->description);
+            $head->appendChild($meta);
+        }
+
         return $html5->saveHTML($dom);
+    }
+
+    private function describes(DOMElement $head): bool
+    {
+        foreach ($head->getElementsByTagName('meta') as $meta) {
+            if (strcasecmp($meta->getAttribute('name'), 'description') === 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

@@ -6,6 +6,7 @@ use App\Data\Entries\SecretFields;
 use App\Modules\ModuleController;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use PagingSystem\Libraries\Pages;
+use PagingSystem\Libraries\SiteSettings;
 
 /**
  * The visual editor of a page. It opens one entry of the page model, and saving writes the three fields that the editor
@@ -63,6 +64,12 @@ class Editor extends ModuleController
                 'scripts' => str_contains(strtolower($html), '<script'),
                 'edit'    => base_url('admin/editor?entry_id=' . (int) $part['id']),
             ];
+        }
+
+        // The head code of the site is shown like a head part, after the others, which is where a page gets it.
+        $headCode = SiteSettings::read(service('settings'))->headCode;
+        if ($headCode !== '') {
+            $parts[] = ['id' => 0, 'hook' => Pages::HEAD, 'title' => '', 'html' => $headCode, 'css' => '', 'scripts' => false, 'edit' => ''];
         }
 
         $label  = static fn (string $key): string => lang('PagingSystem.editor_' . $key);
