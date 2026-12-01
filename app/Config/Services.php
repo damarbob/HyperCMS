@@ -3,6 +3,7 @@
 namespace Config;
 
 use App\Data\Abilities;
+use App\Data\ApiKeys;
 use App\Data\Entries\StarDustEntries;
 use App\Data\EntryLabels;
 use App\Data\EntryStore;
@@ -99,6 +100,20 @@ class Services extends BaseService
             return static::getSharedInstance('modelAccess');
         }
         return new ModelAccess(static::modelStore(), static::permissions());
+    }
+
+    /**
+     * ApiKeys service, the delivery keys of the content API.
+     *
+     * @param bool $getShared Whether to return a shared instance.
+     * @return ApiKeys
+     */
+    public static function apiKeys(bool $getShared = true): ApiKeys
+    {
+        if ($getShared) {
+            return static::getSharedInstance('apiKeys');
+        }
+        return new ApiKeys();
     }
 
     /**
