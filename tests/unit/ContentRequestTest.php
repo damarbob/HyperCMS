@@ -90,6 +90,23 @@ final class ContentRequestTest extends CIUnitTestCase
         $this->refused(['filter' => ['token' => 'abc']]);
     }
 
+    public function testAFieldThatWasAPasswordInAnEarlierVersionIsNeverSortedOrFilteredOnEither(): void
+    {
+        $indexed = self::INDEXED + ['old_secret' => 'string'];
+        $definition = [...self::DEFINITION, ['id' => 'old_secret', 'type' => 'text']];
+
+        $this->assertSame('old_secret', ContentRequest::parse(['sort' => 'old_secret'], $definition, $indexed)->sortText, 'control: without the earlier list it is a normal field');
+
+        foreach ([['sort' => 'old_secret'], ['filter' => ['old_secret' => 'x']], ['fields' => 'old_secret']] as $query) {
+            try {
+                ContentRequest::parse($query, $definition, $indexed, ['old_secret']);
+                $this->fail('The query was accepted: ' . json_encode($query));
+            } catch (InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
     public function testAFilterIsReadByTheFieldFilters(): void
     {
         $this->assertNotNull($this->parse(['filter' => ['views' => ['gte' => '10', 'lt' => '20']]])->filter);

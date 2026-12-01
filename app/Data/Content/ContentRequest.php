@@ -50,10 +50,13 @@ final class ContentRequest
      * @param array<string, mixed>       $query      The query string as PHP read it.
      * @param list<array<string, mixed>> $definition The fields of the model.
      * @param array<string, string>      $indexed    The fields that can be sorted and filtered on right now, by id with their type.
+     * @param list<string>               $earlier    The fields that were a password in an earlier saved version of the model. They
+     *                                               stay registered and keep the values entries hold for them, so they count as
+     *                                               passwords here as well.
      *
      * @throws InvalidArgumentException
      */
-    public static function parse(array $query, array $definition, array $indexed): self
+    public static function parse(array $query, array $definition, array $indexed, array $earlier = []): self
     {
         $limit = self::whole($query['limit'] ?? null, 'limit', 1, self::MAX_LIMIT) ?? self::DEFAULT_LIMIT;
         $page  = self::whole($query['page'] ?? null, 'page', 1, self::MAX_PAGE) ?? 1;
@@ -64,7 +67,7 @@ final class ContentRequest
         }
 
         // A password is never sorted or filtered on, since an order or a match tells a caller what it holds.
-        $secret  = SecretFields::ids((string) json_encode($definition));
+        $secret  = array_values(array_unique([...SecretFields::ids((string) json_encode($definition)), ...$earlier]));
         $indexed = array_diff_key($indexed, array_flip($secret));
 
         $text = $query['sort'] ?? '-created_at';
