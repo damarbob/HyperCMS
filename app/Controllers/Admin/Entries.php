@@ -112,7 +112,7 @@ class Entries extends AdminController
         [$values, $errors] = $this->read($model, [], $this->posted());
         if ($errors === []) {
             try {
-                $id = service('entryStore')->create(['model_id' => (int) $modelId, 'fields' => json_encode($values, self::JSON_FLAGS)], (int) auth()->user()->id);
+                $id = service('entryStore')->create(['model_id' => (int) $modelId, 'fields' => json_encode($values, self::JSON_FLAGS), 'status' => $this->request->getPost('status')], (int) auth()->user()->id);
             } catch (InvalidArgumentException | RuntimeException $e) {
                 return $this->form($model, null, $values, [], $e->getMessage(), 422);
             }
@@ -149,7 +149,7 @@ class Entries extends AdminController
         $revision = is_string($revision) && ctype_digit($revision) && (int) $revision > 0 ? (int) $revision : null;
 
         try {
-            service('entryStore')->update((int) $id, ['fields' => json_encode($values, self::JSON_FLAGS)], (int) auth()->user()->id, $revision);
+            service('entryStore')->update((int) $id, ['fields' => json_encode($values, self::JSON_FLAGS), 'status' => $this->request->getPost('status')], (int) auth()->user()->id, $revision);
         } catch (EditConflict $e) {
             // The form keeps what was typed and now names the newer version, so saving again replaces it on purpose.
             $live = service('entryStore')->findArray((int) $id);

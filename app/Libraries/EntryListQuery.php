@@ -2,6 +2,7 @@
 
 namespace App\Libraries;
 
+use App\Data\Entries\EntryStatus;
 use App\Data\Entries\FieldFilters;
 use App\Data\Entries\ScanLimitExceeded;
 use App\Data\Entries\SecretFields;
@@ -9,6 +10,7 @@ use App\Data\EntryStore;
 use App\Fields\FieldTypes;
 use InvalidArgumentException;
 use StarDust\Filter\QueryFilterValidationException;
+use StarDust\Filter\Ast\AndNode;
 use StarDust\Read\SortDirection;
 use StarDust\Read\SortSpec;
 
@@ -58,7 +60,8 @@ final class EntryListQuery
      * @param list<array<string, mixed>> $fields  The model's definition.
      * @param int                        $default The rows per page this user chose.
      *
-     * @return array{q: string, sort: string, dir: 'asc'|'desc', page: int, per: int, trash: bool, filter: array<string, array<string, string>>}
+     * @return array{q: string, sort: string, dir: 'asc'|'desc', page: int, per: int, trash: bool, status: string, filter: array<string, array<string, string>>}
+     *         `status` is `published` or `draft` to list only those entries of a model that keeps drafts, or empty for all.
      */
     public function parse(array $query, array $fields, int $default = 25): array
     {
@@ -82,6 +85,8 @@ final class EntryListQuery
 
         $trash = in_array($query['trash'] ?? null, ['1', 1, true, 'true'], true);
 
+        $status = EntryStatus::isValid($query['status'] ?? null) ? (string) $query['status'] : '';
+
         // A filter is kept only for a filterable field, with an operator that field's type offers and a value.
         $filter = [];
         foreach (is_array($query['f'] ?? null) ? $query['f'] : [] as $id => $conditions) {
@@ -98,13 +103,13 @@ final class EntryListQuery
             }
         }
 
-        return ['q' => $q, 'sort' => $sort, 'dir' => $dir, 'page' => max(1, (int) ($query['page'] ?? 1)), 'per' => $per, 'trash' => $trash, 'filter' => $filter];
+        return ['q' => $q, 'sort' => $sort, 'dir' => $dir, 'page' => max(1, (int) ($query['page'] ?? 1)), 'per' => $per, 'trash' => $trash, 'status' => $status, 'filter' => $filter];
     }
 
     /**
      * Read one page of a model's entries.
      *
-     * @param array{q: string, sort: string, dir: string, page: int, per: int, trash: bool, filter: array<string, array<string, string>>} $request A result of `parse()`.
+     * @param array{q: string, sort: string, dir: string, page: int, per: int, trash: bool, status: string, filter: array<string, array<string, string>>} $request A result of `parse()`.
      *
      * @return array{rows: list<array<string, mixed>>, total: int, matching: int|null, notice: string, error: string}
      *         A row holds `id`, `fields` and the columns `edited_by`, `created_by`, `date_modified`, `date_deleted` and
@@ -116,7 +121,7 @@ final class EntryListQuery
         $empty = ['rows' => [], 'total' => 0, 'matching' => 0, 'notice' => '', 'error' => ''];
 
         try {
-            if ($request['filter'] !== [] && ! $request['trash']) {
+            if (($request['filter'] !== [] || $request['status'] !== '') && ! $request['trash']) {
                 return $this->indexed($modelId, $request) + $empty;
             }
 
@@ -138,8 +143,17 @@ final class EntryListQuery
     private function indexed(int $modelId, array $request): array
     {
         $indexed = $this->store->indexedFields($modelId);
-        $ast     = FieldFilters::parse($request['filter'], $indexed);
+        $ast     = $request['filter'] === [] ? null : FieldFilters::parse($request['filter'], $indexed);
         $notice  = $request['q'] !== '' ? lang('Filterable.noSearchWithField') : '';
+
+        // The status is one more condition, read from the field that carries it in StarDust.
+        if ($request['status'] !== '') {
+            if (! isset($indexed[EntryStatus::FIELD])) {
+                throw new InvalidArgumentException(lang('Entries.statusNotIndexed'));
+            }
+            $scope = FieldFilters::parse([EntryStatus::FIELD => $request['status']], $indexed);
+            $ast   = $ast === null ? $scope : new AndNode([...($ast instanceof AndNode ? $ast->args : [$ast]), ...($scope instanceof AndNode ? $scope->args : [$scope])]);
+        }
 
         $direction = $request['dir'] === 'asc' ? SortDirection::Asc : SortDirection::Desc;
         if ($request['sort'] !== '' && isset($indexed[$request['sort']])) {
@@ -205,6 +219,7 @@ final class EntryListQuery
             'deleted_by'    => $row['deleted_by'] ?? null,
             'date_modified' => $row['date_modified'] ?? null,
             'date_deleted'  => $row['date_deleted'] ?? null,
+            'status'        => $row['status'] ?? EntryStatus::PUBLISHED,
         ];
     }
 }

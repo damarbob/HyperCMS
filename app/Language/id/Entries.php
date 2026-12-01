@@ -108,4 +108,14 @@ return [
     'model'            => 'Model',
     'allModels'        => 'Semua model',
     'searchAll'        => 'Cari di semua entri',
+
+    // Draf, untuk model yang menyimpannya
+    'saveDraft'        => 'Simpan draf',
+    'publish'          => 'Terbitkan',
+    'unpublish'        => 'Tarik dari terbit',
+    'statusColumn'     => 'Status',
+    'statusAll'        => 'Semua',
+    'statusPublished'  => 'Terbit',
+    'statusDraft'      => 'Draf',
+    'statusNotIndexed' => 'Status entri masih diindeks, jadi daftar belum bisa dibatasi pada satu status. Coba lagi sebentar lagi.',
 ];

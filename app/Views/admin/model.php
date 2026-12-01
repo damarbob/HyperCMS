@@ -13,7 +13,7 @@
 $trash  = $request['trash'];
 $count  = (int) $result['total'];
 $hidden = '';
-foreach (['sort' => $request['sort'], 'dir' => $request['sort'] !== '' ? $request['dir'] : '', 'per' => $request['per'] !== 25 ? $request['per'] : '', 'trash' => $trash ? 1 : ''] as $name => $value) {
+foreach (['sort' => $request['sort'], 'dir' => $request['sort'] !== '' ? $request['dir'] : '', 'per' => $request['per'] !== 25 ? $request['per'] : '', 'trash' => $trash ? 1 : '', 'status' => $request['status']] as $name => $value) {
     if ($value !== '') {
         $hidden .= '<input type="hidden" name="' . attr($name) . '" value="' . attr((string) $value) . '">';
     }
@@ -59,6 +59,13 @@ if ($controls !== '') {
         ['label' => lang('Entries.live'), 'href' => $urls['live'], 'current' => ! $trash, 'count' => $trash ? null : $count],
         ['label' => lang('Entries.trash'), 'href' => $urls['bin'], 'current' => $trash],
     ]]) ?>
+    <?php if (! empty($model['has_drafts']) && ! $trash) : ?>
+        <?= ui('segmented', ['label' => lang('Entries.statusColumn'), 'items' => [
+            ['label' => lang('Entries.statusAll'), 'href' => $urls['status'][''], 'current' => $request['status'] === ''],
+            ['label' => lang('Entries.statusPublished'), 'href' => $urls['status']['published'], 'current' => $request['status'] === 'published'],
+            ['label' => lang('Entries.statusDraft'), 'href' => $urls['status']['draft'], 'current' => $request['status'] === 'draft'],
+        ]]) ?>
+    <?php endif ?>
     <?= ui('filterBar', [
         'action'      => $urls['list'],
         'searchLabel' => lang('Entries.searchIn', ['model' => $model['name']]),

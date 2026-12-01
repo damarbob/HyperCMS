@@ -24,6 +24,10 @@ if (! $isNew) {
     $label    = is_string($labelKey) && is_scalar($values[$labelKey] ?? null) && (string) $values[$labelKey] !== '' ? (string) $values[$labelKey] : '#' . $entryId;
     $subtitle = $label;
 }
+// A model that keeps drafts saves with a status. A new entry is published or kept as a draft, a published one is saved as it is or
+// taken back to a draft, and a draft is saved as a draft or published.
+$drafts = ! empty($model['has_drafts']);
+$status = $isNew ? '' : (string) ($entry['status'] ?? 'published');
 $stamp = static fn (?string $value): string => $value === null || $value === '' ? '' : $types->get('datetime')->cell($value, ['id' => 'x', 'type' => 'datetime']);
 ?>
 <div id="entry" class="stack" style="gap: var(--s5)">
@@ -37,7 +41,15 @@ $stamp = static fn (?string $value): string => $value === null || $value === '' 
             <?php if (! $isNew && $can['history']) : ?><?= ui('button', ['label' => lang('Entries.history'), 'href' => base_url('admin/model/' . (int) $model['id'] . '/' . $entryId . '/history'), 'icon' => 'history']) ?><?php endif ?>
             <?php if (! $isNew && $can['create']) : ?><?= ui('button', ['label' => lang('Entries.duplicate'), 'href' => base_url('admin/model/' . (int) $model['id'] . '/' . $entryId . '/duplicate'), 'icon' => 'copy']) ?><?php endif ?>
             <?php if ($isNew && $can['update']) : ?><?= ui('button', ['label' => lang('Entries.createAnother'), 'type' => 'submit', 'attrs' => ['form' => 'entry-form', 'name' => 'then', 'value' => 'new']]) ?><?php endif ?>
-            <?php if ($can['update']) : ?><?= ui('button', ['label' => $isNew ? lang('Entries.create') : lang('Entries.save'), 'type' => 'submit', 'variant' => 'primary', 'attrs' => ['form' => 'entry-form']]) ?><?php endif ?>
+            <?php if ($can['update'] && $drafts) : ?>
+                <?php if ($status === 'published') : ?>
+                    <?= ui('button', ['label' => lang('Entries.unpublish'), 'type' => 'submit', 'attrs' => ['form' => 'entry-form', 'name' => 'status', 'value' => 'draft']]) ?>
+                    <?= ui('button', ['label' => lang('Entries.save'), 'type' => 'submit', 'variant' => 'primary', 'attrs' => ['form' => 'entry-form', 'name' => 'status', 'value' => 'published']]) ?>
+                <?php else : ?>
+                    <?= ui('button', ['label' => lang('Entries.saveDraft'), 'type' => 'submit', 'attrs' => ['form' => 'entry-form', 'name' => 'status', 'value' => 'draft']]) ?>
+                    <?= ui('button', ['label' => lang('Entries.publish'), 'type' => 'submit', 'variant' => 'primary', 'attrs' => ['form' => 'entry-form', 'name' => 'status', 'value' => 'published']]) ?>
+                <?php endif ?>
+            <?php elseif ($can['update']) : ?><?= ui('button', ['label' => $isNew ? lang('Entries.create') : lang('Entries.save'), 'type' => 'submit', 'variant' => 'primary', 'attrs' => ['form' => 'entry-form']]) ?><?php endif ?>
         </div>
     </div>
 
@@ -79,7 +91,12 @@ $stamp = static fn (?string $value): string => $value === null || $value === '' 
                     <?php if ($errors !== []) : ?><span class="muted"><?= esc(lang('Entries.needsAttention', ['count' => count($errors)])) ?></span><?php endif ?>
                     <a class="btn" href="<?= attr($isNew ? $listUrl : base_url('admin/model/' . (int) $model['id'] . '/' . $entryId . '/edit')) ?>"><?= esc(lang('Entries.discard')) ?></a>
                     <?php if ($isNew) : ?><button class="btn" type="submit" name="then" value="new"><?= esc(lang('Entries.createAnother')) ?></button><?php endif ?>
-                    <button class="btn primary" type="submit"><span><?= esc($isNew ? lang('Entries.create') : lang('Entries.save')) ?></span><span class="spin" aria-hidden="true"></span></button>
+                    <?php if ($drafts) : ?>
+                        <button class="btn" type="submit" name="status" value="draft"><?= esc(lang($status === 'published' ? 'Entries.unpublish' : 'Entries.saveDraft')) ?></button>
+                        <button class="btn primary" type="submit" name="status" value="published"><span><?= esc(lang($status === 'published' ? 'Entries.save' : 'Entries.publish')) ?></span><span class="spin" aria-hidden="true"></span></button>
+                    <?php else : ?>
+                        <button class="btn primary" type="submit"><span><?= esc($isNew ? lang('Entries.create') : lang('Entries.save')) ?></span><span class="spin" aria-hidden="true"></span></button>
+                    <?php endif ?>
                 </div>
             <?php endif ?>
         </form>
@@ -89,6 +106,7 @@ $stamp = static fn (?string $value): string => $value === null || $value === '' 
                 <header><h2><?= esc(lang('Entries.details')) ?></h2></header>
                 <dl class="facts" style="padding: var(--s3) var(--s4)">
                     <dt><?= esc(lang('Entries.entryNumber')) ?></dt><dd class="mono"><?= $entryId ?></dd>
+                    <?php if ($drafts) : ?><dt><?= esc(lang('Entries.statusColumn')) ?></dt><dd><?= ui('chip', ['label' => lang($status === 'draft' ? 'Entries.statusDraft' : 'Entries.statusPublished'), 'tone' => $status === 'draft' ? 'warn' : 'ok']) ?></dd><?php endif ?>
                     <dt><?= esc(lang('Entries.createdOn')) ?></dt><dd><?= $stamp($entry['created_at'] ?? null) ?></dd>
                     <dt><?= esc(lang('Entries.createdBy')) ?></dt><dd><?= esc((string) ($entry['created_by'] ?? '')) ?></dd>
                     <dt><?= esc(lang('Entries.editedOn')) ?></dt><dd><?= $stamp($entry['date_modified'] ?? null) ?></dd>

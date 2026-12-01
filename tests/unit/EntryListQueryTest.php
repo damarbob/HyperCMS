@@ -36,7 +36,17 @@ final class EntryListQueryTest extends CIUnitTestCase
     {
         $request = $this->query->parse([], $this->fields);
 
-        $this->assertSame(['q' => '', 'sort' => '', 'dir' => 'desc', 'page' => 1, 'per' => 25, 'trash' => false, 'filter' => []], $request);
+        $this->assertSame(['q' => '', 'sort' => '', 'dir' => 'desc', 'page' => 1, 'per' => 25, 'trash' => false, 'status' => '', 'filter' => []], $request);
+    }
+
+    public function testTheStatusIsPublishedOrDraftAndAnythingElseMeansAll(): void
+    {
+        $this->assertSame('draft', $this->query->parse(['status' => 'draft'], $this->fields)['status']);
+        $this->assertSame('published', $this->query->parse(['status' => 'published'], $this->fields)['status']);
+
+        foreach (['', 'Draft', 'archived', ['draft']] as $bad) {
+            $this->assertSame('', $this->query->parse(['status' => $bad], $this->fields)['status'], json_encode($bad));
+        }
     }
 
     public function testASortIsKeptOnlyForAColumnOrAFieldThatCanBeSorted(): void

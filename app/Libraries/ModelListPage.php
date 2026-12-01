@@ -36,7 +36,11 @@ final class ModelListPage
     {
         $fields  = $this->definition((string) ($model['fields'] ?? ''));
         $request = $this->query->parse($input, $fields, $defaultPerPage);
-        $result  = $this->query->run((int) $model['id'], $request);
+        // Only a model that keeps drafts has a status to list by.
+        if (empty($model['has_drafts'])) {
+            $request['status'] = '';
+        }
+        $result = $this->query->run((int) $model['id'], $request);
 
         $labelField = is_string($model['label_field'] ?? null) && $model['label_field'] !== '' ? $model['label_field'] : null;
         $base       = base_url('admin/model/' . (int) $model['id']);
@@ -66,6 +70,9 @@ final class ModelListPage
             }
             $columns[] = $this->withSort($column, (string) $field['id'], $this->query->sortable($field), $request, $base);
         }
+        if (! empty($model['has_drafts']) && ! $request['trash']) {
+            $columns[] = ['key' => '__status', 'label' => lang('Entries.statusColumn')];
+        }
         $columns[] = $this->withSort(['key' => '__edited', 'label' => lang($request['trash'] ? 'Entries.deleted' : 'Entries.edited')], $request['trash'] ? '' : 'date_modified', ! $request['trash'], $request, $base);
 
         $rows = [];
@@ -93,7 +100,12 @@ final class ModelListPage
                 'restore' => $base . '/restore',
                 'purgeSelected' => $base . '/purge-selected',
                 'live'    => $this->url($base, $request, ['trash' => false, 'page' => 1, 'sort' => '', 'f' => []]),
-                'bin'     => $this->url($base, $request, ['trash' => true, 'page' => 1, 'sort' => '', 'f' => []]),
+                'bin'     => $this->url($base, $request, ['trash' => true, 'page' => 1, 'sort' => '', 'f' => [], 'status' => '']),
+                'status'  => [
+                    ''          => $this->url($base, $request, ['page' => 1, 'status' => '']),
+                    'published' => $this->url($base, $request, ['page' => 1, 'status' => 'published']),
+                    'draft'     => $this->url($base, $request, ['page' => 1, 'status' => 'draft']),
+                ],
             ],
             'labelField' => $labelField,
         ];
@@ -157,6 +169,9 @@ final class ModelListPage
         }
         if ($values['trash']) {
             $query['trash'] = 1;
+        }
+        if (($values['status'] ?? '') !== '') {
+            $query['status'] = $values['status'];
         }
         if ($values['filter'] !== []) {
             $query['f'] = $values['filter'];
@@ -247,6 +262,10 @@ final class ModelListPage
         $stamp = $request['trash'] ? $row['date_deleted'] : $row['date_modified'];
         $by    = $request['trash'] ? $row['deleted_by'] : $row['edited_by'];
         $date  = $this->types->get('datetime')->cell($stamp, ['id' => '__edited', 'type' => 'datetime']);
+        if (! empty($model['has_drafts']) && ! $request['trash']) {
+            $draft = ($row['status'] ?? 'published') === 'draft';
+            $cells['__status'] = ui('chip', ['label' => lang($draft ? 'Entries.statusDraft' : 'Entries.statusPublished'), 'tone' => $draft ? 'warn' : 'ok']);
+        }
         $cells['__edited'] = $date . ($by !== null && $by !== '' ? ' <span class="muted">' . esc(lang('Entries.by', ['name' => (string) $by])) . '</span>' : '');
 
         return [
