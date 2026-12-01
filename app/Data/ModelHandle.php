@@ -2,6 +2,8 @@
 
 namespace App\Data;
 
+use CodeIgniter\Database\BaseConnection;
+
 /**
  * The handle of a model, a short readable name such as `articles` that stands for its numeric id wherever a person or
  * a program has to type it. The id keeps working, and a handle is optional until the model is saved once.
@@ -35,6 +37,25 @@ final class ModelHandle
         }
 
         return rtrim(substr($handle, 0, self::MAX), '-_');
+    }
+
+    /**
+     * Give every model that has no handle one from its name. Trashed models are included, since the unique index covers them too.
+     *
+     * @return int How many models got a handle.
+     */
+    public static function backfill(BaseConnection $db): int
+    {
+        $taken = array_column($db->table('hyper_models')->select('handle')->where('handle IS NOT NULL', null, false)->get()->getResultArray(), 'handle');
+        $rows  = $db->table('hyper_models')->select('id, name')->where('handle', null)->orderBy('id')->get()->getResultArray();
+
+        foreach ($rows as $row) {
+            $handle  = self::unique(self::fromName((string) $row['name']), $taken);
+            $taken[] = $handle;
+            $db->table('hyper_models')->where('id', (int) $row['id'])->update(['handle' => $handle]);
+        }
+
+        return count($rows);
     }
 
     /**

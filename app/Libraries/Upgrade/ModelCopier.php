@@ -2,6 +2,7 @@
 
 namespace App\Libraries\Upgrade;
 
+use App\Data\ModelHandle;
 use CodeIgniter\Database\BaseConnection;
 use StarDust\Schema\FieldDefinition;
 use StarDust\StarDust;
@@ -51,6 +52,11 @@ final class ModelCopier
             WHERE NOT EXISTS (SELECT 1 FROM hyper_models h WHERE h.id = m.id)'
         );
         $models = $this->db->affectedRows();
+
+        // The migrations ran before this copy, so the models it adds have no handle yet.
+        if ($models > 0 && $this->db->fieldExists('handle', 'hyper_models')) {
+            ModelHandle::backfill($this->db);
+        }
 
         $this->db->transComplete();
         if (! $this->db->transStatus()) {

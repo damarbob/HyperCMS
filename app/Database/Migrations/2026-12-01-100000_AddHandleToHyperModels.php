@@ -26,7 +26,7 @@ class AddHandleToHyperModels extends Migration
             ]);
         }
 
-        $this->backfill();
+        ModelHandle::backfill($this->db);
 
         $table = $this->db->prefixTable('hyper_models');
         $index = $this->db->query('SHOW INDEX FROM ' . $table . ' WHERE Key_name = ?', ['hyper_models_handle'])->getNumRows();
@@ -41,22 +41,6 @@ class AddHandleToHyperModels extends Migration
             if ($this->db->fieldExists($column, 'hyper_models')) {
                 $this->forge->dropColumn('hyper_models', $column);
             }
-        }
-    }
-
-    /**
-     * A handle for each model without one, trashed models included since the index covers them too.
-     */
-    private function backfill(): void
-    {
-        $table = $this->db->table('hyper_models');
-        $taken = array_column($table->select('handle')->where('handle IS NOT NULL', null, false)->get()->getResultArray(), 'handle');
-
-        $rows = $this->db->table('hyper_models')->select('id, name')->where('handle', null)->orderBy('id')->get()->getResultArray();
-        foreach ($rows as $row) {
-            $handle  = ModelHandle::unique(ModelHandle::fromName((string) $row['name']), $taken);
-            $taken[] = $handle;
-            $this->db->table('hyper_models')->where('id', (int) $row['id'])->update(['handle' => $handle]);
         }
     }
 }
