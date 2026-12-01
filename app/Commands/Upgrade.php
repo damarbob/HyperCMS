@@ -215,6 +215,9 @@ class Upgrade extends BaseCommand
             CLI::error("{$result['unwritten']} live entries still have no StarDust entry.");
             $failed = true;
         }
+        if ($result['newer'] > 0) {
+            CLI::write("{$result['newer']} live entries were saved after the copy, so the old tables cannot check them.", 'yellow');
+        }
         if ($result['leftBehind'] > 0) {
             CLI::write("{$result['leftBehind']} live entries of the old tables were left behind, because they have no saved version or no model.", 'yellow');
         }
