@@ -74,6 +74,8 @@ class EntryRows
             'created_by'    => $entry['created_by'],
             'edited_by'     => $entry['edited_by'],
             'deleted_by'    => $entry['deleted_by'],
+            // Only an entry of a model that keeps drafts can be anything but published.
+            'status'        => $entry['status'] ?? 'published',
         ];
     }
 
