@@ -21,7 +21,7 @@ final class Steps
     /**
      * The number of the last step. A new step raises it, and a test checks it against the list.
      */
-    public const LATEST = 6;
+    public const LATEST = 7;
 
     /**
      * @return list<ConversionStep>
@@ -38,6 +38,7 @@ final class Steps
             new ConvertPermissions($db),
             new ConvertFiles($db, new FileLinks(), $engine, new WriteVersions($db), service('files'), rtrim(FCPATH, '/\\')),
             new ConvertPaging($db, service('modelStore'), service('modules'), service('settings'), $engine, new WriteVersions($db)),
+            new SplitPaging($db, service('modelStore'), service('modules'), service('settings'), $engine, service('entryStore'), service('grants'), new WriteVersions($db)),
         ];
     }
 }
