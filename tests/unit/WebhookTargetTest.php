@@ -1,0 +1,97 @@
+<?php
+
+use App\Data\Webhooks\Target;
+use CodeIgniter\Test\CIUnitTestCase;
+
+/**
+ * Where a webhook may be sent, with no network.
+ *
+ * @internal
+ */
+final class WebhookTargetTest extends CIUnitTestCase
+{
+    /**
+     * @param list<string> $ips
+     */
+    private function resolving(array $ips): Closure
+    {
+        return static fn (string $host): array => $ips;
+    }
+
+    private function refused(string $url, ?Closure $resolver = null, bool $allowPrivate = false): bool
+    {
+        try {
+            Target::check($url, $allowPrivate, $resolver ?? $this->resolving(['93.184.216.34']));
+        } catch (InvalidArgumentException) {
+            return true;
+        }
+
+        return false;
+    }
+
+    public function testAPublicAddressIsAcceptedWithTheIpThatWasChecked(): void
+    {
+        $target = Target::check('https://hooks.example.com/in', false, $this->resolving(['93.184.216.34', '93.184.216.35']));
+
+        $this->assertSame(['scheme' => 'https', 'host' => 'hooks.example.com', 'port' => 443, 'ip' => '93.184.216.34'], $target);
+        $this->assertSame(80, Target::check('http://hooks.example.com', false, $this->resolving(['93.184.216.34']))['port']);
+        $this->assertSame(8443, Target::check('https://hooks.example.com:8443/x', false, $this->resolving(['93.184.216.34']))['port']);
+    }
+
+    public function testOnlyHttpAndHttpsAddressesWithAHostAreAccepted(): void
+    {
+        foreach (['', 'ftp://example.com/x', 'file:///etc/passwd', 'gopher://example.com', 'example.com/hook', '//example.com', 'https://', 'javascript:alert(1)', str_repeat('a', 501)] as $url) {
+            $this->assertTrue($this->refused($url), $url);
+        }
+    }
+
+    public function testAnAddressWithANameAndAPasswordIsRefused(): void
+    {
+        $this->assertTrue($this->refused('https://user:pass@hooks.example.com/in'));
+        $this->assertTrue($this->refused('https://user@hooks.example.com/in'));
+    }
+
+    public function testAPortOutOfRangeIsRefused(): void
+    {
+        $this->assertTrue($this->refused('https://hooks.example.com:0/in'));
+        $this->assertTrue($this->refused('https://hooks.example.com:70000/in'));
+    }
+
+    public function testEveryAddressOnTheServersOwnNetworkIsRefused(): void
+    {
+        $private = [
+            '127.0.0.1', '127.1.2.3', '10.0.0.5', '172.16.0.1', '172.31.255.254', '192.168.1.10', '169.254.169.254', '0.0.0.0',
+            '100.64.0.1', '100.127.255.254', '::1', '::', 'fe80::1', 'fc00::1', 'fd12:3456::1', '::ffff:10.0.0.1', '::ffff:127.0.0.1',
+        ];
+
+        foreach ($private as $ip) {
+            $host = str_contains($ip, ':') ? '[' . $ip . ']' : $ip;
+            $this->assertTrue($this->refused('http://' . $host . '/hook'), 'a literal ' . $ip);
+            $this->assertTrue($this->refused('https://hooks.example.com/hook', $this->resolving([$ip])), 'a name that leads to ' . $ip);
+        }
+    }
+
+    public function testControlsThePublicAddressesJustOutsideThoseRangesAreAccepted(): void
+    {
+        foreach (['8.8.8.8', '172.15.255.255', '172.32.0.1', '100.63.255.255', '100.128.0.1', '11.0.0.1', '2606:4700:4700::1111'] as $ip) {
+            $this->assertTrue(Target::isPublic($ip), $ip);
+        }
+    }
+
+    public function testOneBadAddressAmongPublicOnesRefusesTheName(): void
+    {
+        $this->assertTrue($this->refused('https://hooks.example.com/in', $this->resolving(['93.184.216.34', '10.0.0.5'])));
+    }
+
+    public function testAnAddressThatLeadsNowhereIsRefused(): void
+    {
+        $this->assertTrue($this->refused('https://hooks.example.com/in', $this->resolving([])));
+    }
+
+    public function testAPrivateAddressIsAllowedOnlyWhenTheSiteSaysSo(): void
+    {
+        $this->assertTrue($this->refused('http://10.0.0.5/hook'));
+        $this->assertSame('10.0.0.5', Target::check('http://10.0.0.5/hook', true)['ip']);
+        $this->assertFalse($this->refused('http://localhost:8080/hook', $this->resolving(['127.0.0.1']), true));
+    }
+}
