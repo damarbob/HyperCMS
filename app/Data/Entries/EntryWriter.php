@@ -397,7 +397,9 @@ class EntryWriter
             $fields = $this->fieldsOf($current['fields'] ?? null, $this->filterableKinds((int) $entry['model_id']));
 
             $live =$entry['sd_entry_id'] !== null ? $this->engine()->get((int) $entry['sd_entry_id']) : null;
-            if ($live !== null && EntryStatus::strip($live) == $fields) {
+            // A save that changed only the status leaves the same fields, so the status is compared as well.
+            $sameStatus = empty($entry['has_drafts']) || ($live[EntryStatus::FIELD] ?? null) === $this->statusOf($entry);
+            if ($live !== null && $sameStatus && EntryStatus::strip($live) == $fields) {
                 $db->table('hyper_entry_revisions')->where('id', (int) $current['id'])->update(['fields' => null]);
                 $this->versions()->bump([(int) $entry['model_id']]);
 

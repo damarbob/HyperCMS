@@ -537,6 +537,44 @@ final class EntryWriteStepsTest extends CIUnitTestCase
         $this->assertSame(['title' => 'Soon', 'hyper_status' => 'draft'], $this->live($id));
     }
 
+    public function testRepairFinishesASaveThatChangedOnlyTheStatus(): void
+    {
+        $id = $this->writer->create(['model_id' => $this->draftModel(), 'fields' => '{"title":"Same"}'], 1);
+        $this->engine->failing['update'] = 'before';
+
+        try {
+            $this->writer->update($id, ['fields' => '{"title":"Same"}', 'status' => 'draft'], 1);
+            $this->fail('The update should have failed.');
+        } catch (RuntimeException) {
+        }
+
+        $this->assertSame('draft', $this->entry($id)['status'], 'Step 1 wrote the status of the entry.');
+        $this->assertSame('published', $this->live($id)['hyper_status'], 'StarDust still holds the old one.');
+
+        $report = $this->repair->run(0);
+
+        $this->assertSame(1, $report['rewritten'], 'The same fields are not enough to clear the save.');
+        $this->assertSame(0, $report['cleared']);
+        $this->assertSame('draft', $this->live($id)['hyper_status']);
+    }
+
+    public function testRepairStillClearsASaveThatDiedAfterStarDustHadItWithTheStatus(): void
+    {
+        $id = $this->writer->create(['model_id' => $this->draftModel(), 'fields' => '{"title":"Same"}'], 1);
+        $this->engine->failing['update'] = 'after';
+
+        try {
+            $this->writer->update($id, ['fields' => '{"title":"Same"}', 'status' => 'draft'], 1);
+        } catch (RuntimeException) {
+        }
+
+        $report = $this->repair->run(0);
+
+        $this->assertSame(1, $report['cleared'], 'control: StarDust has the payload and the status, so nothing is written again');
+        $this->assertSame(0, $report['rewritten']);
+        $this->assertSame('draft', $this->live($id)['hyper_status']);
+    }
+
     public function testCleaningAModelThatTakesToDraftsGivesEveryEntryItsStatus(): void
     {
         $id = $this->writer->create(['model_id' => $this->modelId, 'fields' => '{"title":"Old"}'], 1);
