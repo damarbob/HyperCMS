@@ -230,6 +230,9 @@
   .bare-sheet .code { white-space: pre-wrap; overflow-wrap: anywhere; }
   .checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); font-size: var(--t-sm); }
   .checklist li { display: flex; gap: var(--s3); align-items: center; }
+  /* A plain list in a bare page keeps its bullets inside the text column, since base.css takes the indent away. */
+  .bare-sheet ul:not([class]) { padding-left: var(--s5); }
+  .bare-sheet ul:not([class]) li + li { margin-top: var(--s1); }
 
   .facts { display: grid; grid-template-columns: auto 1fr; gap: 8px var(--s3); font-size: var(--t-sm); margin: 0; }
   .facts dt { color: var(--ink-3); }
