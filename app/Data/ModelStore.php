@@ -55,19 +55,22 @@ class ModelStore
     public function create(array $data, int $userId): int
     {
         $this->definition($data);
-        $db  = $this->db();
-        $now = $this->now();
+        $handle = $this->handleFor($data, null);
+        $db     = $this->db();
+        $now    = $this->now();
 
         // The HyperCMS rows come first. StarDust cannot join this transaction, so the model exists in
         // HyperCMS before it is registered there, and a failed registration is finished by hyper:repair.
-        $id = $this->transact(function () use ($db, $data, $userId, $now): int {
+        $id = $this->transact(function () use ($db, $data, $handle, $userId, $now): int {
             $db->table('hyper_models')->insert([
                 'name'          => (string) ($data['name'] ?? ''),
+                'handle'        => $handle,
                 'fields'        => $data['fields'],
                 'group'         => $data['group'] ?? null,
                 'icon'          => $data['icon'] ?? null,
                 'user_groups'   => $data['user_groups'] ?? null,
                 'label_field'   => $data['label_field'] ?? null,
+                'slug_field'    => $data['slug_field'] ?? null,
                 'creator_id'    => $userId,
                 'editor_id'     => $userId,
                 'created_at'    => $now,
@@ -100,13 +103,15 @@ class ModelStore
             throw new LookupException("Model $id does not exist.");
         }
 
+        $handle = $this->handleFor($data, $id);
+
         $this->grantAccess($id, $data);
 
-        $this->locks()->run(NamedLock::forModel($id), function () use ($id, $data, $userId): void {
+        $this->locks()->run(NamedLock::forModel($id), function () use ($id, $data, $handle, $userId): void {
             $db  = $this->db();
             $now = $this->now();
 
-            $this->transact(function () use ($db, $id, $data, $userId, $now): void {
+            $this->transact(function () use ($db, $id, $data, $handle, $userId, $now): void {
                 $db->table('hyper_model_revisions')->insert($this->revision($id, $data, $userId, $now));
                 $db->table('hyper_models')->where('id', $id)->update([
                     'name'                => (string) ($data['name'] ?? ''),
@@ -117,7 +122,9 @@ class ModelStore
                     'current_revision_id' => (int) $db->insertID(),
                     'editor_id'           => $userId,
                     'updated_at'          => $now,
-                ] + (array_key_exists('label_field', $data) ? ['label_field' => $data['label_field']] : []));
+                ] + (array_key_exists('label_field', $data) ? ['label_field' => $data['label_field']] : [])
+                  + (array_key_exists('slug_field', $data) ? ['slug_field' => $data['slug_field']] : [])
+                  + ($handle !== null ? ['handle' => $handle] : []));
             });
 
             // A field removed in the editor stays registered, so the values old entries hold for it survive.
@@ -403,7 +410,9 @@ class ModelStore
                 'm.deleted_at AS date_deleted',
                 'm.name',
                 'm.fields',
+                'm.handle',
                 'm.label_field',
+                'm.slug_field',
                 'm.group',
                 'm.user_groups',
                 'm.icon',
@@ -659,6 +668,51 @@ class ModelStore
         if ($failed !== null) {
             throw $failed;
         }
+    }
+
+    /**
+     * Whether a handle belongs to a model already. A trashed model keeps its handle until it is deleted for good.
+     *
+     * @param int|null $exceptId A model that may hold it, the one being saved.
+     */
+    public function handleTaken(string $handle, ?int $exceptId = null): bool
+    {
+        $builder = $this->db()->table('hyper_models')->where('handle', $handle);
+        if ($exceptId !== null) {
+            $builder->where('id !=', $exceptId);
+        }
+
+        return $builder->countAllResults() > 0;
+    }
+
+    /**
+     * The handle a save writes. A new model with no handle gets one from its name. A saved model with no handle keeps the
+     * one it has, so the handle never changes by accident, and null means leave it as it is.
+     *
+     * @param int|null $modelId The model being saved, or null for a new one.
+     */
+    private function handleFor(array $data, ?int $modelId): ?string
+    {
+        $handle = trim((string) ($data['handle'] ?? ''));
+
+        if ($handle === '') {
+            if ($modelId !== null) {
+                return null;
+            }
+
+            $taken = array_column($this->db()->table('hyper_models')->select('handle')->where('handle IS NOT NULL', null, false)->get()->getResultArray(), 'handle');
+
+            return ModelHandle::unique(ModelHandle::fromName((string) ($data['name'] ?? '')), $taken);
+        }
+
+        if (! ModelHandle::isValid($handle)) {
+            throw new InvalidArgumentException(lang('Models.handleInvalid'));
+        }
+        if ($this->handleTaken($handle, $modelId)) {
+            throw new InvalidArgumentException(lang('Models.handleTaken', ['handle' => $handle]));
+        }
+
+        return $handle;
     }
 
     /**

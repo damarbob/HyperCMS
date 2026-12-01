@@ -86,6 +86,8 @@ return [
     'checkDefault'         => 'The default value of "{id}" does not fit. {message}',
     'checkLabelType'       => 'The field "{field}" cannot name the entries, because it does not hold one plain value.',
     'checkLabelMissing'    => 'The field "{field}" that names the entries does not exist.',
+    'checkSlugType'        => 'The field "{field}" cannot be the slug, because it must be a text field that is filterable.',
+    'checkSlugMissing'     => 'The field "{field}" that holds the slug does not exist.',
 
     // The builder page
     'starterTitle'        => 'Title',
@@ -107,6 +109,13 @@ return [
     'detailsNameHelp'     => 'What people see in the menu and in lists of models.',
     'detailsGroupHelp'    => 'Optional. Models with the same group are listed together in the menu.',
     'detailsIcon'         => 'Icon',
+    'detailsHandle'       => 'Handle',
+    'detailsHandleHelp'   => 'A short name for this model, such as articles. It takes the place of the number of the model where a name is typed. Lowercase letters, digits, dashes and underscores, starting with a letter. Leave it empty to keep the current one or have one made from the name.',
+    'detailsSlugField'    => 'Slug field',
+    'detailsSlugFieldHelp' => 'Optional. The text field whose value names an entry in a URL. Only filterable text fields are listed, so mark one filterable and save first.',
+    'detailsSlugNone'     => 'None',
+    'handleInvalid'       => 'A handle starts with a lowercase letter and holds only lowercase letters, digits, dashes and underscores, up to 64 characters.',
+    'handleTaken'         => 'The handle "{handle}" is used by another model.',
     'detailsIconKept'     => 'This model keeps its own icon until you pick another one:',
     'accessTitle'       => 'Who can use this model',
     'accessHelp'        => 'Tick what each role may do with the entries of this model. Anything other than reading also lets the role read.',

@@ -6,6 +6,7 @@ use App\Controllers\AdminController;
 use App\Data\Abilities;
 use App\Data\IndexingFailed;
 use App\Data\ModelGrants;
+use App\Data\ModelHandle;
 use App\Data\Permissions;
 use App\Fields\DefinitionCheck;
 use App\Fields\FieldCatalog;
@@ -143,6 +144,16 @@ class Models extends AdminController
             }
         }
 
+        // An empty handle is fine, since the store keeps the current one or makes one from the name.
+        $handle = trim((string) ($post['handle'] ?? ''));
+        if ($handle !== '') {
+            if (! ModelHandle::isValid($handle)) {
+                $errors['handle'][] = lang('Models.handleInvalid');
+            } elseif (service('modelStore')->handleTaken($handle, $modelId)) {
+                $errors['handle'][] = lang('Models.handleTaken', ['handle' => $handle]);
+            }
+        }
+
         $decoded = json_decode((string) ($post['fields'] ?? ''), true);
         $fields  = [];
         if (json_last_error() !== JSON_ERROR_NONE) {
@@ -163,6 +174,11 @@ class Models extends AdminController
             if ($note !== null) {
                 $errors['general'][] = $note;
             }
+
+            $note = $check->checkSlugField((string) ($post['slug_field'] ?? ''), $fields);
+            if ($note !== null) {
+                $errors['slug_field'][] = $note;
+            }
         }
 
         $data = [
@@ -172,6 +188,8 @@ class Models extends AdminController
             'access'      => $this->accessFrom($post['access'] ?? null, $modelId),
             'fields'      => json_encode($fields, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'label_field' => ($post['label_field'] ?? '') === '' ? null : (string) $post['label_field'],
+            'handle'      => $handle,
+            'slug_field'  => ($post['slug_field'] ?? '') === '' ? null : (string) $post['slug_field'],
         ];
 
         return [$data, $fields, $errors];
@@ -259,6 +277,8 @@ class Models extends AdminController
             'name'        => (string) ($data['name'] ?? ''),
             'group'       => (string) ($data['group'] ?? ''),
             'icon'        => (string) ($data['icon'] ?? ''),
+            'handle'      => (string) ($data['handle'] ?? ''),
+            'slug_field'  => (string) ($data['slug_field'] ?? ''),
             'access'      => is_array($data['access'] ?? null) ? $data['access'] : [],
         ];
     }
@@ -310,8 +330,18 @@ class Models extends AdminController
             'name'   => $typed['name'] ?? (string) ($model['name'] ?? ''),
             'group'  => $typed['group'] ?? (string) ($model['group'] ?? ''),
             'icon'   => $typed['icon'] ?? (string) ($model['icon'] ?? ''),
+            'handle' => $typed['handle'] ?? (string) ($model['handle'] ?? ''),
+            'slug_field' => $typed['slug_field'] ?? (string) ($model['slug_field'] ?? ''),
             'access' => $access,
         ];
+
+        // The slug can be any filterable plain text field, and the one chosen stays listed even when it no longer fits.
+        $slugChoices = [];
+        foreach ($fields as $field) {
+            if (is_array($field) && is_string($field['id'] ?? null) && ($field['id'] === $values['slug_field'] || DefinitionCheck::canBeSlug($field))) {
+                $slugChoices[$field['id']] = (string) ($field['label'] ?? $field['id']);
+            }
+        }
 
         $models = [];
         foreach ($names as $modelId => $name) {
@@ -347,6 +377,7 @@ class Models extends AdminController
             'model'   => $model,
             'id'      => $id,
             'values'  => $values,
+            'slugChoices' => $slugChoices,
             'roles'   => $roles,
             'payload' => $payload,
             'errors'  => $errors,
