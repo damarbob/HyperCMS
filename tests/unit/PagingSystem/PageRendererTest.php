@@ -6,6 +6,7 @@ use CodeIgniter\Test\CIUnitTestCase;
 use PagingSystem\Config\PagingSystem as PagingConfig;
 use PagingSystem\Libraries\PageRenderer;
 use PagingSystem\Libraries\Pages;
+use PagingSystem\Libraries\SiteSettings;
 
 /**
  * How a page is put together from the page, its parts, the assets and the meta tags, and the small rules around it: which
@@ -84,6 +85,46 @@ final class PageRendererTest extends CIUnitTestCase
         $this->assertStringContainsString('nav{x:1}', $html, 'The CSS of a part is in the head too.');
         $this->assertLessThan(strpos($html, '<p>Body</p>'), strpos($html, '<nav>Menu</nav>'), 'A header comes before the page.');
         $this->assertGreaterThan(strpos($html, '<p>Body</p>'), strpos($html, '<footer>End</footer>'), 'A footer comes after it.');
+    }
+
+    public function testTheSettingsOfTheSiteGoIntoTheHeadOfAPage(): void
+    {
+        $page = $this->entry(5, [Pages::HOOK => Pages::MAIN, Pages::TITLE => 'About', Pages::HTML => '<p>x</p>', Pages::CSS => '.page{c:1}']);
+        $meta = [['name' => 'author', 'content' => 'Old'], ['name' => 'robots', 'content' => 'all']];
+        $site = new SiteSettings(null, null, 'id', '{title} | Acme', 'About Acme.', [['name' => 'Author', 'content' => 'New']], '<style>.head{c:1}</style>');
+
+        $html = (new PageRenderer($this->source($page, [], [], $meta), $site))->render('about', [])['html'];
+
+        $this->assertStringContainsString('<html lang="id">', $html);
+        $this->assertStringContainsString('<title>About | Acme</title>', $html);
+        $this->assertStringContainsString('content="New"', $html);
+        $this->assertStringNotContainsString('content="Old"', $html, 'A tag of the settings replaces one of the meta model.');
+        $this->assertStringContainsString('content="all"', $html);
+        $this->assertStringContainsString('<meta name="description" content="About Acme.">', $html);
+        $this->assertLessThan(strpos($html, '.page{c:1}'), strpos($html, '.head{c:1}'), 'The page wins over the head code.');
+        $this->assertLessThan(strpos($html, '</head>'), strpos($html, '.head{c:1}'));
+    }
+
+    public function testTheDescriptionOfTheSiteGivesWayToTheOneOfAPage(): void
+    {
+        $page = $this->entry(5, [Pages::HOOK => Pages::MAIN, Pages::TITLE => 'T', Pages::HTML => '<meta name="Description" content="Own."><p>x</p>']);
+        $site = new SiteSettings(description: 'Of the site.');
+
+        $html = (new PageRenderer($this->source($page), $site))->render('about', [])['html'];
+
+        $this->assertStringContainsString('content="Own."', $html);
+        $this->assertStringNotContainsString('Of the site.', $html);
+    }
+
+    public function testASiteWithNoSettingsIsServedAsItWas(): void
+    {
+        $page = $this->entry(5, [Pages::HOOK => Pages::MAIN, Pages::TITLE => 'T', Pages::HTML => '<p>x</p>']);
+
+        $html = (new PageRenderer($this->source($page)))->render('about', [])['html'];
+
+        $this->assertStringNotContainsString('lang=', $html);
+        $this->assertStringNotContainsString('description', $html);
+        $this->assertStringContainsString('<title>T</title>', $html);
     }
 
     public function testTheCssOfThePageComesAfterTheCssOfEveryPartWhateverTheIds(): void
