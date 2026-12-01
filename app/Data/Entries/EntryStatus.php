@@ -40,7 +40,8 @@ final class EntryStatus
     }
 
     /**
-     * The fields with the status written into them, for StarDust.
+     * The fields with the status written into them, for StarDust. A status already there keeps its place, so rewriting a
+     * payload that holds the right one changes nothing.
      *
      * @param array<string, mixed> $fields
      *
@@ -48,6 +49,8 @@ final class EntryStatus
      */
     public static function with(array $fields, string $status): array
     {
-        return [...self::strip($fields), self::FIELD => $status];
+        $fields[self::FIELD] = $status;
+
+        return $fields;
     }
 }

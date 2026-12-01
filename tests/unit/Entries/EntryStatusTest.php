@@ -31,5 +31,6 @@ final class EntryStatusTest extends CIUnitTestCase
     {
         $this->assertSame(['title' => 'A', 'hyper_status' => 'draft'], EntryStatus::with(['title' => 'A'], 'draft'));
         $this->assertSame(['title' => 'A', 'hyper_status' => 'published'], EntryStatus::with(['title' => 'A', 'hyper_status' => 'draft'], 'published'));
+        $this->assertSame(['hyper_status' => 'draft', 'title' => 'A'], EntryStatus::with(['hyper_status' => 'draft', 'title' => 'A'], 'draft'), 'a status that is there keeps its place');
     }
 }
