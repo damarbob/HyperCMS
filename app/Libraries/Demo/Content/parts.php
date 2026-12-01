@@ -1,6 +1,6 @@
 <?php
 
-// The parts that sit on every page of the demo site, and its meta tags.
+// The header and the footer of the demo site, and the settings it carries on every page.
 //
 // The mark is the Hyper mark of the admin, an H drawn as a constellation, in a round tile. Each copy gets its own gradient id,
 // since a page that holds the mark twice must not hold one id twice.
@@ -60,14 +60,16 @@ HTML,
         </ul>
       </div>
     </div>
-    <div class="foot-fine">&copy; 2025 PT. Konstelasi Teknologi Internasional. Released under the Apache License, Version 2.0. This site is made with the Paging System of HyperCMS.</div>
+    <div class="foot-fine">&copy; 2025 PT. Konstelasi Teknologi Internasional. Released under the Apache License, Version 2.0. This site is made with the Pages module of HyperCMS.</div>
   </div>
 </footer>
 HTML,
 
-    'meta' => [
-        ['description', 'HyperCMS is an open source content management system built on PHP 8 and CodeIgniter 4. You describe content as models and fields, and the entry form and the token API follow from that description.'],
-        ['author', 'PT. Konstelasi Teknologi Internasional'],
-        ['theme-color', '#f6f6f6'],
+    'settings' => [
+        'description' => 'HyperCMS is an open source content management system built on PHP 8 and CodeIgniter 4. You describe content as models and fields, and the entry form and the token API follow from that description.',
+        'meta'        => [
+            ['name' => 'author', 'content' => 'PT. Konstelasi Teknologi Internasional'],
+            ['name' => 'theme-color', 'content' => '#f6f6f6'],
+        ],
     ],
 ];

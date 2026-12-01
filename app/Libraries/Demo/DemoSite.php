@@ -6,21 +6,23 @@ use App\Data\Abilities;
 use App\Data\EntryStore;
 use App\Data\Files;
 use App\Data\ModelStore;
+use App\Data\WriteVersions;
 use App\Modules\Blueprints;
 use App\Modules\Modules;
 use InvalidArgumentException;
+use PagingSystem\Libraries\SiteSettings;
 use RuntimeException;
 
 /**
- * Fills a site with a demo of HyperCMS made with the Paging System. It writes through the same classes the admin uses, so the
+ * Fills a site with a demo of HyperCMS made with the Pages module. It writes through the same classes the admin uses, so the
  * models, the entries and the stored file are what a person would have made by hand.
  *
  * The pages sit in `Content/`. Each file returns a title, an address and the HTML of the page, and the stylesheet that every page
- * loads is stored in the media library and listed in the asset model. A page is also given project data, which is what the visual
- * editor opens, so that the editor shows the page and not a blank canvas.
+ * loads is stored in the media library and listed in the asset model. A page and a part are also given project data, which is what
+ * the visual editor opens, so that the editor shows them and not a blank canvas.
  *
  * A seed refuses a site whose page model holds entries. A refresh writes the same content over a site that was seeded before, by
- * finding each entry again from its address, its attachment or its name, so a changed design reaches the site
+ * finding each entry again from its address or its name, so a changed design reaches the site
  * without a second copy of anything.
  */
 final class DemoSite
@@ -64,7 +66,7 @@ final class DemoSite
     /**
      * @return list<string> What was made, one line each.
      *
-     * @throws InvalidArgumentException When the Paging System is not active.
+     * @throws InvalidArgumentException When the Pages module is not active.
      * @throws RuntimeException         When the page model already holds entries.
      */
     public function seed(): array
@@ -91,24 +93,25 @@ final class DemoSite
      */
     private function write(): array
     {
-        $page    = $this->modelFor('page');
-        $asset   = $this->modelFor('asset');
-        $meta    = $this->modelFor('meta');
-        $notes   = $this->moduleModel();
+        // A page points at the part model, so that one is there first.
+        $part  = $this->modelFor('part');
+        $page  = $this->modelFor('page');
+        $asset = $this->modelFor('asset');
+        $notes = $this->moduleModel();
 
-        $this->say("Models: pages #{$page}, assets #{$asset}, meta tags #{$meta}, module notes #{$notes}.");
+        $this->say("Models: pages #{$page}, parts #{$part}, assets #{$asset}, module notes #{$notes}.");
 
         $this->writeStyle($asset);
-        $this->writeMeta($meta);
-        $this->writeParts($page);
+        [$header, $footer] = $this->writeParts($part);
         $this->writeNotes($notes);
-        $this->writePages($page, $notes);
+        $home = $this->writePages($page, $notes);
+        $this->writeSettings($home, $header, $footer);
 
         return $this->said;
     }
 
     /**
-     * The model for a blueprint of the Paging System.
+     * The model for a blueprint of the Pages module.
      */
     private function modelFor(string $key): int
     {
@@ -173,64 +176,88 @@ final class DemoSite
         $this->say('Stylesheet stored in the media library as ' . $file['name'] . ' and listed as an asset.');
     }
 
-    private function writeMeta(int $meta): void
+    /**
+     * @return array{0: int, 1: int} The entries of the header and the footer.
+     */
+    private function writeParts(int $model): array
     {
         $parts = require __DIR__ . '/Content/parts.php';
-        foreach ($parts['meta'] as [$name, $content]) {
-            $this->put($meta, 'meta_name', $name, ['meta_name' => $name, 'meta_content' => $content]);
-        }
-        $this->say(count($parts['meta']) . ' meta tags.');
-    }
-
-    private function writeParts(int $page): void
-    {
-        $parts = require __DIR__ . '/Content/parts.php';
-        foreach (['header' => ['Site header', 'frontend:header'], 'footer' => ['Site footer', 'frontend:footer']] as $key => [$title, $hook]) {
-            $this->put($page, 'hyper_page_hook_id', $hook, $this->pageFields($title, $hook, '', $parts[$key]));
+        $ids   = [];
+        foreach (['header' => 'Site header', 'footer' => 'Site footer'] as $kind => $title) {
+            $ids[] = $this->put($model, 'hyper_title', $title, ['part_kind' => $kind] + $this->editorFields($title, $parts[$kind]));
         }
         $this->say('Header and footer.');
+
+        return $ids;
+    }
+
+    /**
+     * Make the demo header and footer the defaults of the site, and say which page is the home page and what every page
+     * carries. A setting the demo says nothing about is left as it is.
+     */
+    private function writeSettings(int $home, int $header, int $footer): void
+    {
+        $demo   = (require __DIR__ . '/Content/parts.php')['settings'];
+        $site   = SiteSettings::read(service('settings'));
+        $named  = array_column($demo['meta'], 'name');
+        $others = array_filter($site->meta, static fn (array $tag): bool => ! in_array($tag['name'], $named, true));
+
+        SiteSettings::from([
+            'homePage'      => $home,
+            'defaultHeader' => $header,
+            'defaultFooter' => $footer,
+            'description'   => $demo['description'],
+            'meta'          => [...$others, ...$demo['meta']],
+        ] + get_object_vars($site))->save(service('settings'));
+
+        // Pages are kept in the cache under the number of the last save.
+        (new WriteVersions())->bumpGlobal();
+        $this->say('Settings of the site.');
     }
 
     private function writeNotes(int $notes): void
     {
         foreach ($this->notes() as $item) {
-            $this->put($notes, 'name', $item['name'], ['name' => $item['name'], 'summary' => $item['summary']]);
+            // A note whose module was renamed is found by the name it had.
+            $former = $item['formerly'] ?? null;
+            $key    = $former !== null && $this->find($notes, 'name', $former) !== null ? $former : $item['name'];
+            $this->put($notes, 'name', $key, ['name' => $item['name'], 'summary' => $item['summary']]);
         }
         $this->say(count($this->notes()) . ' module notes.');
     }
 
-    private function writePages(int $page, int $notes): void
+    /**
+     * @return int The entry of the home page.
+     */
+    private function writePages(int $page, int $notes): int
     {
+        $ids = [];
         foreach (self::PAGES as $name) {
             $content = require __DIR__ . '/Content/' . $name . '.php';
             if ($content instanceof \Closure) {
                 $content = $content($notes);
             }
-            $this->put($page, 'hyper_page_url', $content['url'], $this->pageFields($content['title'], 'frontend:main', $content['url'], $content['html']));
+            $ids[$name] = $this->put($page, 'hyper_page_url', $content['url'], ['hyper_page_url' => $content['url']] + $this->editorFields($content['title'], $content['html']));
             $this->say('Page /' . $content['url'] . '.');
         }
+
+        return $ids['home'];
     }
 
     /**
-     * The fields of an entry of the page model. The project data holds the page as the editor reads it, which is the shape the
-     * editor starts a new page with, and the editor writes the component list itself when the page is first saved.
+     * The title of a page or a part and what the editor owns of it. The project data holds the HTML as the editor reads
+     * it, which is the shape the editor starts with, and the editor writes the component list itself on the first save.
      *
-     * @return array<string, mixed>
+     * @return array<string, string>
      */
-    private function pageFields(string $title, string $hook, string $url, string $html): array
+    private function editorFields(string $title, string $html): array
     {
-        $fields = [
+        return [
             'hyper_title'             => $title,
-            'hyper_page_hook_id'      => $hook,
             'hyper_html'              => $html,
             'hyper_css'               => '',
             'hyper_page_project_data' => json_encode(['pages' => [['component' => $html]]], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ];
-        if ($url !== '') {
-            $fields['hyper_page_url'] = $url;
-        }
-
-        return $fields;
     }
 
     /**
@@ -242,8 +269,7 @@ final class DemoSite
     }
 
     /**
-     * The entry of a model whose field holds a value, or null. A header and a footer are found by their attachment, which a
-     * page of the site never shares, and a page by its address.
+     * The entry of a model whose field holds a value, or null.
      *
      * @return array{id: int, fields: array<string, mixed>}|null
      */
@@ -264,7 +290,7 @@ final class DemoSite
 
     /**
      * Write an entry, over the one an earlier run made when there is one. The values the earlier entry holds for other fields,
-     * such as the component list the editor saved, are kept.
+     * such as the parts a page chose, are kept.
      *
      * @param array<string, mixed> $fields
      */
