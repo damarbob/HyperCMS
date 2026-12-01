@@ -11,4 +11,5 @@ return [
     'keyRevoked' => 'This API key was revoked.',
     'keyExpired' => 'This API key has expired.',
     'keyNotAllowed' => 'This API key is not allowed to use this endpoint.',
+    'throttled' => 'Too many requests. Try again in {0} seconds.',
 ];

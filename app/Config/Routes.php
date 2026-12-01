@@ -144,15 +144,16 @@ $routes->group('api', ['namespace' => 'App\Controllers\API\v1'], static function
             $routes->post('login', 'Auth::login');
         });
 
-        // Every route below needs a signed-in admin session or an access token.
+        // Every route below needs a signed-in admin session or an access token. The throttle comes after the sign in,
+        // since it leaves the admin session alone.
 
         // Model definitions
-        $routes->group('', ['filter' => 'api-auth:models.read'], static function ($routes) {
+        $routes->group('', ['filter' => ['api-auth:models.read', 'api-throttle']], static function ($routes) {
             $routes->post('models', 'Models');
         });
 
         // Entries, for the token API
-        $routes->group('', ['filter' => 'api-auth:entries.read'], static function ($routes) {
+        $routes->group('', ['filter' => ['api-auth:entries.read', 'api-throttle']], static function ($routes) {
             $routes->resource('entries-resource', ['controller' => 'EntriesResource', 'only' => ['index', 'show']]);
         });
     });

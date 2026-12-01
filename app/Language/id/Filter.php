@@ -11,4 +11,5 @@ return [
     'keyRevoked' => 'API key ini sudah dicabut.',
     'keyExpired' => 'API key ini sudah kedaluwarsa.',
     'keyNotAllowed' => 'API key ini tidak diizinkan memakai endpoint ini.',
+    'throttled' => 'Terlalu banyak permintaan. Coba lagi dalam {0} detik.',
 ];
