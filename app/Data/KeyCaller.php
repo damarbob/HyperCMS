@@ -20,9 +20,17 @@ final class KeyCaller implements ApiCaller
     ) {
     }
 
+    /**
+     * Whether the key carries a scope. A key that may preview carries the read scope too.
+     */
+    public function hasScope(string $scope): bool
+    {
+        return in_array($scope, $this->scopes, true) || ($scope === 'content.read' && in_array('content.preview', $this->scopes, true));
+    }
+
     public function canRead(int|string $modelId): bool
     {
-        if (! in_array('content.read', $this->scopes, true) && ! in_array('content.preview', $this->scopes, true)) {
+        if (! $this->hasScope('content.read')) {
             return false;
         }
 
@@ -36,6 +44,6 @@ final class KeyCaller implements ApiCaller
 
     public function mayPreview(): bool
     {
-        return in_array('content.preview', $this->scopes, true);
+        return $this->hasScope('content.preview');
     }
 }

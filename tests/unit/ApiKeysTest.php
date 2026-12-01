@@ -85,6 +85,18 @@ final class ApiKeysTest extends CIUnitTestCase
         $this->assertSame([1, 2], $caller->hiddenIds());
     }
 
+    public function testAPreviewScopeCountsAsTheReadScopeButNotTheOtherWayRound(): void
+    {
+        $preview = new KeyCaller(null, ['content.preview'], []);
+        $read    = new KeyCaller(null, ['content.read'], []);
+
+        $this->assertTrue($preview->hasScope('content.read'));
+        $this->assertTrue($preview->hasScope('content.preview'));
+        $this->assertTrue($read->hasScope('content.read'));
+        $this->assertFalse($read->hasScope('content.preview'));
+        $this->assertFalse($read->hasScope('entries.read'));
+    }
+
     public function testAnEmptyModelListReadsNothing(): void
     {
         $caller = new KeyCaller([], ['content.read'], [1, 2]);
