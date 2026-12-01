@@ -1,0 +1,79 @@
+{
+    "request": {
+        "method": "GET",
+        "path": "api/v1/schema/article",
+        "auth": "read key"
+    },
+    "status": 200,
+    "body": {
+        "data": {
+            "id": 1,
+            "handle": "article",
+            "name": "Article",
+            "label_field": "title",
+            "drafts": false,
+            "slug_field": null,
+            "fields": [
+                {
+                    "id": "title",
+                    "label": "Title",
+                    "type": "text",
+                    "required": false,
+                    "multiple": false,
+                    "filterable": false
+                },
+                {
+                    "id": "body",
+                    "label": "Body",
+                    "type": "longtext",
+                    "required": false,
+                    "multiple": false,
+                    "filterable": false
+                },
+                {
+                    "id": "views",
+                    "label": "Views",
+                    "type": "number",
+                    "required": false,
+                    "multiple": false,
+                    "filterable": false
+                },
+                {
+                    "id": "published_at",
+                    "label": "Published",
+                    "type": "datetime",
+                    "required": false,
+                    "multiple": false,
+                    "filterable": false
+                },
+                {
+                    "id": "tags",
+                    "label": "Tags",
+                    "type": "choice",
+                    "required": false,
+                    "multiple": true,
+                    "filterable": false,
+                    "choices": [
+                        {
+                            "value": "news",
+                            "label": "News"
+                        },
+                        {
+                            "value": "tech",
+                            "label": "Tech"
+                        }
+                    ]
+                },
+                {
+                    "id": "cover",
+                    "label": "Cover",
+                    "type": "file",
+                    "required": false,
+                    "multiple": false,
+                    "filterable": false
+                }
+            ]
+        },
+        "meta": []
+    }
+}

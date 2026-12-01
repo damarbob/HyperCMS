@@ -1,0 +1,11 @@
+{
+    "request": {
+        "method": "GET",
+        "path": "api/v1/content/article/slug/x",
+        "auth": "read key"
+    },
+    "status": 422,
+    "body": {
+        "message": "Model ini tidak punya isian slug, jadi entri tidak bisa dicari lewat slug."
+    }
+}

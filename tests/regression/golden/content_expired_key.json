@@ -1,0 +1,11 @@
+{
+    "request": {
+        "method": "GET",
+        "path": "api/v1/content/article",
+        "auth": "expired key"
+    },
+    "status": 401,
+    "body": {
+        "message": "API key ini sudah kedaluwarsa."
+    }
+}

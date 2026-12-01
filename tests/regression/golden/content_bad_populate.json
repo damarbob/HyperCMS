@@ -1,0 +1,11 @@
+{
+    "request": {
+        "method": "GET",
+        "path": "api/v1/content/article?populate=title",
+        "auth": "read key"
+    },
+    "status": 422,
+    "body": {
+        "message": "Parameter populate menyebut title, yang tidak tersedia di sini. Pakai salah satu dari: ."
+    }
+}

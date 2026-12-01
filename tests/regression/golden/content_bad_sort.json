@@ -1,0 +1,11 @@
+{
+    "request": {
+        "method": "GET",
+        "path": "api/v1/content/article?sort=nope",
+        "auth": "read key"
+    },
+    "status": 422,
+    "body": {
+        "message": "Isian nope tidak bisa dipakai untuk mengurutkan. Pakai salah satu dari: id, created_at."
+    }
+}

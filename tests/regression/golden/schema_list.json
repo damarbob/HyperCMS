@@ -1,0 +1,135 @@
+{
+    "request": {
+        "method": "GET",
+        "path": "api/v1/schema",
+        "auth": "read key"
+    },
+    "status": 200,
+    "body": {
+        "data": [
+            {
+                "id": 1,
+                "handle": "article",
+                "name": "Article",
+                "label_field": "title",
+                "drafts": false,
+                "slug_field": null,
+                "fields": [
+                    {
+                        "id": "title",
+                        "label": "Title",
+                        "type": "text",
+                        "required": false,
+                        "multiple": false,
+                        "filterable": false
+                    },
+                    {
+                        "id": "body",
+                        "label": "Body",
+                        "type": "longtext",
+                        "required": false,
+                        "multiple": false,
+                        "filterable": false
+                    },
+                    {
+                        "id": "views",
+                        "label": "Views",
+                        "type": "number",
+                        "required": false,
+                        "multiple": false,
+                        "filterable": false
+                    },
+                    {
+                        "id": "published_at",
+                        "label": "Published",
+                        "type": "datetime",
+                        "required": false,
+                        "multiple": false,
+                        "filterable": false
+                    },
+                    {
+                        "id": "tags",
+                        "label": "Tags",
+                        "type": "choice",
+                        "required": false,
+                        "multiple": true,
+                        "filterable": false,
+                        "choices": [
+                            {
+                                "value": "news",
+                                "label": "News"
+                            },
+                            {
+                                "value": "tech",
+                                "label": "Tech"
+                            }
+                        ]
+                    },
+                    {
+                        "id": "cover",
+                        "label": "Cover",
+                        "type": "file",
+                        "required": false,
+                        "multiple": false,
+                        "filterable": false
+                    }
+                ]
+            },
+            {
+                "id": 2,
+                "handle": "product",
+                "name": "Product",
+                "label_field": "sku",
+                "drafts": false,
+                "slug_field": null,
+                "fields": [
+                    {
+                        "id": "sku",
+                        "label": "SKU",
+                        "type": "text",
+                        "required": false,
+                        "multiple": false,
+                        "filterable": false
+                    },
+                    {
+                        "id": "price",
+                        "label": "Price",
+                        "type": "number",
+                        "required": false,
+                        "multiple": false,
+                        "filterable": false
+                    },
+                    {
+                        "id": "category",
+                        "label": "Category",
+                        "type": "choice",
+                        "required": false,
+                        "multiple": false,
+                        "filterable": false,
+                        "choices": [
+                            {
+                                "value": "a",
+                                "label": "A"
+                            },
+                            {
+                                "value": "b",
+                                "label": "B"
+                            }
+                        ]
+                    },
+                    {
+                        "id": "added",
+                        "label": "Added",
+                        "type": "datetime",
+                        "required": false,
+                        "multiple": false,
+                        "filterable": false
+                    }
+                ]
+            }
+        ],
+        "meta": {
+            "count": 2
+        }
+    }
+}

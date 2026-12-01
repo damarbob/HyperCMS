@@ -1,0 +1,11 @@
+{
+    "request": {
+        "method": "GET",
+        "path": "api/v1/content/article?limit=500",
+        "auth": "read key"
+    },
+    "status": 422,
+    "body": {
+        "message": "Parameter limit harus berupa bilangan bulat dari 1 sampai 100."
+    }
+}

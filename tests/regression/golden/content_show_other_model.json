@@ -1,0 +1,11 @@
+{
+    "request": {
+        "method": "GET",
+        "path": "api/v1/content/article/38",
+        "auth": "read key"
+    },
+    "status": 404,
+    "body": {
+        "message": "Entri itu tidak ada."
+    }
+}
