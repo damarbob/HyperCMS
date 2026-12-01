@@ -21,7 +21,7 @@ class Settings extends ModuleController
         $rows       = [];
         foreach (self::KEYS as $key) {
             $blueprint = $blueprints->find('PagingSystem', $key);
-            $fitting   = $blueprints->fitting($blueprint);
+            $fitting   = $blueprints->fitting('PagingSystem', $blueprint);
             $current   = service('modules')->modelOf('PagingSystem', $key);
             $rows[]    = [
                 'key'         => $key,
@@ -54,7 +54,7 @@ class Settings extends ModuleController
                 continue;
             }
 
-            $fitting = array_column($blueprints->fitting($blueprints->find('PagingSystem', $key)), 'id');
+            $fitting = array_column($blueprints->fitting('PagingSystem', $blueprints->find('PagingSystem', $key)), 'id');
             if (! in_array((int) $id, $fitting, true)) {
                 return $this->leave(base_url('admin/settings/paging-system'), lang('PagingSystem.modelDoesNotFit'));
             }

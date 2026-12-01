@@ -61,7 +61,7 @@ final class ConvertPaging implements ConversionStep
         $chosen   = [];
 
         foreach (self::OLD_SETTINGS as $key => $old) {
-            $fitting = array_column($blueprints->fitting($blueprints->find('PagingSystem', $key)), 'id');
+            $fitting = array_column($blueprints->fitting('PagingSystem', $blueprints->find('PagingSystem', $key)), 'id');
             $current = $this->modules->modelOf('PagingSystem', $key);
             if ($current !== null && in_array($current, $fitting, true)) {
                 $chosen[$key] = $current;

@@ -54,7 +54,7 @@ final class DemoSite
     public function existingPages(): int
     {
         $blueprints = new Blueprints($this->models, $this->modules);
-        $fitting    = array_column($blueprints->fitting($blueprints->find(self::MODULE, 'page')), 'id');
+        $fitting    = array_column($blueprints->fitting(self::MODULE, $blueprints->find(self::MODULE, 'page')), 'id');
         $current    = $this->modules->modelOf(self::MODULE, 'page');
         $model      = $current !== null && in_array($current, $fitting, true) ? $current : ($fitting[0] ?? null);
 
@@ -115,7 +115,7 @@ final class DemoSite
     {
         $blueprints = new Blueprints($this->models, $this->modules);
         $blueprint  = $blueprints->find(self::MODULE, $key);
-        $fitting    = array_column($blueprints->fitting($blueprint), 'id');
+        $fitting    = array_column($blueprints->fitting(self::MODULE, $blueprint), 'id');
         $current    = $this->modules->modelOf(self::MODULE, $key);
 
         if ($current !== null && in_array($current, $fitting, true)) {
