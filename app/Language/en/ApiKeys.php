@@ -32,7 +32,7 @@ return [
     'notFound'       => 'That key does not exist or was revoked before.',
     'nameInvalid'    => 'Give the key a name of up to 100 characters.',
     'scopesRequired' => 'Choose at least one scope.',
-    'allNotAllowed'  => 'You can make a key for every model only when you may read every model yourself.',
+    'allNotAllowed'  => 'Only a superadmin can make a key for every model, since it also reads models made later. Choose the models instead.',
     'modelsRequired' => 'Choose at least one model, or every model.',
     'modelNotAllowed' => 'You may not read one of the models you chose.',
     'expiresInvalid' => 'Choose a date after today, or leave it empty.',

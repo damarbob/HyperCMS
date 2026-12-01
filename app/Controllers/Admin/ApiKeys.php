@@ -14,7 +14,8 @@ use InvalidArgumentException;
  * to revoke one. A key is shown once, right after it is made, because only its hash is kept.
  *
  * A key may name only models that the person making it may read themselves, so making a key never widens what anyone
- * can read.
+ * can read. A key for every model also reads the models made later, which nobody can vouch for in advance, so only a
+ * superadmin may make one.
  */
 class ApiKeys extends AdminController
 {
@@ -103,11 +104,11 @@ class ApiKeys extends AdminController
     }
 
     /**
-     * Whether the person may read every model, which is what a key for every model, including later ones, hands out.
+     * Whether the person may make a key for every model, which is only a superadmin, who reads every model now and later.
      */
     private function mayPickAll(): bool
     {
-        return service('permissions')->mayAssignRole(auth()->user(), Permissions::SUPERADMIN) || count($this->readableModels()) === count(service('modelStore')->allIds());
+        return service('permissions')->mayAssignRole(auth()->user(), Permissions::SUPERADMIN);
     }
 
     /**

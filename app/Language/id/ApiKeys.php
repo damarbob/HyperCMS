@@ -32,7 +32,7 @@ return [
     'notFound'       => 'Key itu tidak ada atau sudah dicabut sebelumnya.',
     'nameInvalid'    => 'Beri key nama paling banyak 100 karakter.',
     'scopesRequired' => 'Pilih minimal satu scope.',
-    'allNotAllowed'  => 'Anda hanya bisa membuat key untuk semua model jika Anda sendiri boleh membaca semua model.',
+    'allNotAllowed'  => 'Hanya superadmin yang bisa membuat key untuk semua model, karena key itu juga membaca model yang dibuat kemudian. Pilih modelnya satu per satu.',
     'modelsRequired' => 'Pilih minimal satu model, atau semua model.',
     'modelNotAllowed' => 'Anda tidak boleh membaca salah satu model yang dipilih.',
     'expiresInvalid' => 'Pilih tanggal setelah hari ini, atau kosongkan.',
