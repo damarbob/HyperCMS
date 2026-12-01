@@ -14,5 +14,6 @@ return [
     'noSlugField'    => 'This model has no slug field, so entries cannot be found by a slug.',
     'slugNotIndexed' => 'The slug field of this model is not indexed yet, so entries cannot be found by a slug.',
     'draftNotAllowed' => 'This caller may not read entries that are not published.',
+    'statusNotReady' => 'The status of the entries of this model is still being indexed, so nothing can be given yet. Try again in a moment.',
     'notAllowed'     => 'This account or token cannot read content.',
 ];
