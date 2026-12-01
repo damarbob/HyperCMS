@@ -71,6 +71,7 @@ return [
     'checkNotObject'       => '{place} harus berupa objek dengan id, label, dan jenis.',
     'checkIdMissing'       => '{place} belum punya id.',
     'checkIdBad'           => 'Id "{id}" harus diawali huruf dan hanya memakai huruf, angka, dan garis bawah, paling panjang 64 karakter.',
+    'checkIdReserved'      => 'Id "{id}" dipakai untuk status entri, jadi isian tidak boleh memakainya.',
     'checkIdTwice'         => 'Id "{id}" dipakai oleh lebih dari satu isian.',
     'checkTypeUnknown'     => 'Isian "{id}" punya jenis "{type}" yang tidak dikenal.',
     'checkSettingRequired' => 'Isian "{id}" perlu nilai untuk "{setting}".',

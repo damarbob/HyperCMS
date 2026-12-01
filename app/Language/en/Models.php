@@ -71,6 +71,7 @@ return [
     'checkNotObject'       => '{place} must be an object with an id, a label and a type.',
     'checkIdMissing'       => '{place} has no id.',
     'checkIdBad'           => 'The id "{id}" must start with a letter and use only letters, numbers and underscores, up to 64 characters.',
+    'checkIdReserved'      => 'The id "{id}" is kept for the status of an entry, so a field cannot use it.',
     'checkIdTwice'         => 'The id "{id}" is used by more than one field.',
     'checkTypeUnknown'     => 'The field "{id}" has an unknown type "{type}".',
     'checkSettingRequired' => 'The field "{id}" needs a value for "{setting}".',
