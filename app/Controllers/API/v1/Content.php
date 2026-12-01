@@ -54,6 +54,14 @@ class Content extends ContentController
             if ($field === '') {
                 throw new InvalidArgumentException(lang('Content.noSlugField'));
             }
+            // A field that is a password now, or was one in an earlier saved version, still holds passwords, and finding an
+            // entry by an exact match on it would tell a caller what they are.
+            $modelId = (int) $model['id'];
+            $secret  = [...SecretFields::ids((string) $model['fields']), ...(SecretFields::pastIds([$modelId])[$modelId] ?? [])];
+            if (in_array($field, $secret, true)) {
+                throw new InvalidArgumentException(lang('Content.noSlugField'));
+            }
+            $indexed = array_diff_key($indexed, array_flip($secret));
             if (! isset($indexed[$field])) {
                 throw new InvalidArgumentException(lang('Content.slugNotIndexed'));
             }
