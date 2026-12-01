@@ -20,6 +20,10 @@ use StarDust\StarDust;
  * The conversion steps rewrite the values after the copy, so an entry that StarDust returns is accepted when it equals
  * the source as it was copied, or the source after the same conversion. The move of the files into the library changes
  * the values again, so the source after that is accepted too, with the files that the library holds by then.
+ *
+ * An entry saved in the new version after the copy has a current version the old tables never held. The old tables cannot
+ * vouch for it, so it is counted apart and left out of the comparison, which keeps a rerun on a site in use from failing.
+ * A current version that is in neither place still counts as a difference.
  */
 final class Verifier
 {
@@ -66,6 +70,7 @@ final class Verifier
      * @return array{
      *     models: list<array{id: int, name: string, expected: int, found: int}>,
      *     mismatched: list<int>,
+     *     newer: int,
      *     unwritten: int,
      *     leftBehind: int
      * }
@@ -74,6 +79,7 @@ final class Verifier
     {
         $models     = [];
         $mismatched = [];
+        $newer      = 0;
 
         $all      = $this->db->query('SELECT id, name, fields FROM ' . $this->db->prefixTable('hyper_models') . ' ORDER BY id')->getResultArray();
         $modelIds = [];
@@ -86,7 +92,7 @@ final class Verifier
             $found      = 0;
             $definition = $this->definitionOf($model['fields'], $modelIds);
 
-            $this->eachChunk((int) $model['id'], function (array $rows) use (&$expected, &$found, &$mismatched, $definition): void {
+            $this->eachChunk((int) $model['id'], function (array $rows) use (&$expected, &$found, &$mismatched, &$newer, $definition): void {
                 $expected += count($rows);
 
                 $entries = $this->engine->getMany($this->tenantId, array_map('intval', array_column($rows, 'sd_entry_id')));
@@ -94,6 +100,9 @@ final class Verifier
                 foreach ($this->db->query('SELECT id, fields FROM entry_data WHERE id IN (' . implode(',', array_column($rows, 'current_revision_id')) . ')')->getResultArray() as $r) {
                     $sources[(int) $r['id']] = $r['fields'];
                 }
+
+                $missing = array_values(array_filter(array_map('intval', array_column($rows, 'current_revision_id')), static fn (int $id): bool => ! isset($sources[$id])));
+                $saved   = $this->savedSince($missing);
 
                 foreach ($rows as $row) {
                     $entry = $entries[(int) $row['sd_entry_id']] ?? null;
@@ -103,6 +112,12 @@ final class Verifier
                         continue;
                     }
                     $found++;
+
+                    if (! isset($sources[(int) $row['current_revision_id']]) && isset($saved[(int) $row['current_revision_id']])) {
+                        $newer++;
+
+                        continue;
+                    }
 
                     $want = Payload::fieldsFor(Payload::convert($sources[(int) $row['current_revision_id']] ?? null));
                     if ($want === null) {
@@ -125,9 +140,31 @@ final class Verifier
         return [
             'models'     => $models,
             'mismatched' => $mismatched,
+            'newer'      => $newer,
             'unwritten'  => (int) $this->db->query('SELECT COUNT(*) AS n FROM ' . $this->db->prefixTable('hyper_entries') . ' WHERE deleted_at IS NULL AND sd_entry_id IS NULL')->getRow()->n,
             'leftBehind' => (int) $this->db->query('SELECT COUNT(*) AS n FROM entries e WHERE e.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM ' . $this->db->prefixTable('hyper_entries') . ' h WHERE h.id = e.id)')->getRow()->n,
         ];
+    }
+
+    /**
+     * The versions among the given ids that only the new tables hold, which means they were saved after the copy.
+     *
+     * @param list<int> $ids Versions that `entry_data` does not hold.
+     *
+     * @return array<int, true> The ids by value.
+     */
+    private function savedSince(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $found = [];
+        foreach ($this->db->query('SELECT id FROM ' . $this->db->prefixTable('hyper_entry_revisions') . ' WHERE id IN (' . implode(',', $ids) . ')')->getResultArray() as $row) {
+            $found[(int) $row['id']] = true;
+        }
+
+        return $found;
     }
 
     /**
