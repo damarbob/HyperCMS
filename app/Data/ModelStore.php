@@ -331,9 +331,10 @@ class ModelStore
      *
      * @param array $post The POST values DataTables sent (draw, start, length, search, order, columns, trash).
      * @param array $hiddenIds Models the caller may not read. They are left out of the rows and the counts.
+     * @param bool $searchFields Whether a search also reads the field definitions. It matches the default of a password field, so a caller that is not shown those defaults leaves it off.
      * @return array The DataTables response with draw, recordsTotal, recordsFiltered and data.
      */
-    public function dataTable(array $post, array $hiddenIds = []): array
+    public function dataTable(array $post, array $hiddenIds = [], bool $searchFields = true): array
     {
         $draw = $post['draw'] ?? 1;
         $start = $post['start'] ?? null;
@@ -355,7 +356,9 @@ class ModelStore
         if (!empty($search)) {
             $builder->groupStart();
             $builder->like($this->column('name'), esc($search));
-            $builder->orLike($this->column('fields'), esc($search));
+            if ($searchFields) {
+                $builder->orLike($this->column('fields'), esc($search));
+            }
             $builder->orLike($this->column('created_by'), esc($search));
             $builder->groupEnd();
         }
