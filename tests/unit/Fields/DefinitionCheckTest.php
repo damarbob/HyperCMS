@@ -164,6 +164,26 @@ final class DefinitionCheckTest extends CIUnitTestCase
         $this->assertNotNull($this->check->checkLabelField('gone', $fields));
     }
 
+    public function testTheSlugFieldIsAFilterablePlainTextField(): void
+    {
+        $fields = [
+            ['id' => 'slug', 'type' => 'text', 'filterable' => true],
+            ['id' => 'title', 'type' => 'text'],
+            ['id' => 'secret', 'type' => 'text', 'format' => 'password', 'filterable' => true],
+            ['id' => 'tags', 'type' => 'text', 'multiple' => true, 'filterable' => true],
+            ['id' => 'views', 'type' => 'number', 'filterable' => true],
+        ];
+
+        $this->assertNull($this->check->checkSlugField(null, $fields));
+        $this->assertNull($this->check->checkSlugField('', $fields));
+        $this->assertNull($this->check->checkSlugField('slug', $fields), 'control: a filterable text field is accepted');
+        $this->assertNotNull($this->check->checkSlugField('title', $fields), 'not filterable');
+        $this->assertNotNull($this->check->checkSlugField('secret', $fields), 'password');
+        $this->assertNotNull($this->check->checkSlugField('tags', $fields), 'many values');
+        $this->assertNotNull($this->check->checkSlugField('views', $fields), 'not text');
+        $this->assertNotNull($this->check->checkSlugField('gone', $fields), 'missing');
+    }
+
     public function testTheCatalogDescribesEveryTypeForTheBuilder(): void
     {
         $catalog = (new FieldCatalog(FieldTypes::core()))->forBuilder([['id' => 1, 'name' => 'Article']]);

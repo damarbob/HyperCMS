@@ -86,6 +86,8 @@ return [
     'checkDefault'         => 'Nilai bawaan "{id}" tidak cocok. {message}',
     'checkLabelType'       => 'Isian "{field}" tidak bisa menjadi nama entri, karena tidak berisi satu nilai biasa.',
     'checkLabelMissing'    => 'Isian "{field}" yang menjadi nama entri tidak ada.',
+    'checkSlugType'        => 'Isian "{field}" tidak bisa menjadi slug, karena harus berupa isian teks yang bisa difilter.',
+    'checkSlugMissing'     => 'Isian "{field}" yang menyimpan slug tidak ada.',
 
     // Halaman pembuat
     'starterTitle'        => 'Judul',
@@ -107,6 +109,13 @@ return [
     'detailsNameHelp'     => 'Yang dilihat orang di menu dan di daftar model.',
     'detailsGroupHelp'    => 'Opsional. Model dengan grup yang sama ditampilkan berdekatan di menu.',
     'detailsIcon'         => 'Ikon',
+    'detailsHandle'       => 'Handle',
+    'detailsHandleHelp'   => 'Nama pendek untuk model ini, misalnya articles. Dipakai sebagai pengganti nomor model saat sebuah nama diketik. Huruf kecil, angka, tanda hubung, dan garis bawah, diawali huruf. Kosongkan untuk mempertahankan yang sekarang atau dibuatkan dari nama.',
+    'detailsSlugField'    => 'Isian slug',
+    'detailsSlugFieldHelp' => 'Opsional. Isian teks yang nilainya menamai sebuah entri di URL. Hanya isian teks yang bisa difilter yang tampil, jadi tandai satu sebagai bisa difilter dan simpan dulu.',
+    'detailsSlugNone'     => 'Tidak ada',
+    'handleInvalid'       => 'Handle diawali huruf kecil dan hanya berisi huruf kecil, angka, tanda hubung, dan garis bawah, paling banyak 64 karakter.',
+    'handleTaken'         => 'Handle "{handle}" dipakai model lain.',
     'detailsIconKept'     => 'Model ini memakai ikonnya sendiri sampai Anda memilih yang lain:',
     'accessTitle'       => 'Siapa yang boleh memakai model ini',
     'accessHelp'        => 'Centang apa yang boleh dilakukan setiap peran pada entri model ini. Tindakan selain membaca otomatis membuat peran itu boleh membaca.',

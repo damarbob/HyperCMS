@@ -100,6 +100,44 @@ final class DefinitionCheck
     }
 
     /**
+     * The slug field of a model, checked against its fields. A slug names one entry in a URL, so it is a plain text field
+     * that can be filtered, which is how an entry is found by it.
+     *
+     * @param list<array<string, mixed>> $fields
+     *
+     * @return string|null The message, or null when the slug field is fine or empty.
+     */
+    public function checkSlugField(?string $slugField, array $fields): ?string
+    {
+        if ($slugField === null || $slugField === '') {
+            return null;
+        }
+
+        foreach ($fields as $field) {
+            if (($field['id'] ?? null) !== $slugField) {
+                continue;
+            }
+
+            return self::canBeSlug($field) ? null : lang('Models.checkSlugType', ['field' => $slugField]);
+        }
+
+        return lang('Models.checkSlugMissing', ['field' => $slugField]);
+    }
+
+    /**
+     * Whether a field can serve as the slug of a model.
+     *
+     * @param array<string, mixed> $field
+     */
+    public static function canBeSlug(array $field): bool
+    {
+        return ($field['type'] ?? null) === 'text'
+            && ($field['format'] ?? '') !== 'password'
+            && ! AbstractField::flag($field['multiple'] ?? false)
+            && AbstractField::flag($field['filterable'] ?? false);
+    }
+
+    /**
      * @param array<string, mixed> $field
      * @param list<string>         $problems
      *
