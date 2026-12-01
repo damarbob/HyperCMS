@@ -101,6 +101,32 @@ class Pages
     }
 
     /**
+     * Whether a page has the address already, a draft one included.
+     */
+    public function addressTaken(string $path): bool
+    {
+        $model = $this->modelId('page');
+        if ($model === null) {
+            return false;
+        }
+
+        $indexed = $this->entries->indexedFields($model);
+        if (isset($indexed[self::URL])) {
+            $filter = FieldFilters::parse([self::URL => ['eq' => $path]], $indexed);
+
+            return $this->entries->fieldPage($model, [], SortSpec::byId(SortDirection::Asc), $filter, 1, 1, 1)['data'] !== [];
+        }
+
+        foreach ($this->entries->ofModels([$model]) as $row) {
+            if ((int) ($row['model_id'] ?? 0) === $model && ($this->present($row)['fields'][self::URL] ?? null) === $path) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The published pages of the site, by title, for a choice among them.
      *
      * @return list<array{id: int, title: string, path: string}>
