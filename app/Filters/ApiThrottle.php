@@ -12,9 +12,11 @@ use CodeIgniter\HTTP\ResponseInterface;
  * Limits how many requests one caller can make to the API in a minute, so a loop in someone's page cannot take the site
  * down. The argument is the limit, such as `api-throttle:60`, and 120 when it is left out.
  *
- * A caller is a delivery key or an access token (told apart by the `Authorization` header) or, with none, an address.
- * A person signed in with the admin session is not counted, since that is the admin screens calling their own site. This
- * means the filter has to come after `api-auth` on a route, which is what tells it who signed in. A preflight is not counted.
+ * A caller is the delivery key or the access token that signed in, named by its row so that no spelling of the header gives
+ * a second bucket, or an address when no credential signed in. A person signed in with the admin session is not counted,
+ * since that is the admin screens calling their own site. This means the filter has to come after `api-auth` on a route,
+ * which is what tells it who signed in. A preflight is not counted. A request that sent a bad credential never reaches it,
+ * and the credentials are too long to guess.
  */
 class ApiThrottle implements FilterInterface
 {
@@ -26,14 +28,15 @@ class ApiThrottle implements FilterInterface
             return null;
         }
 
-        $limit  = max(1, (int) ($arguments[0] ?? self::PER_MINUTE));
-        $header = trim($request->getHeaderLine('Authorization'));
+        $limit    = max(1, (int) ($arguments[0] ?? self::PER_MINUTE));
+        $identity = ApiAuthFilter::identity();
 
-        if ($header === '' && ApiAuthFilter::caller() !== null) {
+        // Nothing but the admin session signed in, and that is the admin screens calling their own site.
+        if ($identity === null && ApiAuthFilter::caller() !== null) {
             return null;
         }
 
-        $caller    = $header !== '' ? 'header:' . hash('sha256', $header) : 'address:' . $request->getIPAddress();
+        $caller    = $identity ?? 'address:' . $request->getIPAddress();
         $throttler = service('throttler');
 
         if ($throttler->check(md5($caller . ':' . $limit), $limit, MINUTE)) {
