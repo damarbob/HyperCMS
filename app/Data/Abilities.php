@@ -20,7 +20,7 @@ class Abilities
     /**
      * The abilities of core, which need no model.
      */
-    public const CORE = ['models.manage', 'settings.manage', 'users.manage', 'roles.manage', 'media.manage', 'pages.manage', 'tokens.manage', 'entries.browse', 'entries.purge', 'api.access'];
+    public const CORE = ['models.manage', 'settings.manage', 'users.manage', 'roles.manage', 'media.manage', 'pages.manage', 'tokens.manage', 'apikeys.manage', 'entries.browse', 'entries.purge', 'api.access'];
 
     /**
      * The actions a role can be given on one model, as the part after `entries.`.

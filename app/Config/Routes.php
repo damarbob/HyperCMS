@@ -78,6 +78,13 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin'], static functio
             $routes->post('(:num)/revoke', 'Tokens::revoke/$1');
         });
 
+        // The delivery keys of the content API, which belong to the site and not to a person.
+        $routes->group('api-keys', ['filter' => 'can:apikeys.manage'], static function ($routes) {
+            $routes->get('/', 'ApiKeys::index');
+            $routes->post('/', 'ApiKeys::create');
+            $routes->post('(:num)/revoke', 'ApiKeys::revoke/$1');
+        });
+
         // Roles and abilities. Giving a role what the person has themselves is checked in the controller.
         $routes->group('roles', ['filter' => 'can:roles.manage'], static function ($routes) {
             $routes->get('/', 'Roles::index');

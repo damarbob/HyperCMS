@@ -16,6 +16,8 @@ return [
     'pages_manage_text'     => 'Edit the pages of the site in the page editor.',
     'tokens_manage'         => 'Manage access tokens',
     'tokens_manage_text'    => 'Make and revoke access tokens for the API.',
+    'apikeys_manage'        => 'Manage API keys',
+    'apikeys_manage_text'   => 'Make and revoke the keys that let a website read content from the API.',
     'entries_browse'        => 'Browse all entries',
     'entries_browse_text'   => 'Open the list of the entries of every model that the role may read.',
     'entries_purge'         => 'Empty the trash for good',
