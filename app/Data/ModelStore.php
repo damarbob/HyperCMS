@@ -334,6 +334,16 @@ class ModelStore
     }
 
     /**
+     * Read one live model by its handle, or false when there is none.
+     *
+     * @return array<string, mixed>|false The row with StarDust's own column names, as `findArray()` returns it.
+     */
+    public function findByHandle(string $handle): array|false
+    {
+        return ModelHandle::isValid($handle) ? ($this->listing()->where('m.handle', $handle)->get()->getResultArray()[0] ?? false) : false;
+    }
+
+    /**
      * Answer one DataTables request for the list of models.
      *
      * @param array $post The POST values DataTables sent (draw, start, length, search, order, columns, trash).
