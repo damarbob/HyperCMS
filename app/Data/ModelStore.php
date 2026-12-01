@@ -8,6 +8,8 @@ use CodeIgniter\Database\BaseConnection;
 use App\Data\Entries\EntryStatus;
 use App\Data\Entries\EntryWriter;
 use App\Data\Entries\FilterableFields;
+use App\Data\Webhooks\Events;
+use App\Data\Webhooks\Webhooks;
 use App\Libraries\Upgrade\ModelCopier;
 use CodeIgniter\I18n\Time;
 use InvalidArgumentException;
@@ -92,6 +94,8 @@ class ModelStore
             $this->syncAndBump($id);
         });
 
+        $this->announce($id);
+
         return $id;
     }
 
@@ -134,6 +138,8 @@ class ModelStore
             // A field removed in the editor stays registered, so the values old entries hold for it survive.
             $this->syncAndBump($id);
         });
+
+        $this->announce($id);
     }
 
     /**
@@ -142,6 +148,8 @@ class ModelStore
     public function trash(array $ids, int $userId): void
     {
         foreach ($this->ids($ids) as $id) {
+            $wasLive = $this->db()->table('hyper_models')->where('id', $id)->where('deleted_at', null)->countAllResults() > 0;
+
             $this->locks()->run(NamedLock::forModel($id), function () use ($id, $userId): void {
                 // Trashing a model trashes the live entries it holds, and their payloads are kept for restore.
                 $this->entries()->trashForModels([$id], $userId);
@@ -150,6 +158,10 @@ class ModelStore
                 $this->db()->table('hyper_models')->where('id', $id)->update(['deleter_id' => $userId, 'deleted_at' => $now, 'updated_at' => $now]);
                 $this->versions()->bump([$id]);
             });
+
+            if ($wasLive) {
+                $this->announce($id);
+            }
         }
     }
 
@@ -184,7 +196,11 @@ class ModelStore
         foreach ($db->table('hyper_models')->select('id, sd_model_id')->where('deleted_at IS NOT NULL', null, false)->get()->getResultArray() as $model) {
             $id = (int) $model['id'];
 
-            $this->locks()->run(NamedLock::forModel($id), function () use ($db, $id, $model, &$busy): void {
+            // Read now, because the row with the handle is gone afterwards.
+            $named   = Webhooks::model($id, $db);
+            $removed = false;
+
+            $this->locks()->run(NamedLock::forModel($id), function () use ($db, $id, $model, &$busy, &$removed): void {
                 if ($model['sd_model_id'] !== null) {
                     // StarDust finishes the deletion later, from hyper:tick. A model it is already deleting is left to it.
                     try {
@@ -209,7 +225,12 @@ class ModelStore
                 });
 
                 $this->versions()->bumpGlobal();
+                $removed = true;
             });
+
+            if ($removed) {
+                Webhooks::notify(Events::SCHEMA_CHANGED, ['model' => $named], $db);
+            }
         }
 
         if ($busy > 0) {
@@ -223,7 +244,9 @@ class ModelStore
     public function restore(array $ids): void
     {
         foreach ($this->ids($ids) as $id) {
-            $this->locks()->run(NamedLock::forModel($id), function () use ($id): void {
+            $wasTrashed = false;
+
+            $this->locks()->run(NamedLock::forModel($id), function () use ($id, &$wasTrashed): void {
                 $wasTrashed = $this->db()->table('hyper_models')->where('id', $id)->where('deleted_at IS NOT NULL', null, false)->countAllResults() > 0;
 
                 $this->db()->table('hyper_models')->where('id', $id)->update(['deleted_at' => null, 'updated_at' => $this->now()]);
@@ -233,6 +256,10 @@ class ModelStore
                 }
                 $this->versions()->bump([$id]);
             });
+
+            if ($wasTrashed) {
+                $this->announce($id);
+            }
         }
     }
 
@@ -675,6 +702,14 @@ class ModelStore
      * Register the fields, then raise the write version, which a saved list is built under. A failure to start
      * indexing is reported after the version has risen, because the model itself was saved.
      */
+    /**
+     * Tell the webhooks that a model was made, changed or removed. It never throws.
+     */
+    private function announce(int $id): void
+    {
+        Webhooks::notify(Events::SCHEMA_CHANGED, ['model' => Webhooks::model($id, $this->db())], $this->db());
+    }
+
     private function syncAndBump(int $id): void
     {
         $failed = null;

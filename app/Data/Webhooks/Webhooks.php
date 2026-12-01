@@ -28,11 +28,12 @@ class Webhooks
      * Tell the webhooks that take this event, or nobody when there are none. A failure is logged and goes no further.
      *
      * @param array<string, mixed> $payload What the delivery carries, ids only.
+     * @param BaseConnection|null  $db      The database of the change, or the default one.
      */
-    public static function notify(string $event, array $payload): void
+    public static function notify(string $event, array $payload, ?BaseConnection $db = null): void
     {
         try {
-            (new self())->record($event, $payload);
+            (new self($db))->record($event, $payload);
         } catch (Throwable $e) {
             log_message('warning', 'The webhooks of {event} could not be recorded. {error}', ['event' => $event, 'error' => $e->getMessage()]);
         }
@@ -45,10 +46,10 @@ class Webhooks
      *
      * @return array<string, mixed>
      */
-    public static function entries(int $modelId, array $entryIds): array
+    public static function entries(int $modelId, array $entryIds, ?BaseConnection $db = null): array
     {
         $ids  = array_values(array_unique(array_map('intval', $entryIds)));
-        $data = ['model' => self::model($modelId)];
+        $data = ['model' => self::model($modelId, $db)];
 
         if (count($ids) === 1) {
             return $data + ['entry' => ['id' => $ids[0]]];
@@ -62,10 +63,10 @@ class Webhooks
      *
      * @return array{id: int, handle: string|null}
      */
-    public static function model(int $modelId): array
+    public static function model(int $modelId, ?BaseConnection $db = null): array
     {
         try {
-            $row = db_connect()->table('hyper_models')->select('handle')->where('id', $modelId)->get()->getRow();
+            $row = ($db ?? db_connect())->table('hyper_models')->select('handle')->where('id', $modelId)->get()->getRow();
         } catch (Throwable) {
             $row = null;
         }

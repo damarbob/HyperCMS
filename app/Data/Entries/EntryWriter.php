@@ -7,9 +7,12 @@ use App\Data\LookupException;
 use App\Data\ModelStore;
 use App\Data\NamedLock;
 use App\Data\Transacts;
+use App\Data\Webhooks\Events;
+use App\Data\Webhooks\Webhooks;
 use App\Data\WriteVersions;
 use App\Libraries\Upgrade\Payload;
 use App\Libraries\Upgrade\Preflight;
+use Closure;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\I18n\Time;
 use InvalidArgumentException;
@@ -117,6 +120,11 @@ class EntryWriter
             }
         }
 
+        $this->announce(Events::ENTRY_CREATED, $modelId, [$id]);
+        if ($model['has_drafts'] && $status === EntryStatus::PUBLISHED) {
+            $this->announce(Events::ENTRY_PUBLISHED, $modelId, [$id]);
+        }
+
         return $id;
     }
 
@@ -136,8 +144,10 @@ class EntryWriter
         [$text, $fields] = $this->payload($data['fields'] ?? null, $this->filterableKinds($modelId));
 
         $asked = $data['status'] ?? null;
+        // The status before the save and after it, for the webhooks.
+        $change = [null, null];
 
-        $this->locks()->run(NamedLock::forEntry($id), function () use ($id, $userId, $text, $fields, $expectedRevision, $asked): void {
+        $this->locks()->run(NamedLock::forEntry($id), function () use ($id, $userId, $text, $fields, $expectedRevision, $asked, &$change): void {
             $entry = $this->entryRow($id);
             if ($entry === null) {
                 throw new LookupException("Entry $id does not exist.");
@@ -158,6 +168,7 @@ class EntryWriter
                     $this->supersede($id, $userId, $text, $now);
                 });
                 $this->versions()->bump([(int) $entry['model_id']]);
+                $change = [$before, $before];
 
                 return;
             }
@@ -193,7 +204,14 @@ class EntryWriter
             // Step 3.
             $this->recordLive($id, $sdId, $revisionId);
             $this->versions()->bump([(int) $entry['model_id']]);
+            $change = [$before, $status];
         });
+
+        [$before, $after] = $change;
+        $this->announce(Events::ENTRY_UPDATED, $modelId, [$id]);
+        if ($before !== $after) {
+            $this->announce($after === EntryStatus::PUBLISHED ? Events::ENTRY_PUBLISHED : Events::ENTRY_UNPUBLISHED, $modelId, [$id]);
+        }
     }
 
     /**
@@ -201,9 +219,7 @@ class EntryWriter
      */
     public function trash(array $ids, int $userId): void
     {
-        foreach ($this->ids($ids) as $id) {
-            $this->trashOne($id, $userId);
-        }
+        $this->eachAndAnnounce(Events::ENTRY_TRASHED, $this->ids($ids), fn (int $id): ?int => $this->trashOne($id, $userId));
     }
 
     /**
@@ -213,9 +229,7 @@ class EntryWriter
      */
     public function restore(array $ids): void
     {
-        foreach ($this->ids($ids) as $id) {
-            $this->restoreOne($id, true);
-        }
+        $this->eachAndAnnounce(Events::ENTRY_RESTORED, $this->ids($ids), fn (int $id): ?int => $this->restoreOne($id, true));
     }
 
     /**
@@ -225,7 +239,7 @@ class EntryWriter
      */
     public function emptyTrash(?int $modelId = null): void
     {
-        $this->deleteTrashed($modelId === null ? '' : ' AND model_id = ?', $modelId === null ? [] : [$modelId]);
+        $this->deleteTrashed(Events::TRASH_EMPTIED, $modelId === null ? '' : ' AND model_id = ?', $modelId === null ? [] : [$modelId]);
     }
 
     /**
@@ -235,7 +249,7 @@ class EntryWriter
     {
         foreach (array_chunk($this->ids($ids), 500) as $chunk) {
             // `ids()` has made every one of these a whole number.
-            $this->deleteTrashed(' AND id IN (' . implode(',', $chunk) . ')', []);
+            $this->deleteTrashed(Events::ENTRY_PURGED, ' AND id IN (' . implode(',', $chunk) . ')', []);
         }
     }
 
@@ -244,13 +258,15 @@ class EntryWriter
      *
      * StarDust 0.3 has no hard delete, so the rows it holds for them stay soft-deleted and nothing points at them.
      *
+     * @param string    $event     What the webhooks are told, once for each model that lost entries in a batch of ids.
      * @param string    $condition More of the WHERE clause, starting with ` AND`, or nothing. It never holds request text.
      * @param list<int> $bindings  The values for the condition's placeholders.
      */
-    private function deleteTrashed(string $condition, array $bindings): void
+    private function deleteTrashed(string $event, string $condition, array $bindings): void
     {
         $db     = $this->db();
         $lastId = 0;
+        $gone   = [];
 
         while (true) {
             $rows = $db->query(
@@ -258,7 +274,7 @@ class EntryWriter
                 [$lastId, ...$bindings]
             )->getResultArray();
             if ($rows === []) {
-                return;
+                break;
             }
             $lastId = (int) end($rows)['id'];
 
@@ -281,6 +297,17 @@ class EntryWriter
             });
 
             $this->versions()->bump(array_map(static fn (array $row): int => (int) $row['model_id'], $rows));
+
+            foreach ($rows as $row) {
+                // One more id than a delivery names is kept, which is enough to say that the list was cut.
+                if (count($gone[(int) $row['model_id']] ?? []) <= Webhooks::MAX_IDS) {
+                    $gone[(int) $row['model_id']][] = (int) $row['id'];
+                }
+            }
+        }
+
+        foreach ($gone as $modelId => $entryIds) {
+            $this->announce($event, $modelId, $entryIds);
         }
     }
 
@@ -496,6 +523,41 @@ class EntryWriter
         }
 
         return $report;
+    }
+
+    /**
+     * Change entries one at a time and tell the webhooks once for each model. The entries changed before a failure are told as
+     * well, since their change stands.
+     *
+     * @param list<int>           $ids
+     * @param Closure(int): ?int  $change Changes one entry and gives its model id, or null when nothing changed.
+     */
+    private function eachAndAnnounce(string $event, array $ids, Closure $change): void
+    {
+        $changed = [];
+
+        try {
+            foreach ($ids as $id) {
+                $modelId = $change($id);
+                if ($modelId !== null) {
+                    $changed[$modelId][] = $id;
+                }
+            }
+        } finally {
+            foreach ($changed as $modelId => $entryIds) {
+                $this->announce($event, $modelId, $entryIds);
+            }
+        }
+    }
+
+    /**
+     * Tell the webhooks about entries of one model. It never throws.
+     *
+     * @param list<int> $entryIds
+     */
+    private function announce(string $event, int $modelId, array $entryIds): void
+    {
+        Webhooks::notify($event, Webhooks::entries($modelId, $entryIds, $this->db()), $this->db());
     }
 
     /**
