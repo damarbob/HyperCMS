@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'moduleName' => 'Sistem Paging',
+    'moduleName' => 'Halaman',
     'moduleDescription' => 'Modul untuk mengelola dan mengedit halaman dengan editor kustom.',
 
     // Editor
@@ -55,7 +55,7 @@ return [
     'primary' => 'Primer',
     'page' => 'Halaman',
     'chosenPrimaryModelWillBeRoutedToTheFrontend' => "Model primer yang dipilih akan dirutekan ke frontend tanpa prefix path. Contoh: model bernama <b>Halaman</b> dengan nama/URL entri <b>produk</b> akan diarahkan ke <i>" . base_url('produk') . "</i> alih-alih <i>" . base_url('halaman/produk') . "</i>.",
-    'assets' => 'Aset',
+    'assets' => 'Gaya dan skrip situs',
     'selectedModelWillServeAsPrimaryModelForServingAssets' => 'Model terpilih akan berfungsi sebagai model utama untuk menyajikan aset di frontend.',
     'meta' => 'Meta',
     'selectedMetaModelWillBeUsedToInject' => 'Model meta yang dipilih akan digunakan untuk menyisipkan tag meta ke dalam halaman.',
