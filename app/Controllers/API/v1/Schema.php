@@ -67,10 +67,11 @@ class Schema extends ContentController
         $secret     = [...SecretFields::ids((string) $model['fields']), ...(SecretFields::pastIds([$id])[$id] ?? [])];
         $indexed    = service('entryStore')->indexedFields($id);
         $handles    = $this->modelsById();
+        $private    = $this->privateFields($id);
 
         $fields = [];
         foreach (is_array($definition) ? $definition : [] as $field) {
-            if (! is_array($field) || ! is_string($field['id'] ?? null) || SecretFields::is($field)) {
+            if (! is_array($field) || ! is_string($field['id'] ?? null) || SecretFields::is($field) || in_array($field['id'], $private, true)) {
                 continue;
             }
 

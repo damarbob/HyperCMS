@@ -26,12 +26,14 @@ final class EntrySerializer
      * @param Closure(list<int>): list<array<string, mixed>>        $entries  The entry rows with these ids that the caller may read.
      * @param array<int, array<string, mixed>>                      $models   Every model by id, with its `handle` and `slug_field`.
      * @param (Closure(list<int>): array<int, list<string>>)|null   $pastSecrets Finds the earlier password fields of models, as `SecretFields::remove` takes it.
+     * @param (Closure(int): list<string>)|null                     $private     The ids of the fields of a model that are never given, such as data only a module's editor reads.
      */
     public function __construct(
         private readonly Closure $files,
         private readonly Closure $entries,
         private readonly array $models,
         private readonly ?Closure $pastSecrets = null,
+        private readonly ?Closure $private = null,
     ) {
     }
 
@@ -136,10 +138,11 @@ final class EntrySerializer
         $model   = $this->models[(int) ($row['model_id'] ?? 0)] ?? [];
         $fields  = [];
         $slugged = (string) ($model['slug_field'] ?? '');
+        $private = $this->private === null ? [] : ($this->private)((int) ($row['model_id'] ?? 0));
 
         foreach ($entry['definition'] as $field) {
             $id = $field['id'];
-            if (($only !== null && ! in_array($id, $only, true)) || self::secret($field)) {
+            if (($only !== null && ! in_array($id, $only, true)) || self::secret($field) || in_array($id, $private, true)) {
                 continue;
             }
             $fields[$id] = $this->value($field, $entry['values'][$id] ?? null, $this->wanted($id, $populate), $filled, $files);

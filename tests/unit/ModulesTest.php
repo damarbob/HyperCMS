@@ -117,6 +117,27 @@ final class ModulesTest extends CIUnitTestCase
         $this->assertSame('page', $registry->blueprints()[0]['blueprint']->key);
     }
 
+    public function testTheFieldsAModuleKeepsPrivateAreThoseOfTheModelItChose(): void
+    {
+        $settings = $this->createMock(\CodeIgniter\Settings\Settings::class);
+        $settings->method('get')->willReturnCallback(static fn (string $key) => str_ends_with($key, '_page') ? 5 : null);
+        $registry = new Modules($this->createMock(Abilities::class), new Slots(), $settings, '0.2.0');
+        $registry->register(new class () extends Module {
+            public function title(): string
+            {
+                return 'Probe';
+            }
+
+            public function blueprints(): array
+            {
+                return [new Blueprint('page', 'Page', '', [['id' => 'path', 'type' => 'text'], ['id' => 'data', 'type' => 'code']], private: ['data'])];
+            }
+        });
+
+        $this->assertSame(['data'], $registry->privateFields(5), 'The chosen model keeps its field private.');
+        $this->assertSame([], $registry->privateFields(6), 'Another model is not touched (control).');
+    }
+
     public function testABlueprintFitsAModelThatHasItsFieldsWithTheSameTypes(): void
     {
         $blueprint = new Blueprint('page', 'Page', '', [['id' => 'path', 'type' => 'text'], ['id' => 'html', 'type' => 'code']]);

@@ -115,6 +115,16 @@ abstract class ContentController extends ApiController
     }
 
     /**
+     * The ids of the fields of a model that the module which chose it keeps out of the API.
+     *
+     * @return list<string>
+     */
+    protected function privateFields(int $modelId): array
+    {
+        return service('modules')->privateFields($modelId);
+    }
+
+    /**
      * The live models by id, with the handle and slug field the serializer names them by.
      *
      * @return array<int, array<string, mixed>>
