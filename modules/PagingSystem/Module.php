@@ -148,6 +148,9 @@ final class Module extends BaseModule
                 'doc',
                 optional: ['page_description', 'page_header', 'page_footer'],
                 relations: ['page_header' => 'part', 'page_footer' => 'part'],
+                handle: 'pages',
+                slugField: 'hyper_page_url',
+                private: ['hyper_page_project_data'],
             ),
             new Blueprint(
                 'part',
@@ -162,6 +165,8 @@ final class Module extends BaseModule
                 ],
                 'hyper_title',
                 'doc',
+                handle: 'page-parts',
+                private: ['hyper_page_project_data'],
             ),
         ];
     }

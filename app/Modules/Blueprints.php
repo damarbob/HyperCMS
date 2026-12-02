@@ -81,8 +81,13 @@ final class Blueprints
             $related[$key] = $this->ensure($module, $this->find($module, $key), $userId);
         }
 
+        // The handle the blueprint suggests is used when it is free, and the model gets one from its name otherwise.
+        $handle = $blueprint->handle !== null && ! $this->models->handleTaken($blueprint->handle) ? $blueprint->handle : null;
+
         $id = $this->models->create([
             'name'        => $blueprint->label,
+            'handle'      => $handle,
+            'slug_field'  => $blueprint->slugField,
             'group'       => $group ?? $blueprint->label,
             'icon'        => $blueprint->icon,
             'fields'      => json_encode($blueprint->definitions($related), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
