@@ -18,9 +18,9 @@ use PagingSystem\Libraries\HtmlSanitizer;
 use PagingSystem\Libraries\Pages;
 
 /**
- * Pages of the site, made in a visual editor. It uses the abilities `pages.manage` and `html.unfiltered` of core, and three models that the
- * settings of the module name: the page model, the model of the headers and footers, and the model of the scripts and
- * styles every page loads. Every address that no other route takes goes to the page that has it.
+ * Pages of the site, made in a visual editor. It uses the abilities `pages.manage` and `html.unfiltered` of core, and two models that the
+ * settings of the module name: the page model and the model of the headers and footers. The scripts and styles every page loads
+ * are in the settings of the site. Every address that no other route takes goes to the page that has it.
  */
 final class Module extends BaseModule
 {
@@ -162,20 +162,6 @@ final class Module extends BaseModule
                 ],
                 'hyper_title',
                 'doc',
-            ),
-            new Blueprint(
-                'asset',
-                lang('PagingSystem.assets'),
-                lang('PagingSystem.assetModelText'),
-                [
-                    ['id' => 'asset_label', 'label' => 'Label', 'type' => 'text', 'help' => 'A name for the asset. It is only shown here.'],
-                    ['id' => 'asset_url', 'label' => 'File', 'type' => 'file', 'required' => true, 'help' => 'The file from the media library, or a link when the field is text.'],
-                    ['id' => 'asset_type', 'label' => 'Type', 'type' => 'choice', 'widget' => 'select', 'choices' => [['value' => 'script', 'label' => 'Script'], ['value' => 'style', 'label' => 'Style']], 'default' => 'script', 'required' => true, 'help' => 'Script for JavaScript, Style for CSS.'],
-                    ['id' => 'asset_placement', 'label' => 'Placement', 'type' => 'choice', 'widget' => 'select', 'choices' => [['value' => 'head', 'label' => 'Head'], ['value' => 'body', 'label' => 'Body']], 'default' => 'head', 'required' => true, 'help' => 'Where in the page the asset is loaded.'],
-                ],
-                'asset_label',
-                'doc',
-                ['asset_url' => ['text']],
             ),
         ];
     }

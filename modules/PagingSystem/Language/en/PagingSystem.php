@@ -55,7 +55,6 @@ return [
     'primary' => 'Primary',
     'page' => 'Page',
     'chosenPrimaryModelWillBeRoutedToTheFrontend' => "The chosen primary model will be routed to the frontend without a path prefix. For instance, a model named <b>Page</b> with an entry name/URL of <b>products</b> will be routed to <i>" . base_url('products') . "</i> instead of <i>" . base_url('page/products') . "</i>.",
-    'assets' => 'Site stylesheets and scripts',
     'selectedModelWillServeAsPrimaryModelForServingAssets' => 'The selected model will serve as the primary model for serving assets on the frontend.',
     'meta' => 'Meta',
     'selectedMetaModelWillBeUsedToInject' => 'The selected meta model will be used to inject meta tags into pages.',
@@ -67,8 +66,7 @@ return [
     'pageModelText' => 'The model that holds the pages of the site.',
     'part' => 'Part',
     'partModelText' => 'The model that holds the headers and footers that pages choose from.',
-    'assetModelText' => 'The model that holds the scripts and styles that every page loads.',
-    'settingsText' => 'Set up the site, and choose the models that hold its pages, their parts and its assets.',
+    'settingsText' => 'Set up the site, and choose the models that hold its pages and their parts.',
 
     // A new page
     'newPage' => 'New page',

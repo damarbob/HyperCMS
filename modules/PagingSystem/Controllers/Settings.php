@@ -17,12 +17,12 @@ use Throwable;
  */
 class Settings extends ModuleController
 {
-    private const KEYS = ['page', 'part', 'asset'];
+    private const KEYS = ['page', 'part'];
 
     /**
      * The order the choices are saved in. A page model fits only when it points at the part model, so that one goes first.
      */
-    private const SAVE_ORDER = ['part', 'page', 'asset'];
+    private const SAVE_ORDER = ['part', 'page'];
 
     public function index()
     {

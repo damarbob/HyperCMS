@@ -55,7 +55,6 @@ return [
     'primary' => 'Primer',
     'page' => 'Halaman',
     'chosenPrimaryModelWillBeRoutedToTheFrontend' => "Model primer yang dipilih akan dirutekan ke frontend tanpa prefix path. Contoh: model bernama <b>Halaman</b> dengan nama/URL entri <b>produk</b> akan diarahkan ke <i>" . base_url('produk') . "</i> alih-alih <i>" . base_url('halaman/produk') . "</i>.",
-    'assets' => 'Gaya dan skrip situs',
     'selectedModelWillServeAsPrimaryModelForServingAssets' => 'Model terpilih akan berfungsi sebagai model utama untuk menyajikan aset di frontend.',
     'meta' => 'Meta',
     'selectedMetaModelWillBeUsedToInject' => 'Model meta yang dipilih akan digunakan untuk menyisipkan tag meta ke dalam halaman.',
@@ -67,8 +66,7 @@ return [
     'pageModelText' => 'Model yang menyimpan halaman situs dan bagian yang ada di setiap halaman, seperti header atau footer.',
     'part' => 'Bagian halaman',
     'partModelText' => 'Model yang menyimpan header dan footer yang bisa dipilih tiap halaman.',
-    'assetModelText' => 'Model yang menyimpan skrip dan gaya yang dimuat setiap halaman.',
-    'settingsText' => 'Atur situsnya, lalu pilih model yang menyimpan halaman, bagian halaman, dan aset.',
+    'settingsText' => 'Atur situsnya, lalu pilih model yang menyimpan halaman dan bagian halaman.',
 
     // A new page
     'newPage' => 'Halaman baru',
