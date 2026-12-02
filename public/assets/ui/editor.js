@@ -270,10 +270,14 @@
 
   var plugins = [
     'grapesjs-parser-postcss', 'grapesjs-custom-code', 'grapesjs-tui-image-editor', 'grapesjs-style-gradient', 'grapesjs-style-bg', 'grapesjs-style-filter',
-    'grapesjs-blocks-bootstrap-5', 'grapesjs-bootstrap-grid-system', 'grapesjs-bootstrap-typography', 'grapesjs-bootstrap-button', 'grapesjs-bootstrap-navbar',
-    'grapesjs-bootstrap-card', 'grapesjs-bootstrap-accordion', 'grapesjs-bootstrap-carousel', 'grapesjs-bootstrap-forms', 'grapesjs-bootstrap-badge',
-    'grapesjs-bootstrap-breadcrumb', 'grapesjs-bootstrap-alert', 'grapesjs-bootstrap-dropdown', pickPlugin, metaTagPlugin, attributesPlugin,
   ];
+  // The Bootstrap blocks need a Bootstrap stylesheet to look like anything, so they are offered only on a site that loads one.
+  if (data.bootstrap) {
+    plugins.push('grapesjs-blocks-bootstrap-5', 'grapesjs-bootstrap-grid-system', 'grapesjs-bootstrap-typography', 'grapesjs-bootstrap-button', 'grapesjs-bootstrap-navbar',
+      'grapesjs-bootstrap-card', 'grapesjs-bootstrap-accordion', 'grapesjs-bootstrap-carousel', 'grapesjs-bootstrap-forms', 'grapesjs-bootstrap-badge',
+      'grapesjs-bootstrap-breadcrumb', 'grapesjs-bootstrap-alert', 'grapesjs-bootstrap-dropdown');
+  }
+  plugins.push(pickPlugin, metaTagPlugin, attributesPlugin);
 
   var csrfParams = {};
   csrfParams[data.csrf.name] = data.csrf.hash;
@@ -289,7 +293,12 @@
     pluginsOpts: {
       'grapesjs-blocks-bootstrap-5': { blocks: { container: false, row: false, column: false, card: false } },
       'grapesjs-custom-code': { propsCustomCode: { attributes: { 'data-gjs-type': 'custom-code' } } },
-      'grapesjs-tui-image-editor': { upload: true },
+      // The image editor fetches its own scripts when it opens, and its default is a CDN, so it is pointed at the copies in the module.
+      'grapesjs-tui-image-editor': {
+        upload: true,
+        script: ['tui-code-snippet.min.js', 'tui-color-picker.min.js', 'tui-image-editor.min.js'].map(function (file) { return data.tui + file; }),
+        style: ['tui-color-picker.min.css', 'tui-image-editor.min.css'].map(function (file) { return data.tui + file; }),
+      },
     },
     // GrapesJS adds `body { background-color: #fff }` to the canvas after the site's own styles, and it would win over the
     // site's body background. An empty string removes it, so the canvas shows the background that the page has.

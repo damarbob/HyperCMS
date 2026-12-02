@@ -229,6 +229,24 @@ class Pages
     }
 
     /**
+     * Whether one of the style assets is Bootstrap, by the name of its file, such as `bootstrap.min.css`. The Bootstrap blocks
+     * of the editor are only worth offering then, because a block dropped on a site without Bootstrap has no styling.
+     *
+     * @param list<array{type: string, url: string, placement: string}> $assets
+     */
+    public static function usesBootstrap(array $assets): bool
+    {
+        foreach ($assets as $asset) {
+            $file = basename((string) parse_url($asset['url'], PHP_URL_PATH));
+            if ($asset['type'] === 'style' && preg_match('/^bootstrap([.\-_].*)?\.css$/i', $file) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The first value of a field among the entries of a model whose field equals a value. The dynamic meta tags of a page use
      * it, and the page names the model, the field to look in, the value and the field to take.
      */
