@@ -94,6 +94,7 @@ changes it through the methods of that class. A slot takes only its own payload 
 | `Slots::ENTRY_FORM_TOOLBAR` | `Slots\EntryFormToolbar` | `link($label, $href, $icon)` adds a button beside the save button of the entry form |
 | `Slots::ENTRY_FORM_FIELDS` | `Slots\EntryFormFields` | `hide(...$ids)` keeps fields out of the entry form, for values the module fills from its own screen. A save of the form leaves them as they are, and a duplicated entry takes them along |
 | `Slots::MODEL_LIST_NEW` | `Slots\ModelListNew` | `pointTo($url)` sends the New button of a model's list to the module's own screen |
+| `Slots::ENTRY_BEFORE_SAVE` | `Slots\EntryBeforeSave` | `get($id)` reads and `set($id, $value)` changes a value of an entry about to be saved, by every way in (form, restored version, API, import). The module checks who saves. Saves from the command line or the tick have no signed-in person, and a module should leave those alone |
 | `Slots::DASHBOARD_PANELS` | `Slots\DashboardPanels` | `panel($title, $view, $data, $ability, $column, $href, $linkLabel)` adds a panel to the dashboard |
 
 A dashboard panel is a title and the name of a view of the module. Core draws the frame and the heading, and draws the view

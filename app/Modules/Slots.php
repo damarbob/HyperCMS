@@ -3,6 +3,7 @@
 namespace App\Modules;
 
 use App\Modules\Slots\DashboardPanels;
+use App\Modules\Slots\EntryBeforeSave;
 use App\Modules\Slots\EntryFormFields;
 use App\Modules\Slots\EntryFormToolbar;
 use App\Modules\Slots\ModelListNew;
@@ -37,6 +38,11 @@ final class Slots
     public const DASHBOARD_PANELS = 'dashboard.panels';
 
     /**
+     * The values of an entry about to be saved, which a module may change.
+     */
+    public const ENTRY_BEFORE_SAVE = 'entry.before.save';
+
+    /**
      * The payload class of each slot.
      */
     private const PAYLOADS = [
@@ -44,6 +50,7 @@ final class Slots
         self::ENTRY_FORM_FIELDS  => EntryFormFields::class,
         self::MODEL_LIST_NEW     => ModelListNew::class,
         self::DASHBOARD_PANELS   => DashboardPanels::class,
+        self::ENTRY_BEFORE_SAVE  => EntryBeforeSave::class,
     ];
 
     /**

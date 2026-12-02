@@ -6,6 +6,8 @@ use App\Data\Entries\EntryRepair;
 use App\Data\Entries\EntryStatus;
 use App\Data\Entries\EntryWriter;
 use App\Libraries\Upgrade\Payload;
+use App\Modules\Slots;
+use App\Modules\Slots\EntryBeforeSave;
 use App\Data\Entries\StarDustEntries;
 use App\Data\ModelStore;
 use App\Data\NamedLock;
@@ -15,6 +17,7 @@ use App\Data\WriteVersions;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Config as DatabaseConfig;
 use CodeIgniter\Test\CIUnitTestCase;
+use Config\Services;
 use Psr\Log\NullLogger;
 use StarDust\Config\Config as StarDustConfig;
 use StarDust\StarDust;
@@ -135,6 +138,35 @@ final class EntryWriteStepsTest extends CIUnitTestCase
 
         // Every test gets a model of its own, so StarDust's model names never clash.
         $this->modelId = $models->create(['name' => 'Article', 'fields' => '[{"id":"title","type":"text"},{"id":"body","type":"textarea"}]'], 1);
+    }
+
+    public function testAModuleCanChangeTheValuesOfACreateAndAnUpdateBeforeTheyAreWritten(): void
+    {
+        $slots   = new Slots();
+        $modelId = $this->modelId;
+        $slots->on(Slots::ENTRY_BEFORE_SAVE, static function (EntryBeforeSave $save) use ($modelId): void {
+            if ($save->modelId === $modelId) {
+                $save->set('body', strtoupper((string) $save->get('body')));
+                $save->set('missing', 'x');
+            }
+        });
+        Services::injectMock('slots', $slots);
+
+        try {
+            $id = $this->writer->create(['model_id' => $this->modelId, 'fields' => '{"title":"Hello","body":"World"}'], 1);
+            $this->assertEquals(json_decode('{"title":"Hello","body":"WORLD"}', true), $this->live($id), 'A create is changed.');
+
+            $this->writer->update($id, ['fields' => '{"title":"Hello","body":"again"}'], 1);
+            $this->assertEquals(json_decode('{"title":"Hello","body":"AGAIN"}', true), $this->live($id), 'An update is changed, and a field the save lacks is not added.');
+
+            // The control. With no filler for the model, the text is written as it came.
+            $other = new Slots();
+            Services::injectMock('slots', $other);
+            $this->writer->update($id, ['fields' => '{"title":"Hello","body":"plain"}'], 1);
+            $this->assertEquals(json_decode('{"title":"Hello","body":"plain"}', true), $this->live($id));
+        } finally {
+            Services::resetSingle('slots');
+        }
     }
 
     public function testCreateThatFailsAtStepTwoLeavesAHiddenEntryThatRepairWritesToStarDust(): void
