@@ -16,7 +16,7 @@ use PagingSystem\Config\PagingSystem as PagingConfig;
 use PagingSystem\Libraries\Pages;
 
 /**
- * Pages of the site, made in a visual editor. It uses the ability `pages.manage` of core and three models that the
+ * Pages of the site, made in a visual editor. It uses the abilities `pages.manage` and `html.unfiltered` of core, and three models that the
  * settings of the module name: the page model, the model of the headers and footers, and the model of the scripts and
  * styles every page loads. Every address that no other route takes goes to the page that has it.
  */

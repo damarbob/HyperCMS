@@ -39,7 +39,7 @@ return static function (int $moduleModel): array {
           <p>Pages for visitors, made in a visual editor and kept as entries. It uses three models that you choose on its settings screen, or make from there with one button. One holds the pages, one holds the headers and footers they choose from, and one lists the scripts and styles every page loads. The same screen sets the home page and the meta tags of the whole site.</p>
           <p>A meta tag in a page can ask for a field of some entry, taking the value to look for from the address of the request. This page does it, so <code>/modules?name=Media</code> carries the summary of the Media module in its head.</p>
         </div>
-        <div class="side"><b>Needs</b>The ability <code>pages.manage</code>, and <code>entries.update</code> on the page model to save from the editor.</div>
+        <div class="side"><b>Needs</b>The ability <code>pages.manage</code>, and <code>entries.update</code> on the page model to save from the editor. Scripts and other code in a page, and the head code of the site, need <code>html.unfiltered</code>. Without it they are removed when a page is saved.</div>
       </div>
 
       <div class="mod">
