@@ -119,6 +119,7 @@ return [
     'siteMetaRemove' => 'Hapus',
     'siteMetaHelp' => 'Isi nama seperti author, lalu isinya.',
     'siteHeadCode' => 'Kode head',
+    'siteHeadCodeLocked' => 'Peran Anda tidak boleh mengubah kode head. Kode ini tetap seperti semula saat Anda menyimpan bagian lain.',
     'siteHeadCodeHelp' => 'HTML yang dipasang di bagian head setiap halaman, misalnya tautan font atau skrip analitik. Kode ini berjalan di peramban setiap pengunjung, jadi tempel hanya kode yang Anda percaya.',
     'siteSave' => 'Simpan pengaturan situs',
     'siteSaved' => 'Pengaturan situs sudah disimpan.',

@@ -112,8 +112,8 @@ $limits = \PagingSystem\Libraries\SiteSettings::LIMITS;
 
             <div class="field">
                 <label for="s-headCode"><?= esc(lang('PagingSystem.siteHeadCode')) ?></label>
-                <textarea id="s-headCode" class="textarea code-area" style="min-height: 180px" name="headCode" spellcheck="false" autocomplete="off" maxlength="<?= $limits['headCode'] ?>" aria-describedby="s-headCode-help"><?= esc($site->headCode) ?></textarea>
-                <p class="help" id="s-headCode-help"><?= esc(lang('PagingSystem.siteHeadCodeHelp')) ?></p>
+                <textarea id="s-headCode" class="textarea code-area" style="min-height: 180px" name="headCode" spellcheck="false" autocomplete="off" maxlength="<?= $limits['headCode'] ?>" aria-describedby="s-headCode-help"<?= $mayCode ? '' : ' readonly' ?>><?= esc($site->headCode) ?></textarea>
+                <p class="help" id="s-headCode-help"><?= esc(lang($mayCode ? 'PagingSystem.siteHeadCodeHelp' : 'PagingSystem.siteHeadCodeLocked')) ?></p>
             </div>
 
             <div><?= ui('button', ['label' => lang('PagingSystem.siteSave'), 'type' => 'submit', 'variant' => 'primary']) ?></div>

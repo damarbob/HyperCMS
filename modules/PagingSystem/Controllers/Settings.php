@@ -35,7 +35,12 @@ class Settings extends ModuleController
             return $this->leave(base_url('admin/settings/paging-system'), lang('PagingSystem.siteNotAllowed'));
         }
 
-        $site     = SiteSettings::from($this->request->getPost());
+        // The head code runs on every page, so only a person who may use unfiltered HTML changes it. Anyone else saves the rest.
+        $posted = (array) $this->request->getPost();
+        if (! $this->mayCode()) {
+            $posted['headCode'] = SiteSettings::read(service('settings'))->headCode;
+        }
+        $site     = SiteSettings::from($posted);
         $problems = $site->problems();
         if ($problems !== []) {
             $this->response->setStatusCode(422);
@@ -48,6 +53,11 @@ class Settings extends ModuleController
         (new \App\Data\WriteVersions())->bumpGlobal();
 
         return $this->leave(base_url('admin/settings/paging-system'), lang('PagingSystem.siteSaved'), 'ok');
+    }
+
+    private function mayCode(): bool
+    {
+        return $this->allowed('html.unfiltered');
     }
 
     private function maySetSite(): bool
@@ -91,6 +101,7 @@ class Settings extends ModuleController
             'pages'   => $may ? $pages->choices() : [],
             'headers' => $may ? $pages->partChoices('header') : [],
             'footers' => $may ? $pages->partChoices('footer') : [],
+            'mayCode' => $this->mayCode(),
             'errors' => $errors,
             'urls'   => ['save' => base_url('admin/settings/paging-system'), 'make' => base_url('admin/settings/paging-system/make/'), 'site' => base_url('admin/settings/paging-system/site')],
         ]);
