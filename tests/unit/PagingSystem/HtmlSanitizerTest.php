@@ -122,6 +122,16 @@ final class HtmlSanitizerTest extends CIUnitTestCase
         $this->assertSame('', $this->clean('<style>.a{width:exp/**/ression(alert(1))}</style>'));
     }
 
+    public function testCssCannotCloseItsStyleElement(): void
+    {
+        $sanitizer = new HtmlSanitizer();
+
+        $this->assertSame('.a{color:red}', $sanitizer->cleanCss('.a{color:red}'));
+        $this->assertStringNotContainsString('<', $sanitizer->cleanCss('.a{}</style><script>alert(1)</script>'));
+        $this->assertSame('.a::after{content:"\3c b"}', $sanitizer->cleanCss('.a::after{content:"<b"}'));
+        $this->assertSame('', $sanitizer->cleanCss('.a{width:expression(alert(1))}'));
+    }
+
     public function testVectorImagesKeepTheirShapesButNotTheirScripts(): void
     {
         $svg = '<svg viewBox="0 0 10 10" width="10"><defs><linearGradient id="g"><stop offset="0" stop-color="#fff"></stop></linearGradient></defs><path d="M0 0L10 10" fill="url(#g)"></path><use href="#g"></use></svg>';

@@ -123,10 +123,14 @@ class Editor extends ModuleController
         $message = 'savedPage';
         if (! $this->allowed('html.unfiltered')) {
             $sanitizer = new HtmlSanitizer();
-            if ($sanitizer->changes($values[Pages::HTML])) {
-                $values[Pages::HTML] = $sanitizer->clean($values[Pages::HTML]);
-                $message             = 'savedPageFiltered';
+            $html = $sanitizer->clean($values[Pages::HTML]);
+            $css  = $sanitizer->cleanCss($values[Pages::CSS]);
+            // What is stored is always the cleaned text. Whether it differs only picks the message.
+            if ($sanitizer->changes($values[Pages::HTML]) || $css !== $values[Pages::CSS]) {
+                $message = 'savedPageFiltered';
             }
+            $values[Pages::HTML] = $html;
+            $values[Pages::CSS]  = $css;
             // The project data is read back by the editor of whoever opens the page next, and the person could have posted
             // anything in it. The editor starts from the HTML when there is none.
             $values[Pages::PROJECT] = '';

@@ -109,6 +109,20 @@ final class HtmlSanitizer
     }
 
     /**
+     * The CSS of a page without what would end its style element or run code. CSS that asks a browser to run code is
+     * dropped whole. A `<` is written as the CSS escape for it, which means the same inside a string or a name and can no
+     * longer close the element that holds the CSS.
+     */
+    public function cleanCss(string $css): string
+    {
+        if ($this->runsCode($css)) {
+            return '';
+        }
+
+        return str_replace('<', '\3c ', $css);
+    }
+
+    /**
      * Whether the sanitizer would change this HTML, ignoring how it is written. A rewrite of the same tree does not count.
      */
     public function changes(string $html): bool
