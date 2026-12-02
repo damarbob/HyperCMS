@@ -209,23 +209,13 @@ class Pages
     }
 
     /**
-     * The scripts and styles that every page loads.
+     * The scripts and styles that every page loads, which the settings of the site list.
      *
      * @return list<array{type: string, url: string, placement: string}>
      */
     public function assets(): array
     {
-        $found = [];
-        foreach ($this->all('asset') as $asset) {
-            $type = (string) ($asset['fields']['asset_type'] ?? '');
-            $url  = $this->urlOf($asset['fields']['asset_url'] ?? null);
-            if ($url === '' || ! in_array($type, ['script', 'style'], true)) {
-                continue;
-            }
-            $found[] = ['type' => $type, 'url' => $url, 'placement' => (string) ($asset['fields']['asset_placement'] ?? 'head')];
-        }
-
-        return $found;
+        return SiteSettings::read(service('settings'))->assets;
     }
 
     /**
@@ -433,19 +423,5 @@ class Pages
         $fields = json_decode((string) ($row['fields'] ?? ''), true);
 
         return ['id' => (int) $row['id'], 'fields' => is_array($fields) && ! array_is_list($fields) ? $fields : []];
-    }
-
-    /**
-     * The address of an asset, which is the id of a library file or a link.
-     */
-    private function urlOf(mixed $value): string
-    {
-        if (is_int($value)) {
-            $file = service('files')->find($value);
-
-            return $file === null ? '' : '/' . \App\Data\Files::path($file);
-        }
-
-        return is_string($value) ? trim($value) : '';
     }
 }
