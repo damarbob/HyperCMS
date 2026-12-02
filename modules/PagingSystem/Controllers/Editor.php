@@ -45,7 +45,8 @@ class Editor extends ModuleController
 
         // The scripts and styles of the site are loaded into the canvas, by the placement they ask for.
         $canvas = ['styles' => ['head' => [], 'body' => []], 'scripts' => ['head' => [], 'body' => []]];
-        foreach ($this->pages()->assets() as $asset) {
+        $assets = $this->pages()->assets();
+        foreach ($assets as $asset) {
             $canvas[$asset['type'] === 'script' ? 'scripts' : 'styles'][$asset['placement'] === 'body' ? 'body' : 'head'][] = $asset['url'];
         }
 
@@ -75,6 +76,7 @@ class Editor extends ModuleController
                 'css'       => (string) ($values[Pages::CSS] ?? ''),
                 'canvas'    => $canvas,
                 'tui'       => module_assets_url('PagingSystem', 'lib/tui/'),
+                'bootstrap' => Pages::usesBootstrap($assets),
                 'parts'     => $parts,
                 'labels'    => $labels,
             ],

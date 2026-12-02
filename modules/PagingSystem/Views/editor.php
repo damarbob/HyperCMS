@@ -82,8 +82,8 @@ $labels      = $editor['labels'];
         <script src="<?= $module('lib/plugins/grapesjs-' . $plugin . '.min.js') ?>"></script>
     <?php endforeach ?>
 
-    <?php // The Bootstrap 5 blocks. Each file adds one plugin, and modules run in the order of the page, before the editor script. ?>
-    <?php foreach (['grapesjs-blocks-bootstrap-5.min', 'grapesjs-bootstrap-grid-system', 'grapesjs-bootstrap-card', 'grapesjs-bootstrap-button', 'grapesjs-bootstrap-typography', 'grapesjs-bootstrap-accordion', 'grapesjs-bootstrap-carousel', 'grapesjs-bootstrap-forms', 'grapesjs-bootstrap-alert', 'grapesjs-bootstrap-badge', 'grapesjs-bootstrap-breadcrumb', 'grapesjs-bootstrap-dropdown', 'grapesjs-bootstrap-navbar'] as $block) : ?>
+    <?php // The Bootstrap 5 blocks, only for a site that loads Bootstrap. Each file adds one plugin, and modules run in the order of the page, before the editor script. ?>
+    <?php foreach ($editor['bootstrap'] ? ['grapesjs-blocks-bootstrap-5.min', 'grapesjs-bootstrap-grid-system', 'grapesjs-bootstrap-card', 'grapesjs-bootstrap-button', 'grapesjs-bootstrap-typography', 'grapesjs-bootstrap-accordion', 'grapesjs-bootstrap-carousel', 'grapesjs-bootstrap-forms', 'grapesjs-bootstrap-alert', 'grapesjs-bootstrap-badge', 'grapesjs-bootstrap-breadcrumb', 'grapesjs-bootstrap-dropdown', 'grapesjs-bootstrap-navbar'] : [] as $block) : ?>
         <script type="module" src="<?= $module('blocks/bootstrap5/' . $block . '.js') ?>"></script>
     <?php endforeach ?>
     <script type="module" src="<?= $asset('ui/editor.js') ?>"></script>
