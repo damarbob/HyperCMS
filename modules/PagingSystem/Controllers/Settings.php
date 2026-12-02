@@ -17,12 +17,12 @@ use Throwable;
  */
 class Settings extends ModuleController
 {
-    private const KEYS = ['page', 'part', 'asset'];
+    private const KEYS = ['page', 'part'];
 
     /**
      * The order the choices are saved in. A page model fits only when it points at the part model, so that one goes first.
      */
-    private const SAVE_ORDER = ['part', 'page', 'asset'];
+    private const SAVE_ORDER = ['part', 'page'];
 
     public function index()
     {
@@ -35,10 +35,15 @@ class Settings extends ModuleController
             return $this->leave(base_url('admin/settings/paging-system'), lang('PagingSystem.siteNotAllowed'));
         }
 
-        // The head code runs on every page, so only a person who may use unfiltered HTML changes it. Anyone else saves the rest.
+        // The head code and the scripts run on every page, so only a person who may use unfiltered HTML changes them. Anyone else saves the rest.
         $posted = (array) $this->request->getPost();
         if (! $this->mayCode()) {
-            $posted['headCode'] = SiteSettings::read(service('settings'))->headCode;
+            $stored             = SiteSettings::read(service('settings'));
+            $posted['headCode'] = $stored->headCode;
+            // The scripts are kept as they are stored, and only the style sheets of the form are taken.
+            $sheets             = array_filter(is_array($posted['assets'] ?? null) ? $posted['assets'] : [], static fn (mixed $row): bool => is_array($row) && ($row['type'] ?? '') !== 'script');
+            $scripts            = array_filter($stored->assets, static fn (array $asset): bool => $asset['type'] === 'script');
+            $posted['assets']   = [...array_values($sheets), ...array_values($scripts)];
         }
         $site     = SiteSettings::from($posted);
         $problems = $site->problems();

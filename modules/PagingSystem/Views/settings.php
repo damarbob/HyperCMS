@@ -110,6 +110,46 @@ $limits = \PagingSystem\Libraries\SiteSettings::LIMITS;
                 <p class="help"><?= esc(lang('PagingSystem.siteMetaHelp')) ?></p>
             </fieldset>
 
+            <?php
+            // As with the tags, the saved rows are plain fields and a script adds and removes rows. A person who may not use
+            // unfiltered HTML sees the stored scripts as text, and can add style sheets only.
+            $kinds  = ['style' => lang('PagingSystem.siteAssetStyle'), 'script' => lang('PagingSystem.siteAssetScript')];
+            $places = ['head' => lang('PagingSystem.siteAssetHead'), 'body' => lang('PagingSystem.siteAssetBody')];
+            $select = static function (string $label, array $options, string $chosen, string $name): string {
+                $html = '';
+                foreach ($options as $value => $text) {
+                    $html .= '<option value="' . $value . '"' . ($value === $chosen ? ' selected' : '') . '>' . esc($text) . '</option>';
+                }
+
+                return '<select class="select" style="flex: 0 1 150px" aria-label="' . attr($label) . '" ' . $name . '>' . $html . '</select>';
+            };
+            $assetRow = static function (string $type, string $url, string $placement, array $names, string $remove) use ($kinds, $places, $select, $mayCode, $limits): string {
+                return '<div class="row" data-asset>'
+                    . $select(lang('PagingSystem.siteAssetType'), $mayCode ? $kinds : ['style' => $kinds['style']], $type, $names[0])
+                    . '<input class="input" style="flex: 3 1 260px" type="text" maxlength="' . $limits['assetUrl'] . '" autocomplete="off" spellcheck="false" aria-label="' . attr(lang('PagingSystem.siteAssetUrl')) . '" placeholder="' . attr(lang('PagingSystem.siteAssetUrl')) . '" ' . $names[1] . ' value="' . attr($url) . '">'
+                    . $select(lang('PagingSystem.siteAssetPlace'), $places, $placement, $names[2])
+                    . '<button class="btn quiet small" type="button" ' . $remove . '>' . esc(lang('PagingSystem.siteMetaRemove')) . '</button>'
+                    . '</div>';
+            };
+            ?>
+            <fieldset class="field" style="border: 0; padding: 0; margin: 0" x-data="{ added: [], next: <?= count($site->assets) ?> }">
+                <legend><?= esc(lang('PagingSystem.siteAssets')) ?></legend>
+                <?php foreach ($site->assets as $i => $asset) : ?>
+                    <?php if ($asset['type'] === 'script' && ! $mayCode) : ?>
+                        <div class="row" data-asset><span class="chip"><?= esc($kinds['script']) ?></span><code><?= esc($asset['url']) ?></code><span class="muted"><?= esc($places[$asset['placement']]) ?></span></div>
+                    <?php else : ?>
+                        <?= $assetRow($asset['type'], $asset['url'], $asset['placement'], ['name="assets[' . $i . '][type]"', 'name="assets[' . $i . '][url]"', 'name="assets[' . $i . '][placement]"'], '@click="$el.closest(\'[data-asset]\').remove()"') ?>
+                    <?php endif ?>
+                <?php endforeach ?>
+                <template x-for="key in added" :key="key">
+                    <?= $assetRow('style', '', 'head', [':name="\'assets[\' + key + \'][type]\'"', ':name="\'assets[\' + key + \'][url]\'"', ':name="\'assets[\' + key + \'][placement]\'"'], '@click="added = added.filter((one) => one !== key)"') ?>
+                </template>
+                <div>
+                    <button class="btn small" type="button" @click="added.push(next++)"><?= icon('plus') ?><span><?= esc(lang('PagingSystem.siteAssetAdd')) ?></span></button>
+                </div>
+                <p class="help"><?= esc(lang($mayCode ? 'PagingSystem.siteAssetHelp' : 'PagingSystem.siteAssetLocked')) ?></p>
+            </fieldset>
+
             <div class="field">
                 <label for="s-headCode"><?= esc(lang('PagingSystem.siteHeadCode')) ?></label>
                 <textarea id="s-headCode" class="textarea code-area" style="min-height: 180px" name="headCode" spellcheck="false" autocomplete="off" maxlength="<?= $limits['headCode'] ?>" aria-describedby="s-headCode-help"<?= $mayCode ? '' : ' readonly' ?>><?= esc($site->headCode) ?></textarea>

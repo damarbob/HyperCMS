@@ -17,11 +17,19 @@ final class SiteSettings
      */
     public const PLACE = '{title}';
 
-    public const LIMITS = ['language' => 35, 'titlePattern' => 200, 'description' => 500, 'metaContent' => 1000, 'headCode' => 100_000, 'metaTags' => 50];
+    public const LIMITS = ['language' => 35, 'titlePattern' => 200, 'description' => 500, 'metaContent' => 1000, 'headCode' => 100_000, 'metaTags' => 50, 'assets' => 50, 'assetUrl' => 500];
 
     private const KEY       = 'HyperModules.PagingSystem_siteSettings';
     private const LANGUAGE  = '/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/D';
     private const META_NAME = '/^[A-Za-z][A-Za-z0-9_.:-]{0,99}$/D';
+
+    /**
+     * What the address of a script or a style sheet may be: a path on the site, a link starting `//`, or an `http` or `https` link.
+     */
+    private const ASSET_URL = '#^(/[^\s"\'<>]*|https?://[^\s"\'<>]+)$#iD';
+
+    public const ASSET_TYPES      = ['script', 'style'];
+    public const ASSET_PLACEMENTS = ['head', 'body'];
 
     /**
      * @param int|null                                    $homePage     The entry of the page that `/` shows.
@@ -33,6 +41,7 @@ final class SiteSettings
      * @param string                                      $headCode     HTML that goes in the head of every page.
      * @param int|null                                    $defaultHeader The part above a page that chooses none.
      * @param int|null                                    $defaultFooter The part below a page that chooses none.
+     * @param list<array{type: string, url: string, placement: string}> $assets The scripts and style sheets that every page loads.
      */
     public function __construct(
         public readonly ?int $homePage = null,
@@ -44,6 +53,7 @@ final class SiteSettings
         public readonly string $headCode = '',
         public readonly ?int $defaultHeader = null,
         public readonly ?int $defaultFooter = null,
+        public readonly array $assets = [],
     ) {
     }
 
@@ -75,6 +85,17 @@ final class SiteSettings
             }
         }
 
+        $assets = [];
+        foreach (is_array($values['assets'] ?? null) ? $values['assets'] : [] as $row) {
+            $row  = is_array($row) ? $row : [];
+            $type = $text($row['type'] ?? null);
+            $one  = ['type' => in_array($type, self::ASSET_TYPES, true) ? $type : 'style', 'url' => $text($row['url'] ?? null), 'placement' => in_array($text($row['placement'] ?? null), self::ASSET_PLACEMENTS, true) ? $text($row['placement']) : 'head'];
+            // A row of the form that was left blank is not an asset.
+            if ($one['url'] !== '') {
+                $assets[] = $one;
+            }
+        }
+
         return new self(
             $id($values['homePage'] ?? null),
             $id($values['notFoundPage'] ?? null),
@@ -85,6 +106,7 @@ final class SiteSettings
             $text($values['headCode'] ?? null),
             $id($values['defaultHeader'] ?? null),
             $id($values['defaultFooter'] ?? null),
+            $assets,
         );
     }
 
@@ -111,10 +133,20 @@ final class SiteSettings
             }
         }
 
+        foreach ($this->assets as $asset) {
+            if (preg_match(self::ASSET_URL, $asset['url']) !== 1) {
+                $found[] = 'siteBadAsset';
+
+                break;
+            }
+        }
+
         $long = mb_strlen($this->titlePattern) > self::LIMITS['titlePattern']
             || mb_strlen($this->description) > self::LIMITS['description']
             || mb_strlen($this->headCode) > self::LIMITS['headCode']
             || count($this->meta) > self::LIMITS['metaTags']
+            || count($this->assets) > self::LIMITS['assets']
+            || array_filter($this->assets, static fn (array $asset): bool => mb_strlen($asset['url']) > self::LIMITS['assetUrl']) !== []
             || array_filter($this->meta, static fn (array $tag): bool => mb_strlen($tag['content']) > self::LIMITS['metaContent']) !== [];
         if ($long) {
             $found[] = 'siteTooLong';
