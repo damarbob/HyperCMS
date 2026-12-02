@@ -572,6 +572,8 @@ $check('the footer became a part and the default footer of the site', count($mov
 // The old asset model stays as it was, and its one live entry is now a row of the site settings.
 $assetRows = is_array($siteSaid) ? ($siteSaid['assets'] ?? []) : [];
 $check('the style asset became a row of the site settings, and the asset model was left alone', count($assetRows) === 1 && ($assetRows[0]['type'] ?? '') === 'style' && ($assetRows[0]['placement'] ?? '') === 'head' && str_contains((string) ($assetRows[0]['url'] ?? ''), 'site.css') && (int) $pdo->query("SELECT COUNT(*) FROM hyper_entries WHERE model_id = $assetsId AND deleted_at IS NULL")->fetchColumn() === 1, json_encode($assetRows));
+// The address of a page is the slug field of the page model, so the content API finds a page by it.
+$check('the page model got its address as the slug field', (string) $pdo->query("SELECT slug_field FROM hyper_models WHERE id = $pagesId")->fetchColumn() === 'hyper_page_url');
 $check('the old footer entry is in the trash', (int) $pdo->query("SELECT COUNT(*) FROM hyper_entries WHERE model_id = $pagesId AND deleted_at IS NOT NULL")->fetchColumn() === 1);
 $versionsLeft = (int) $pdo->query("SELECT COUNT(*) FROM hyper_entry_revisions WHERE fields LIKE '%file-server%' AND fields NOT LIKE '%" . bin2hex('uploads/upgrade-test/gone.png') . "%'")->fetchColumn();
 $check('no saved version still holds a link to a file that was moved', $versionsLeft === 0, "$versionsLeft versions");
