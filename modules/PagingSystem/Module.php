@@ -102,10 +102,9 @@ final class Module extends BaseModule
             $save->set(Pages::HTML, $cleanHtml);
             $save->set(Pages::CSS, $cleanCss);
 
-            // Project data that no longer matches the cleaned code would bring the code back in the editor.
-            if ($cleanHtml !== $html || $cleanCss !== $css) {
-                $save->set(Pages::PROJECT, '');
-            }
+            // The editor loads the project data and builds the page from it, so it is not kept from this person whatever it holds.
+            // The editor then starts from the HTML.
+            $save->set(Pages::PROJECT, '');
         });
 
         $slots->on(Slots::MODEL_LIST_NEW, static function (ModelListNew $new): void {
