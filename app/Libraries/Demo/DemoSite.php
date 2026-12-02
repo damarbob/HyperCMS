@@ -18,7 +18,7 @@ use RuntimeException;
  * models, the entries and the stored file are what a person would have made by hand.
  *
  * The pages sit in `Content/`. Each file returns a title, an address and the HTML of the page, and the stylesheet that every page
- * loads is stored in the media library and listed in the asset model. A page and a part are also given project data, which is what
+ * loads is stored in the media library and listed in the settings of the site. A page and a part are also given project data, which is what
  * the visual editor opens, so that the editor shows them and not a blank canvas.
  *
  * A seed refuses a site whose page model holds entries. A refresh writes the same content over a site that was seeded before, by
@@ -28,8 +28,6 @@ use RuntimeException;
 final class DemoSite
 {
     private const MODULE = 'PagingSystem';
-
-    private const STYLE_LABEL = 'HyperCMS demo stylesheet';
 
     /**
      * The pages in the order of the menu.
@@ -96,16 +94,15 @@ final class DemoSite
         // A page points at the part model, so that one is there first.
         $part  = $this->modelFor('part');
         $page  = $this->modelFor('page');
-        $asset = $this->modelFor('asset');
         $notes = $this->moduleModel();
 
-        $this->say("Models: pages #{$page}, parts #{$part}, assets #{$asset}, module notes #{$notes}.");
+        $this->say("Models: pages #{$page}, parts #{$part}, module notes #{$notes}.");
 
-        $this->writeStyle($asset);
+        $style = $this->writeStyle();
         [$header, $footer] = $this->writeParts($part);
         $this->writeNotes($notes);
         $home = $this->writePages($page, $notes);
-        $this->writeSettings($home, $header, $footer);
+        $this->writeSettings($home, $header, $footer, $style);
 
         return $this->said;
     }
@@ -149,31 +146,29 @@ final class DemoSite
     }
 
     /**
-     * The stylesheet is a file of the media library. When the asset entry of an earlier seed names a file that still exists, the
-     * file is written over, so every link to it keeps working.
+     * The stylesheet is a file of the media library, and the settings of the site list its address. When an earlier seed stored
+     * the file and it still exists, it is written over, so every link to it keeps working.
+     *
+     * @return string The address of the stylesheet.
      */
-    private function writeStyle(int $asset): void
+    private function writeStyle(): string
     {
         $source  = __DIR__ . '/Content/site.css';
-        $earlier = $this->find($asset, 'asset_label', self::STYLE_LABEL);
-        $file    = $earlier !== null && is_int($earlier['fields']['asset_url'] ?? null) ? $this->files->find($earlier['fields']['asset_url']) : null;
+        $earlier = db_connect()->table('hyper_files')->like('name', 'hypercms-site', 'after')->orderBy('id', 'DESC')->get(1)->getRowArray();
+        $file    = $earlier !== null ? $this->files->find((int) $earlier['id']) : null;
         $target  = $file !== null ? $this->files->absolute($file) : null;
 
         if ($file !== null && $target !== null && copy($source, $target)) {
             db_connect()->table('hyper_files')->where('id', (int) $file['id'])->update(['size' => (int) filesize($target)]);
             $this->say('Stylesheet written over ' . $file['name'] . '.');
 
-            return;
+            return '/' . Files::path($file);
         }
 
         $file = $this->files->store($source, 'hypercms-site.css', '', $this->userId, false);
-        $this->put($asset, 'asset_label', self::STYLE_LABEL, [
-            'asset_label'     => self::STYLE_LABEL,
-            'asset_url'       => (int) $file['id'],
-            'asset_type'      => 'style',
-            'asset_placement' => 'head',
-        ]);
-        $this->say('Stylesheet stored in the media library as ' . $file['name'] . ' and listed as an asset.');
+        $this->say('Stylesheet stored in the media library as ' . $file['name'] . '.');
+
+        return '/' . Files::path($file);
     }
 
     /**
@@ -195,12 +190,16 @@ final class DemoSite
      * Make the demo header and footer the defaults of the site, and say which page is the home page and what every page
      * carries. A setting the demo says nothing about is left as it is.
      */
-    private function writeSettings(int $home, int $header, int $footer): void
+    private function writeSettings(int $home, int $header, int $footer, string $style): void
     {
         $demo   = (require __DIR__ . '/Content/parts.php')['settings'];
         $site   = SiteSettings::read(service('settings'));
         $named  = array_column($demo['meta'], 'name');
         $others = array_filter($site->meta, static fn (array $tag): bool => ! in_array($tag['name'], $named, true));
+
+        // The stylesheet is listed once, whatever number of times the demo is written.
+        $sheet  = ['type' => 'style', 'url' => $style, 'placement' => 'head'];
+        $assets = [...array_filter($site->assets, static fn (array $asset): bool => $asset !== $sheet), $sheet];
 
         SiteSettings::from([
             'homePage'      => $home,
@@ -208,6 +207,7 @@ final class DemoSite
             'defaultFooter' => $footer,
             'description'   => $demo['description'],
             'meta'          => [...$others, ...$demo['meta']],
+            'assets'        => $assets,
         ] + get_object_vars($site))->save(service('settings'));
 
         // Pages are kept in the cache under the number of the last save.
