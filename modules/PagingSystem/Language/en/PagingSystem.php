@@ -119,6 +119,7 @@ return [
     'siteMetaRemove' => 'Remove',
     'siteMetaHelp' => 'A name such as author, and what it says.',
     'siteHeadCode' => 'Head code',
+    'siteHeadCodeLocked' => 'Your role may not change the head code. It stays as it is when you save the rest.',
     'siteHeadCodeHelp' => 'HTML that goes in the head of every page, such as a font link or an analytics script. It runs for every visitor, so paste only code you trust.',
     'siteSave' => 'Save the site settings',
     'siteSaved' => 'The site settings are saved.',
@@ -141,6 +142,7 @@ return [
     'modelNotMade' => 'The model could not be made. Check the log.',
     'editorNotAllowed' => 'You may not edit this page.',
     'savedPage' => 'The page is saved.',
+    'savedPageFiltered' => 'The page is saved. Scripts and other code were removed, because your role may not save them.',
     'saveFailed' => 'The page could not be saved.',
 
     // The page editor

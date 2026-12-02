@@ -14,6 +14,8 @@ return [
     'media_manage_text'     => 'Memakai pengelola berkas dan pustaka media.',
     'pages_manage'          => 'Kelola halaman',
     'pages_manage_text'     => 'Menyunting halaman situs di editor halaman.',
+    'html_unfiltered'       => 'Pakai HTML tanpa penyaringan',
+    'html_unfiltered_text'  => 'Menyimpan script, frame, dan kode lain di halaman, serta mengubah kode head situs. Tanpa kemampuan ini, kode semacam itu dihapus saat halaman disimpan.',
     'tokens_manage'         => 'Kelola token akses',
     'tokens_manage_text'    => 'Membuat dan mencabut token akses untuk API.',
     'apikeys_manage'        => 'Kelola API key',

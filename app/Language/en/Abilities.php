@@ -14,6 +14,8 @@ return [
     'media_manage_text'     => 'Use the file manager and the media library.',
     'pages_manage'          => 'Manage pages',
     'pages_manage_text'     => 'Edit the pages of the site in the page editor.',
+    'html_unfiltered'       => 'Use unfiltered HTML',
+    'html_unfiltered_text'  => 'Save scripts, frames and other code in pages, and change the head code of the site. Without it, such code is removed when a page is saved.',
     'tokens_manage'         => 'Manage access tokens',
     'tokens_manage_text'    => 'Make and revoke access tokens for the API.',
     'apikeys_manage'        => 'Manage API keys',

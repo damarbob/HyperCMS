@@ -11,6 +11,8 @@ use App\Data\Webhooks\Events;
 use App\Data\Webhooks\Webhooks;
 use App\Data\WriteVersions;
 use App\Libraries\Upgrade\Payload;
+use App\Modules\Slots;
+use App\Modules\Slots\EntryBeforeSave;
 use App\Libraries\Upgrade\Preflight;
 use Closure;
 use CodeIgniter\Database\BaseConnection;
@@ -67,7 +69,7 @@ class EntryWriter
             throw new InvalidArgumentException('An entry needs a `model_id`.');
         }
         $modelId         = (int) $data['model_id'];
-        [$text, $fields] = $this->payload($data['fields'] ?? null, $this->filterableKinds($modelId));
+        [$text, $fields] = $this->screened($modelId, ...$this->payload($data['fields'] ?? null, $this->filterableKinds($modelId)));
 
         // The model is registered before anything is written, so a failure here leaves nothing behind.
         $model     = $this->model($modelId);
@@ -141,7 +143,7 @@ class EntryWriter
     public function update(int $id, array $data, int $userId, ?int $expectedRevision = null): void
     {
         $modelId         = (int) ($this->db()->table('hyper_entries')->select('model_id')->where('id', $id)->get()->getRow()->model_id ?? 0);
-        [$text, $fields] = $this->payload($data['fields'] ?? null, $this->filterableKinds($modelId));
+        [$text, $fields] = $this->screened($modelId, ...$this->payload($data['fields'] ?? null, $this->filterableKinds($modelId)));
 
         $asked = $data['status'] ?? null;
         // The status before the save and after it, for the webhooks.
@@ -753,6 +755,33 @@ class EntryWriter
         }
 
         return [$text, $fields];
+    }
+
+    /**
+     * Let the modules change the values of a save before it is written. Every way of saving an entry passes here, so a rule of
+     * a module about who may write a field holds for the form, a restored version, the API and an import alike.
+     *
+     * @param array<string, mixed> $fields
+     *
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    protected function screened(int $modelId, string $text, array $fields): array
+    {
+        $save = new EntryBeforeSave($modelId, $fields);
+        service('slots')->fill(Slots::ENTRY_BEFORE_SAVE, $save);
+        $changes = $save->changes();
+        if ($changes === []) {
+            return [$text, $fields];
+        }
+
+        // Only the fields that changed are replaced, so the rest keep the shape they were parsed in.
+        $data = json_decode($text);
+        foreach ($changes as $id => $value) {
+            $data->{$id} = $value;
+        }
+        $text = Payload::encode($data);
+
+        return [$text, json_decode($text, true)];
     }
 
     /**

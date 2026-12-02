@@ -9,14 +9,16 @@ use App\Modules\SettingsScreen;
 use App\Modules\Slots;
 use App\Data\WriteVersions;
 use App\Modules\Slots\DashboardPanels;
+use App\Modules\Slots\EntryBeforeSave;
 use App\Modules\Slots\EntryFormFields;
 use App\Modules\Slots\EntryFormToolbar;
 use App\Modules\Slots\ModelListNew;
 use PagingSystem\Config\PagingSystem as PagingConfig;
+use PagingSystem\Libraries\HtmlSanitizer;
 use PagingSystem\Libraries\Pages;
 
 /**
- * Pages of the site, made in a visual editor. It uses the ability `pages.manage` of core and three models that the
+ * Pages of the site, made in a visual editor. It uses the abilities `pages.manage` and `html.unfiltered` of core, and three models that the
  * settings of the module name: the page model, the model of the headers and footers, and the model of the scripts and
  * styles every page loads. Every address that no other route takes goes to the page that has it.
  */
@@ -74,6 +76,35 @@ final class Module extends BaseModule
             if (in_array($fields->modelId, [$modules->modelOf('PagingSystem', 'page'), $modules->modelOf('PagingSystem', 'part')], true)) {
                 $fields->hide(Pages::HTML, Pages::CSS, Pages::PROJECT);
             }
+        });
+
+        // Code in a page runs on the address of the admin, so it is kept for people who may use unfiltered HTML. This is the one
+        // place every save passes, whether it comes from the form, a restored version, the API or an import. A save with no
+        // signed-in person, such as the command line or the tick, is trusted.
+        $slots->on(Slots::ENTRY_BEFORE_SAVE, static function (EntryBeforeSave $save): void {
+            $modules = service('modules');
+            if (! in_array($save->modelId, [$modules->modelOf('PagingSystem', 'page'), $modules->modelOf('PagingSystem', 'part')], true) || ! auth()->loggedIn()) {
+                return;
+            }
+            try {
+                if (can('html.unfiltered')) {
+                    return;
+                }
+            } catch (\InvalidArgumentException) {
+                // Without the ability registered, nobody may use it.
+            }
+
+            $sanitizer = new HtmlSanitizer();
+            $html      = $save->get(Pages::HTML);
+            $css       = $save->get(Pages::CSS);
+            $cleanHtml = is_string($html) ? $sanitizer->clean($html) : $html;
+            $cleanCss  = is_string($css) ? $sanitizer->cleanCss($css) : $css;
+            $save->set(Pages::HTML, $cleanHtml);
+            $save->set(Pages::CSS, $cleanCss);
+
+            // The editor loads the project data and builds the page from it, so it is not kept from this person whatever it holds.
+            // The editor then starts from the HTML.
+            $save->set(Pages::PROJECT, '');
         });
 
         $slots->on(Slots::MODEL_LIST_NEW, static function (ModelListNew $new): void {
