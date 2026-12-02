@@ -175,6 +175,24 @@ final class Modules
     }
 
     /**
+     * The ids of the fields of a model that the content API never gives, because the module that chose the model says they
+     * are its own, such as the data its editor reads back. A model no module chose has none.
+     *
+     * @return list<string>
+     */
+    public function privateFields(int $modelId): array
+    {
+        $found = [];
+        foreach ($this->blueprints() as ['module' => $module, 'blueprint' => $blueprint]) {
+            if ($blueprint->private !== [] && $this->modelOf($module, $blueprint->key) === $modelId) {
+                array_push($found, ...$blueprint->private);
+            }
+        }
+
+        return array_values(array_unique($found));
+    }
+
+    /**
      * The model a person chose for a blueprint of a module, or null when none is chosen yet.
      */
     public function modelOf(string $module, string $key): ?int

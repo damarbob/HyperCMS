@@ -156,6 +156,29 @@ final class SiteSettings
     }
 
     /**
+     * The settings as the content API gives them. Every value is already public on each page, so a site that builds its own pages
+     * can use the same defaults. The models are named by the handles a request reads them by.
+     *
+     * @return array<string, mixed>
+     */
+    public function forApi(?string $pageModel, ?string $partModel): array
+    {
+        return [
+            'language'       => $this->language !== '' ? $this->language : null,
+            'title_pattern'  => $this->titlePattern !== '' ? $this->titlePattern : null,
+            'description'    => $this->description !== '' ? $this->description : null,
+            'meta'           => $this->meta,
+            'assets'         => $this->assets,
+            'head_code'      => $this->headCode !== '' ? $this->headCode : null,
+            'home_page'      => $this->homePage,
+            'not_found_page' => $this->notFoundPage,
+            'default_header' => $this->defaultHeader,
+            'default_footer' => $this->defaultFooter,
+            'models'         => ['page' => $pageModel, 'part' => $partModel],
+        ];
+    }
+
+    /**
      * The title of a page whose own title is this one.
      */
     public function title(string $page): string

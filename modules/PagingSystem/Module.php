@@ -48,6 +48,11 @@ final class Module extends BaseModule
             $routes->post('settings/paging-system/make/(:segment)', 'Settings::make/$1');
         });
 
+        // The defaults of the site, for a website that builds its own pages from the entries of the content API.
+        $routes->api(static function ($routes): void {
+            $routes->get('site', 'Site::index');
+        });
+
         $routes->admin('media.manage', static function ($routes): void {
             $routes->post('ps/api/assets/upload', 'Assets::assetsUpload');
         });
@@ -148,6 +153,9 @@ final class Module extends BaseModule
                 'doc',
                 optional: ['page_description', 'page_header', 'page_footer'],
                 relations: ['page_header' => 'part', 'page_footer' => 'part'],
+                handle: 'pages',
+                slugField: 'hyper_page_url',
+                private: ['hyper_page_project_data'],
             ),
             new Blueprint(
                 'part',
@@ -162,6 +170,8 @@ final class Module extends BaseModule
                 ],
                 'hyper_title',
                 'doc',
+                handle: 'page-parts',
+                private: ['hyper_page_project_data'],
             ),
         ];
     }

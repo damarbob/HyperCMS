@@ -22,6 +22,11 @@ final class Blueprint
      *                                                  still have it in the right type, and a new model gets them all.
      * @param array<string, string>        $relations   For a relation field, by field id, the key of the blueprint of the
      *                                                  same module whose model the field points to.
+     * @param string|null                  $handle      The handle a model made from the blueprint gets when no model has it yet.
+     * @param string|null                  $slugField   The field of a model made from the blueprint that its entries are found
+     *                                                  by in the content API.
+     * @param list<string>                 $private     The ids of fields the content API never gives, such as data only the
+     *                                                  module's own editor reads. It holds for the model the module chose.
      */
     public function __construct(
         public readonly string $key,
@@ -33,6 +38,9 @@ final class Blueprint
         public readonly array $accepts = [],
         public readonly array $optional = [],
         public readonly array $relations = [],
+        public readonly ?string $handle = null,
+        public readonly ?string $slugField = null,
+        public readonly array $private = [],
     ) {
     }
 

@@ -96,6 +96,27 @@ final class EntrySerializerTest extends CIUnitTestCase
         $this->assertSame('2026-01-05T09:30:00Z', $out['fields']->published_at);
     }
 
+    public function testAFieldTheModuleKeepsForItselfIsNeverGivenAndTheRestIs(): void
+    {
+        $serializer = new EntrySerializer(
+            static fn (array $ids): array => [],
+            static fn (array $ids): array => [],
+            [1 => ['handle' => 'articles', 'slug_field' => 'title']],
+            static fn (): array => [],
+            static fn (int $modelId): array => $modelId === 1 ? ['views', 'title'] : [],
+        );
+
+        $out = $serializer->serialize([$this->article()])[0];
+
+        $this->assertObjectNotHasProperty('views', $out['fields']);
+        $this->assertObjectNotHasProperty('title', $out['fields']);
+        $this->assertSame('Hello', $out['slug'], 'The slug is the address of the entry, not a value of a private field.');
+        $this->assertObjectHasProperty('gallery', $out['fields'], 'Other fields stay (control).');
+
+        $other = $serializer->serialize([$this->row(8, 2, ['name' => 'Ann'], self::PERSON)])[0];
+        $this->assertObjectHasProperty('name', $other['fields'], 'A model with no private fields is given whole (control).');
+    }
+
     public function testAFileBecomesAnObjectAndAListKeepsItsOrder(): void
     {
         $fields = $this->serializer()->serialize([$this->article()])[0]['fields'];

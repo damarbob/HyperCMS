@@ -91,12 +91,14 @@ class Content extends ContentController
 
         $modelId    = (int) $model['id'];
         $definition = json_decode((string) $model['fields'], true);
-        $definition = is_array($definition) ? $definition : [];
+        // A field the module that chose the model keeps for itself cannot be asked for, filtered on or sorted by.
+        $private    = $this->privateFields($modelId);
+        $definition = array_values(array_filter(is_array($definition) ? $definition : [], static fn (mixed $field): bool => ! is_array($field) || ! in_array($field['id'] ?? null, $private, true)));
         $earlier    = SecretFields::pastIds([$modelId])[$modelId] ?? [];
         $everything = service('entryStore')->indexedFields($modelId);
 
         // The status field is for this controller. A caller never sorts or filters on it.
-        $indexed = array_diff_key($everything, [EntryStatus::FIELD => true]);
+        $indexed = array_diff_key($everything, [EntryStatus::FIELD => true], array_flip($private));
 
         // A single entry takes the parameters that shape it, and a list takes all of them.
         $query = $this->request->getGet() ?? [];
@@ -214,6 +216,8 @@ class Content extends ContentController
                 static fn (array $row): bool => ($row['status'] ?? EntryStatus::PUBLISHED) === EntryStatus::PUBLISHED,
             )),
             $this->modelsById(),
+            null,
+            fn (int $modelId): array => $this->privateFields($modelId),
         );
     }
 }
