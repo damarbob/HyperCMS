@@ -289,7 +289,12 @@
     pluginsOpts: {
       'grapesjs-blocks-bootstrap-5': { blocks: { container: false, row: false, column: false, card: false } },
       'grapesjs-custom-code': { propsCustomCode: { attributes: { 'data-gjs-type': 'custom-code' } } },
-      'grapesjs-tui-image-editor': { upload: true },
+      // The image editor fetches its own scripts when it opens, and its default is a CDN, so it is pointed at the copies in the module.
+      'grapesjs-tui-image-editor': {
+        upload: true,
+        script: ['tui-code-snippet.min.js', 'tui-color-picker.min.js', 'tui-image-editor.min.js'].map(function (file) { return data.tui + file; }),
+        style: ['tui-color-picker.min.css', 'tui-image-editor.min.css'].map(function (file) { return data.tui + file; }),
+      },
     },
     // GrapesJS adds `body { background-color: #fff }` to the canvas after the site's own styles, and it would win over the
     // site's body background. An empty string removes it, so the canvas shows the background that the page has.

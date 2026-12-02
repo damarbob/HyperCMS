@@ -74,6 +74,7 @@ class Editor extends ModuleController
                 'html'      => (string) ($values[Pages::HTML] ?? ''),
                 'css'       => (string) ($values[Pages::CSS] ?? ''),
                 'canvas'    => $canvas,
+                'tui'       => module_assets_url('PagingSystem', 'lib/tui/'),
                 'parts'     => $parts,
                 'labels'    => $labels,
             ],
