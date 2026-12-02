@@ -96,6 +96,25 @@ final class SiteSettingsTest extends CIUnitTestCase
         $this->assertSame(['siteTooLong'], SiteSettings::from(['assets' => $rows])->problems());
     }
 
+    public function testTheSettingsAsTheApiGivesThem(): void
+    {
+        $site = SiteSettings::from(['homePage' => 4, 'defaultHeader' => 7, 'language' => 'id', 'meta' => [['name' => 'author', 'content' => 'Acme']], 'assets' => [['type' => 'style', 'url' => '/a.css']]]);
+
+        $this->assertSame([
+            'language'       => 'id',
+            'title_pattern' => null,
+            'description'   => null,
+            'meta'          => [['name' => 'author', 'content' => 'Acme']],
+            'assets'        => [['type' => 'style', 'url' => '/a.css', 'placement' => 'head']],
+            'head_code'     => null,
+            'home_page'     => 4,
+            'not_found_page' => null,
+            'default_header' => 7,
+            'default_footer' => null,
+            'models'        => ['page' => 'pages', 'part' => null],
+        ], $site->forApi('pages', null));
+    }
+
     public function testBadValuesAreNamed(): void
     {
         $this->assertSame(['siteBadLanguage'], SiteSettings::from(['language' => 'en" onload="x'])->problems());

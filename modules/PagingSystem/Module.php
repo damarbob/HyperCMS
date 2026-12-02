@@ -48,6 +48,11 @@ final class Module extends BaseModule
             $routes->post('settings/paging-system/make/(:segment)', 'Settings::make/$1');
         });
 
+        // The defaults of the site, for a website that builds its own pages from the entries of the content API.
+        $routes->api(static function ($routes): void {
+            $routes->get('site', 'Site::index');
+        });
+
         $routes->admin('media.manage', static function ($routes): void {
             $routes->post('ps/api/assets/upload', 'Assets::assetsUpload');
         });
