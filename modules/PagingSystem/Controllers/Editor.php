@@ -5,13 +5,15 @@ namespace PagingSystem\Controllers;
 use App\Data\Entries\SecretFields;
 use App\Modules\ModuleController;
 use CodeIgniter\Exceptions\PageNotFoundException;
+use PagingSystem\Libraries\HtmlSanitizer;
 use PagingSystem\Libraries\Pages;
 use PagingSystem\Libraries\SiteSettings;
 
 /**
  * The visual editor of a page, or of a header or footer. It opens one entry of the page model or the part model, and saving
  * writes the three fields that the editor owns, the HTML, the CSS and the project data, and leaves every other field of the
- * entry alone. The person must be allowed to open the pages and to change entries of that model.
+ * entry alone. The person must be allowed to open the pages and to change entries of that model. Code in the HTML is kept only
+ * for a person who has the ability to use unfiltered HTML.
  */
 class Editor extends ModuleController
 {
@@ -118,6 +120,18 @@ class Editor extends ModuleController
             $values[$field] = $text;
         }
 
+        $message = 'savedPage';
+        if (! $this->allowed('html.unfiltered')) {
+            $sanitizer = new HtmlSanitizer();
+            if ($sanitizer->changes($values[Pages::HTML])) {
+                $values[Pages::HTML] = $sanitizer->clean($values[Pages::HTML]);
+                $message             = 'savedPageFiltered';
+            }
+            // The project data is read back by the editor of whoever opens the page next, and the person could have posted
+            // anything in it. The editor starts from the HTML when there is none.
+            $values[Pages::PROJECT] = '';
+        }
+
         try {
             service('entryStore')->update((int) $id, ['fields' => json_encode($values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)], (int) auth()->id());
         } catch (\Throwable $e) {
@@ -126,7 +140,7 @@ class Editor extends ModuleController
             return $this->json(['error' => lang('PagingSystem.saveFailed')], 500);
         }
 
-        return $this->json(['success' => lang('PagingSystem.savedPage')]);
+        return $this->json(['success' => lang('PagingSystem.' . $message)]);
     }
 
     /**

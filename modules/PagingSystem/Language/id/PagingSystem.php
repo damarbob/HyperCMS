@@ -141,6 +141,7 @@ return [
     'modelNotMade' => 'Model tidak bisa dibuat. Periksa log.',
     'editorNotAllowed' => 'Anda tidak boleh mengedit halaman ini.',
     'savedPage' => 'Halaman sudah disimpan.',
+    'savedPageFiltered' => 'Halaman sudah disimpan. Script dan kode lain dihapus karena peran Anda tidak boleh menyimpannya.',
     'saveFailed' => 'Halaman tidak bisa disimpan.',
 
     // The page editor

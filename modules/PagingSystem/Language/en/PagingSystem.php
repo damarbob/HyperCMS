@@ -141,6 +141,7 @@ return [
     'modelNotMade' => 'The model could not be made. Check the log.',
     'editorNotAllowed' => 'You may not edit this page.',
     'savedPage' => 'The page is saved.',
+    'savedPageFiltered' => 'The page is saved. Scripts and other code were removed, because your role may not save them.',
     'saveFailed' => 'The page could not be saved.',
 
     // The page editor
