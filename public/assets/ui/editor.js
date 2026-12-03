@@ -266,16 +266,56 @@
     });
   }
 
+  /* ---- The heading and paragraph types, for a site without the Bootstrap blocks ---------------------------------- */
+
+  // The Bootstrap blocks plugin registers the types `header` (an h1 unless the tag is stored) and `paragraph` (a p), and a page
+  // saved while it was loaded names them. A component of a type that no plugin registered is drawn as a plain div, and it is
+  // saved as one, so on a site without that plugin the headings and paragraphs of such a page would be lost. These two types
+  // only keep the tags. They have no `isComponent`, so nothing new is given the type.
+  function plainTypesPlugin(editor) {
+    var text = editor.Components.getType('text').model;
+    [['header', 'Header', 'h1'], ['paragraph', 'Paragraph', 'p']].forEach(function (type) {
+      editor.Components.addType(type[0], {
+        extend: 'text',
+        model: { defaults: Object.assign({}, text.prototype.defaults, { 'custom-name': type[1], tagName: type[2] }) },
+      });
+    });
+  }
+
   /* ---- The editor --------------------------------------------------------------------------------------------- */
+
+  // The component types that only the Bootstrap plugins register, besides `header` and `paragraph`, which the plain types above
+  // cover. `row` is left out because the table rows of GrapesJS have that name too.
+  var bootstrapType = /^(bs-.*|alert|badge|button|card|carousel-.*|checkbox|class|collapse|column|container|content|dropdown|form|input|media|radio|select|select-options|textarea)$/;
+
+  function savedWithBootstrap(node) {
+    if (Array.isArray(node)) return node.some(savedWithBootstrap);
+    if (!node || typeof node !== 'object') return false;
+    if (typeof node.type === 'string' && bootstrapType.test(node.type)) return true;
+    return savedWithBootstrap(node.pages) || savedWithBootstrap(node.frames) || savedWithBootstrap(node.component) || savedWithBootstrap(node.components);
+  }
 
   var plugins = [
     'grapesjs-parser-postcss', 'grapesjs-custom-code', 'grapesjs-tui-image-editor', 'grapesjs-style-gradient', 'grapesjs-style-bg', 'grapesjs-style-filter',
   ];
   // The Bootstrap blocks need a Bootstrap stylesheet to look like anything, so they are offered only on a site that loads one.
-  if (data.bootstrap) {
+  // A page that was saved with their components still needs the types they register, or it would be drawn and saved as plain
+  // divs, so the plugins also load for such a page, and the blocks they add are taken away again.
+  if (data.bootstrap || savedWithBootstrap(project)) {
+    var blocksBefore = [];
+    plugins.push(function (editor) { blocksBefore = editor.Blocks.getAll().map(function (block) { return block.getId(); }); });
     plugins.push('grapesjs-blocks-bootstrap-5', 'grapesjs-bootstrap-grid-system', 'grapesjs-bootstrap-typography', 'grapesjs-bootstrap-button', 'grapesjs-bootstrap-navbar',
       'grapesjs-bootstrap-card', 'grapesjs-bootstrap-accordion', 'grapesjs-bootstrap-carousel', 'grapesjs-bootstrap-forms', 'grapesjs-bootstrap-badge',
       'grapesjs-bootstrap-breadcrumb', 'grapesjs-bootstrap-alert', 'grapesjs-bootstrap-dropdown');
+    if (!data.bootstrap) {
+      plugins.push(function (editor) {
+        editor.Blocks.getAll().map(function (block) { return block.getId(); }).forEach(function (id) {
+          if (blocksBefore.indexOf(id) === -1) editor.Blocks.remove(id);
+        });
+      });
+    }
+  } else {
+    plugins.push(plainTypesPlugin);
   }
   plugins.push(pickPlugin, metaTagPlugin, attributesPlugin);
 
