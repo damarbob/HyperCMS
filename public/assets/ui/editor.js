@@ -266,6 +266,22 @@
     });
   }
 
+  /* ---- The heading and paragraph types, for a site without the Bootstrap blocks ---------------------------------- */
+
+  // The Bootstrap blocks plugin registers the types `header` (an h1 unless the tag is stored) and `paragraph` (a p), and a page
+  // saved while it was loaded names them. A component of a type that no plugin registered is drawn as a plain div, and it is
+  // saved as one, so on a site without that plugin the headings and paragraphs of such a page would be lost. These two types
+  // only keep the tags. They have no `isComponent`, so nothing new is given the type.
+  function plainTypesPlugin(editor) {
+    var text = editor.Components.getType('text').model;
+    [['header', 'Header', 'h1'], ['paragraph', 'Paragraph', 'p']].forEach(function (type) {
+      editor.Components.addType(type[0], {
+        extend: 'text',
+        model: { defaults: Object.assign({}, text.prototype.defaults, { 'custom-name': type[1], tagName: type[2] }) },
+      });
+    });
+  }
+
   /* ---- The editor --------------------------------------------------------------------------------------------- */
 
   var plugins = [
@@ -276,6 +292,8 @@
     plugins.push('grapesjs-blocks-bootstrap-5', 'grapesjs-bootstrap-grid-system', 'grapesjs-bootstrap-typography', 'grapesjs-bootstrap-button', 'grapesjs-bootstrap-navbar',
       'grapesjs-bootstrap-card', 'grapesjs-bootstrap-accordion', 'grapesjs-bootstrap-carousel', 'grapesjs-bootstrap-forms', 'grapesjs-bootstrap-badge',
       'grapesjs-bootstrap-breadcrumb', 'grapesjs-bootstrap-alert', 'grapesjs-bootstrap-dropdown');
+  } else {
+    plugins.push(plainTypesPlugin);
   }
   plugins.push(pickPlugin, metaTagPlugin, attributesPlugin);
 
