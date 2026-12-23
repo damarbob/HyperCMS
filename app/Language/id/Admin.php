@@ -239,6 +239,7 @@ return [
     'noFileUploaded' => 'Tidak ada berkas yang diunggah',
     'uploadFailedx' => 'Gagal mengunggah. {x}',
     'invalidFilename' => 'Nama berkas tidak valid',
+    'fileTypeNotAllowed' => 'Jenis berkas ini tidak diizinkan',
     'serverErrorDuringUploadx' => 'Server error saat mengunggah. {x}',
 
     // --- Settings ---

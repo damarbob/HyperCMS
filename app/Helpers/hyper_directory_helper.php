@@ -89,6 +89,21 @@ if (!function_exists('is_safe_file_name')) {
     }
 }
 
+if (!function_exists('is_safe_upload_name')) {
+    /**
+     * Tell whether an upload may be put in the web root under this name: a safe file name whose extension is in
+     * `Config\FileManager::$uploadExtensions`. A list of what to refuse would miss types, because a browser runs
+     * more than html and svg, and an extension the sender typed is kept when the content is of an unknown type.
+     *
+     * @param string $name The name the file is stored under, with no folder.
+     */
+    function is_safe_upload_name(string $name): bool
+    {
+        return is_safe_file_name($name)
+            && in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), config('FileManager')->uploadExtensions, true);
+    }
+}
+
 if (!function_exists('is_safe_archive_entry')) {
     /**
      * Tell whether an entry of an archive may be unpacked: a relative path with no `..` part,

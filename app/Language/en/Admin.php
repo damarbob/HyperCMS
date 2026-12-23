@@ -239,6 +239,7 @@ return [
     'noFileUploaded' => 'No file uploaded',
     'uploadFailedx' => 'Upload failed. {x}',
     'invalidFilename' => 'Invalid filename',
+    'fileTypeNotAllowed' => 'This file type is not allowed',
     'serverErrorDuringUploadx' => 'Server error during upload. {x}',
 
     // --- Settings ---
