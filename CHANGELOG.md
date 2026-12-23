@@ -4,7 +4,9 @@ All notable changes to HyperCMS are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
-These fixes close screens of the Paging System, Data Comparison and Voltic modules to accounts that should not have had them. A site is affected only when `star.activeModules` in its `.env` names one of these modules, and each fix below concerns the module it mentions. No database changes or upgrade steps are needed, but update `app/` and `modules/` together.
+## [0.1.0-alpha.10] - 2026-12-23
+
+This release closes screens of the Paging System, Data Comparison and Voltic modules to accounts that should not have had them. A site is affected only when `star.activeModules` in its `.env` names one of these modules, and each fix below concerns the module it mentions. No database changes or upgrade steps are needed, but update `app/` and `modules/` together.
 
 Most of these screens were open to accounts outside the `superadmin`, `admin` and `developer` groups, such as `user` and `beta`. Registration is off by default, so you have such accounts only if you made them or turned registration on. The page editor, Data Comparison and Voltic also ignored the user groups of a model, so an `admin` account could use them on a model limited to developers.
 
