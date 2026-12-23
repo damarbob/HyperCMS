@@ -4,7 +4,7 @@ All notable changes to HyperCMS are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
-## [0.1.0-alpha.9] - 2026-11-22
+## [0.1.0-alpha.9] - 2026-12-23
 
 This release closes three security holes that have been open since 0.1.0-alpha.5. It needs no database changes and no upgrade steps.
 
