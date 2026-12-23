@@ -17,7 +17,8 @@ $routes->group('admin', ['namespace' => '\PagingSystem\Controllers\Admin'], stat
     $routes->get('editor', 'Editor', ['filter' => ['session', 'group:superadmin,admin,developer']]);
 
     $routes->group('ps', static function ($routes) {
-        $routes->group('entries', ['filter' => 'model-user-group:entries'], static function ($routes) {
+        // This creates an entry, so it takes a group that may save one. The model id is the fourth URI segment.
+        $routes->group('entries', ['filter' => ['session', 'group:superadmin,admin,developer', 'model-user-group:entries,3']], static function ($routes) {
             $routes->get('(:num)/new', 'Entries::new/$1');
         });
 
