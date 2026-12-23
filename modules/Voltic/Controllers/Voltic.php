@@ -134,6 +134,10 @@ class Voltic extends AdminController
                                 $insertData = $transformParams($x);
                                 $insertData['fields'] = json_encode($insertData['fields']);
 
+                                if (!service('modelAccess')->canOpen($user, $insertData['model_id'] ?? 0)) {
+                                    throw new PermissionException(lang('Voltic.userDoesNotHaveSufficientPermission'));
+                                }
+
                                 // Delegate the creation process to the service.
                                 $entryId = $entryStore->create($insertData, auth()->user()->id);
                                 $modelId = $entryStore->findArray($entryId)['model_id'];
@@ -162,6 +166,11 @@ class Voltic extends AdminController
                                 // Delegate the creation process to the service.
                                 $entry = $entryStore->findArray($entryId);
                                 $modelId = $entry['model_id'];
+
+                                if (!service('modelAccess')->canOpen($user, $modelId)) {
+                                    throw new PermissionException(lang('Voltic.userDoesNotHaveSufficientPermission'));
+                                }
+
                                 $model   = $modelStore->findArray($modelId);
 
                                 $fields = map_entry_fields($entry['fields']);

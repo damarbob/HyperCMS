@@ -36,9 +36,11 @@ class VolticService
         /** @var \CodeIgniter\Log\Logger */
         $this->logger = service('logger');
 
-        // Reference data
-        $models = service('modelStore')->allArray();
-        $entries = service('entryStore')->allArray();
+        // Reference data. The AI answers from it, so it holds only the models the user may open.
+        $access = service('modelAccess');
+        $user = auth()->user();
+        $models = array_values(array_filter(service('modelStore')->allArray(), static fn($model) => $access->canOpen($user, $model['id'])));
+        $entries = array_values(array_filter(service('entryStore')->allArray(), static fn($entry) => $access->canOpen($user, $entry['model_id'])));
 
         $filteredModels = array_map(function ($item) {
             // Define only the allowed keys
