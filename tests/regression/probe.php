@@ -445,6 +445,8 @@ $refused = [
     'probe-marker.svg'   => '<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>',
     // The stored extension follows the content, so a page named as a picture is still a page.
     'probe-marker.jpg'   => $page,
+    // PHP names no extension for this content, so the sent one would be kept.
+    'probe-marker.log'   => '!function(e){e()}(function(){});',
 ];
 foreach ($routes as $label => [$path, $fields, $input]) {
     array_map('unlink', $written());
@@ -455,6 +457,10 @@ foreach ($routes as $label => [$path, $fields, $input]) {
     }
     // A plain file that arrives shows that the refusals below are about the type.
     $say("$label, probe-marker.txt (legit)", $status, $written() === [], 'a plain file was not written');
+    // The same content as the refused .log, under a type that is kept by name.
+    array_map('unlink', $written());
+    $status = $attach($path, $fields, $input, 'probe-marker.js', '!function(e){e()}(function(){});');
+    $say("$label, probe-marker.js (legit)", $status, $written() === [], 'a script file was not written');
     foreach ($refused as $name => $content) {
         array_map('unlink', $written());
         $status = $attach($path, $fields, $input, $name, $content);
