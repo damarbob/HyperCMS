@@ -4,6 +4,21 @@ All notable changes to HyperCMS are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+These fixes close screens of the Paging System and Data Comparison modules that a signed-in account in the `user` group could open. A site is affected when `star.activeModules` in its `.env` names the module. No database changes or upgrade steps are needed.
+
+To check an affected site, look for rows in the `entry_data` table whose `creator_id` is an account in the `user` group, and check which models are selected in the Paging System settings.
+
+### Added
+
+- **Module access probes**: Added probes to `tests/regression/probe.php` for these screens, using an account in the `user` group with a superadmin request as the control (e49d33a).
+
+### Security
+
+- **Data Comparison**: Limited `admin/data-comparison` and its settings to the `superadmin`, `admin` and `developer` groups. A `user` account could overwrite any entry through `admin/data-comparison/update` (64e7b10).
+- **Page editor**: Limited `admin/editor` to the same three groups. It showed any entry by its id to every signed-in account (7088bf8).
+- **Paging System settings**: Limited `admin/settings/paging-system` to `superadmin` and `developer`, the groups that see it in the menu. Any signed-in account could change which models the site reads and create the page models. An `admin` account that opened the screen by its address can no longer do so (e6e7426).
+- **New page entries**: Made `admin/ps/entries/{id}/new` check the groups of the model. Its filter read the wrong part of the address, so any signed-in account could create an entry in a restricted model. The route now also needs `superadmin`, `admin` or `developer` (74a70c1).
+
 ## [0.1.0-alpha.9] - 2026-12-23
 
 This release closes three security holes that have been open since 0.1.0-alpha.5. It needs no database changes and no upgrade steps.
