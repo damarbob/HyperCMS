@@ -4,25 +4,34 @@ All notable changes to HyperCMS are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
-## [0.1.0-alpha.10] - 2026-12-23
+## [0.1.0-alpha.10] - 2026-12-24
 
-This release closes screens of the Paging System, Data Comparison and Voltic modules to accounts that should not have had them. A site is affected only when `star.activeModules` in its `.env` names one of these modules, and each fix below concerns the module it mentions. No database changes or upgrade steps are needed, but update `app/` and `modules/` together.
+This release closes holes in who can read and change entries. The entry screens, which every site has, and screens of the Paging System, Data Comparison and Voltic modules let signed-in accounts do things they should not. A module's fixes concern a site only when `star.activeModules` in its `.env` names the module. No database changes or upgrade steps are needed, but update `app/` and `modules/` together.
 
-Most of these screens were open to accounts outside the `superadmin`, `admin` and `developer` groups, such as `user` and `beta`. Registration is off by default, so you have such accounts only if you made them or turned registration on. The page editor, Data Comparison and Voltic also ignored the user groups of a model, so an `admin` account could use them on a model limited to developers.
+The accounts concerned are those outside the `superadmin`, `admin` and `developer` groups, such as `user` and `beta`, and staff accounts on a model whose user groups leave them out. Registration is off by default, so you have `user` accounts only if you made them or turned registration on.
 
-After upgrading an affected site, check these.
+A model with no user groups is still open to every signed-in account for reading. Set user groups on the models that should not be.
 
-- Look in the `entry_data` table for rows whose `creator_id` is an account that should not have saved them.
-- Make sure the models selected in the Paging System settings are the ones you chose.
+After upgrading, check these.
+
+- Look in the trash and in the `deleter_id` column of the `entries` table for entries removed by an account that should not have removed them.
+- Look in the `entry_data` table for rows whose `creator_id` is an account that should not have saved them. A cleared history leaves no rows to look at.
+- Review the user groups of your models. Editing, saving, creating, trashing and restoring now follow them, for a `superadmin` too.
+- On a site with the Paging System, make sure the selected models are the ones you chose.
 - If you run Voltic, look for unexpected usage on your AI provider account.
-- Review the user groups of your models. The page editor, Data Comparison and Voltic now follow them, for a `superadmin` too.
 
 ### Added
 
-- **Module access probes**: Added probes to `tests/regression/probe.php` for these screens and for model user groups, each with an allowed account as the control (e49d33a, 22f9384, e28ee71).
+- **Access probes**: Added probes to `tests/regression/probe.php` for the entry routes, the module screens and model user groups, each with an allowed request as the control (e49d33a, 22f9384, e28ee71, 57b98b5).
 
 ### Security
 
+- **Entry edit form**: Checked the model of the entry being opened. Any signed-in account could open the edit form of any entry, including one in a model limited to developers (e28e86f).
+- **Writing entries**: Checked the model of every entry before saving, creating, trashing or restoring it. An `admin` account could overwrite, create, trash or restore entries in a model limited to developers (e28e86f).
+- **Trashing entries**: Limited trashing from a model's list to the `superadmin`, `admin` and `developer` groups. A `user` account could trash entries (250d7c6).
+- **Clearing history**: Limited clearing an entry's history to the same three groups, and clearing a model's history to `superadmin`. A `user` account could do both on a model open to it (250d7c6).
+- **Trashed entries and models**: Applied model user groups to trashed entries and models. An `admin` account could clear the history of a developer-only entry that was in the trash (a93261f).
+- **Public models**: Kept the history and trash of a public model behind its user groups. A signed-in account outside them could read both (886b8c1).
 - **Data Comparison**: Limited `admin/data-comparison` and its settings to the `superadmin`, `admin` and `developer` groups. A `user` account could overwrite any entry there (64e7b10).
 - **Voltic**: Limited the chat to the same three groups and hid its menu item from everyone else. A `user` account could open it and ask about the site's entries, which Voltic sends to the AI service (6b6a0a9).
 - **Page editor**: Limited `admin/editor` to the same three groups. It showed any entry by its id to every signed-in account (7088bf8).
