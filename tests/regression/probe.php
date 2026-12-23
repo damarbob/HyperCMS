@@ -220,5 +220,45 @@ foreach (['admin/model-data/clear-history/5' => 'clear model history', 'admin/en
     $say("history, $label, user account", $status, $status === 200 || ($status >= 300 && $status < 400 && str_contains((string) $loc, 'admin/entries')), 'a restricted model was changed');
 }
 
+// Module screens, as an account in the `user` group. A module has routes only when `star.activeModules` in .env names it.
+[$sjar] = signIn($base, 'capture_admin@example.test', 'Capture-Admin-2026');
+[$ujar] = signIn($base, 'capture_user@example.test', 'Capture-User-2026');
+/** Send a request and return [status, whether the group filter turned it away]. A POST takes a fresh token first. */
+$send = function (array &$jar, string $method, string $path, array $form) use ($base): array {
+    $body = null;
+    $headers = [];
+    if ($method === 'POST') {
+        [, $page] = web($base, $jar, 'GET', 'admin/dashboard');
+        $t = preg_match('/"csrfHash":"([a-f0-9]+)"/', $page, $m) ? $m[1] : '';
+        $body = http_build_query($form + ['hyper_csrf_token' => $t]);
+        $headers = ['Content-Type: application/x-www-form-urlencoded', 'Accept: application/json', 'X-Requested-With: XMLHttpRequest', 'X-HYPER-CSRF-TOKEN: ' . $t];
+    }
+    [$status, , $loc] = web($base, $jar, $method, $path, $body, $headers);
+    return [$status, $status >= 300 && $status < 400 && str_ends_with((string) $loc, '/admin')];
+};
+$screens = [
+    'editor'                   => ['GET', 'admin/editor?entry_id=1', []],
+    'paging settings'          => ['GET', 'admin/settings/paging-system', []],
+    'paging settings save'     => ['POST', 'admin/settings/paging-system/update', ['paging_system_primary_model_id' => 1, 'paging_system_assets_model_id' => 1, 'paging_system_meta_model_id' => 1]],
+    'new page entry'           => ['GET', 'admin/ps/entries/1/new', []],
+    'data comparison'          => ['GET', 'admin/data-comparison', []],
+    'data comparison save'     => ['POST', 'admin/data-comparison/update', ['modelId' => 1, 'entryId' => 1, 'fields' => [['id' => 'title', 'value' => 'probed']]]],
+    'data comparison settings' => ['GET', 'admin/settings/data-comparison', []],
+];
+foreach ($screens as $label => [$method, $path, $form]) {
+    [$control, $denied] = $send($sjar, $method, $path, $form);
+    if ($control === 404) {
+        echo "$label skipped, its module is not active\n";
+        continue;
+    }
+    // Without a superadmin who gets through, a refusal below would prove nothing.
+    if ($control >= 400 || $denied) {
+        echo "$label could not run, the superadmin got $control\n";
+        exit(1);
+    }
+    [$status, $denied] = $send($ujar, $method, $path, $form);
+    $say("$label, user account", $status, ! $denied, 'the request was let through');
+}
+
 echo "$exposed probes were exposed in all\n";
 exit($exposed === 0 && $blocked === 0 ? 0 : 1);
