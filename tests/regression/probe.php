@@ -106,14 +106,21 @@ function web(string $base, array &$jar, string $method, string $path, ?string $b
 /** Sign in through the form. Returns the cookie jar and the CSRF token. */
 function signIn(string $base, string $email, string $password): array
 {
-    $jar = [];
-    [, $page] = web($base, $jar, 'GET', 'auth/login');
-    $token = preg_match('/name="hyper_csrf_token"\s+value="([a-f0-9]+)"/', $page, $m) ? $m[1] : '';
-    web($base, $jar, 'POST', 'auth/login', http_build_query(['email' => $email, 'password' => $password, 'hyper_csrf_token' => $token]), ['Content-Type: application/x-www-form-urlencoded']);
-    // Any admin page carries the token of the signed-in session in its script config.
-    [, $page] = web($base, $jar, 'GET', 'admin/dashboard');
-    $token = preg_match('/"csrfHash":"([a-f0-9]+)"/', $page, $m) ? $m[1] : $token;
-    return [$jar, $token];
+    // Sign-ins are limited to a few a minute, so wait out a refusal. Without a session a probe would answer for a visitor.
+    for ($try = 0; $try < 5; $try++) {
+        $jar = [];
+        [, $page] = web($base, $jar, 'GET', 'auth/login');
+        $token = preg_match('/name="hyper_csrf_token"\s+value="([a-f0-9]+)"/', $page, $m) ? $m[1] : '';
+        web($base, $jar, 'POST', 'auth/login', http_build_query(['email' => $email, 'password' => $password, 'hyper_csrf_token' => $token]), ['Content-Type: application/x-www-form-urlencoded']);
+        // Any admin page carries the token of the signed-in session in its script config.
+        [$status, $page] = web($base, $jar, 'GET', 'admin/dashboard');
+        if ($status === 200) {
+            return [$jar, preg_match('/"csrfHash":"([a-f0-9]+)"/', $page, $m) ? $m[1] : $token];
+        }
+        sleep(15);
+    }
+    echo "Could not sign in as $email, so the remaining probes did not run.\n";
+    exit(1);
 }
 
 $say = function (string $label, int $status, bool $bad, string $note = '') use (&$exposed): void {
@@ -223,7 +230,7 @@ foreach (['admin/model-data/clear-history/5' => 'clear model history', 'admin/en
 // Module screens, as an account in the `user` group. A module has routes only when `star.activeModules` in .env names it.
 [$sjar] = signIn($base, 'capture_admin@example.test', 'Capture-Admin-2026');
 [$ujar] = signIn($base, 'capture_user@example.test', 'Capture-User-2026');
-/** Send a request and return [status, whether the group filter turned it away]. A POST takes a fresh token first. A string is sent as a JSON body. */
+/** Send a request and return [status, whether the group filter turned it away, location]. A POST takes a fresh token first. A string is sent as a JSON body. */
 $send = function (array &$jar, string $method, string $path, array|string $form) use ($base): array {
     $body = null;
     $headers = [];
@@ -235,7 +242,7 @@ $send = function (array &$jar, string $method, string $path, array|string $form)
         $headers = ['Content-Type: ' . $type, 'Accept: application/json', 'X-Requested-With: XMLHttpRequest', 'X-HYPER-CSRF-TOKEN: ' . $t];
     }
     [$status, , $loc] = web($base, $jar, $method, $path, $body, $headers);
-    return [$status, $status >= 300 && $status < 400 && str_ends_with((string) $loc, '/admin')];
+    return [$status, $status >= 300 && $status < 400 && str_ends_with((string) $loc, '/admin'), (string) $loc];
 };
 $screens = [
     'editor'                   => ['GET', 'admin/editor?entry_id=1', []],
@@ -262,6 +269,32 @@ foreach ($screens as $label => [$method, $path, $form]) {
     }
     [$status, $denied] = $send($ujar, $method, $path, $form);
     $say("$label, user account", $status, ! $denied, 'the request was let through');
+}
+
+// A model's own user groups. Model 5 is for developers, so an account in the `admin` group may not open its entry 43.
+$send($sjar, 'POST', 'admin/users/save', ['username' => 'probe_admin', 'email' => 'probe_admin@example.test', 'password' => 'Orchid-Lantern-4471', 'groups' => ['admin']]);
+[$ajar] = signIn($base, 'probe_admin@example.test', 'Orchid-Lantern-4471');
+[$djar] = signIn($base, 'capture_dev@example.test', 'Capture-Dev-2026');
+$save = fn(int $modelId, int $entryId) => ['modelId' => $modelId, 'entryId' => $entryId, 'fields' => [['id' => 'secret', 'value' => 'probed']]];
+$byModel = [
+    'editor'               => ['GET', 'admin/editor?entry_id=43', [], 'admin/editor?entry_id=1', []],
+    'data comparison save' => ['POST', 'admin/data-comparison/update', $save(5, 43), 'admin/data-comparison/update', $save(1, 1)],
+];
+foreach ($byModel as $label => [$method, $path, $form, $openPath, $openForm]) {
+    [$control] = $send($djar, $method, $path, $form);
+    if ($control === 404) {
+        echo "$label skipped, its module is not active\n";
+        continue;
+    }
+    // The developer proves the request works, and the open entry proves the admin account can use the screen.
+    [$open] = $send($ajar, $method, $openPath, $openForm);
+    if ($control !== 200 || $open !== 200) {
+        echo "$label could not run, the developer got $control and the admin got $open on an open model\n";
+        exit(1);
+    }
+    [$status, , $loc] = $send($ajar, $method, $path, $form);
+    $refused = $status === 403 || ($status >= 300 && $status < 400 && str_ends_with($loc, '/dashboard'));
+    $say("$label, closed model, admin account", $status, ! $refused, 'a restricted model was opened');
 }
 
 echo "$exposed probes were exposed in all\n";
