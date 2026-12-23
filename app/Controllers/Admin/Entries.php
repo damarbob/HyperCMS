@@ -502,6 +502,8 @@ class Entries extends AdminController
      */
     protected function processUploadedFiles(): array
     {
+        helper('hyper_directory');
+
         $files = $this->request->getFiles();
         $fileUrls = [];
         $log = [];
@@ -528,16 +530,23 @@ class Entries extends AdminController
                             // Use a slugified original name and a random name component.
                             $originalName = url_title(pathinfo($file->getClientName(), PATHINFO_FILENAME), '-', false);
                             $randomName = $file->getRandomName();
+                            $storedName = $originalName . '-' . $randomName;
+
+                            // The file lands in the web root, so a name the server could run is refused, as in File Manager.
+                            if (!is_safe_file_name($storedName)) {
+                                $log['file_errors'][] = ['input_name' => $fileInputName, 'error_message' => lang('Admin.invalidFilename')];
+                                continue;
+                            }
 
                             // @TODO: Make the destination path configurable.
                             // Final destination path (adjust as necessary).
                             $destination = FCPATH . $this->uploadDestination;
 
                             // Move the file.
-                            $file->move($destination, $originalName . '-' . $randomName);
+                            $file->move($destination, $storedName);
 
                             // Record the relative URL.
-                            $fileUrls[$fileInputName][] = $this->uploadDestination . $originalName . '-' . $randomName;
+                            $fileUrls[$fileInputName][] = $this->uploadDestination . $storedName;
                         } else {
                             // If the file is invalid, log the error.
                             $log['file_errors'][] = [
