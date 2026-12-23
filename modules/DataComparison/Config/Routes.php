@@ -5,7 +5,8 @@ use CodeIgniter\Router\RouteCollection;
 /**
  * @var RouteCollection $routes
  */
-$routes->group('admin', ['namespace' => '\DataComparison\Controllers'], static function ($routes) {
+// These screens write to any entry, so they are open to the groups that may save entries.
+$routes->group('admin', ['namespace' => '\DataComparison\Controllers', 'filter' => ['session', 'group:superadmin,admin,developer']], static function ($routes) {
     $routes->get('data-comparison', 'DataComparison');
     $routes->post('data-comparison/update', 'DataComparison::update');
 
