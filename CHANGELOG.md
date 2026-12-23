@@ -4,20 +4,30 @@ All notable changes to HyperCMS are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
-These fixes close screens of the Paging System and Data Comparison modules that a signed-in account in the `user` group could open. A site is affected when `star.activeModules` in its `.env` names the module. No database changes or upgrade steps are needed.
+These fixes close screens of the Paging System, Data Comparison and Voltic modules to accounts that should not have had them. A site is affected only when `star.activeModules` in its `.env` names one of these modules, and each fix below concerns the module it mentions. No database changes or upgrade steps are needed, but update `app/` and `modules/` together.
 
-To check an affected site, look for rows in the `entry_data` table whose `creator_id` is an account in the `user` group, and check which models are selected in the Paging System settings.
+Most of these screens were open to accounts outside the `superadmin`, `admin` and `developer` groups, such as `user` and `beta`. Registration is off by default, so you have such accounts only if you made them or turned registration on. The page editor, Data Comparison and Voltic also ignored the user groups of a model, so an `admin` account could use them on a model limited to developers.
+
+After upgrading an affected site, check these.
+
+- Look in the `entry_data` table for rows whose `creator_id` is an account that should not have saved them.
+- Make sure the models selected in the Paging System settings are the ones you chose.
+- If you run Voltic, look for unexpected usage on your AI provider account.
+- Review the user groups of your models. The page editor, Data Comparison and Voltic now follow them, for a `superadmin` too.
 
 ### Added
 
-- **Module access probes**: Added probes to `tests/regression/probe.php` for these screens, using an account in the `user` group with a superadmin request as the control (e49d33a).
+- **Module access probes**: Added probes to `tests/regression/probe.php` for these screens and for model user groups, each with an allowed account as the control (e49d33a, 22f9384, e28ee71).
 
 ### Security
 
-- **Data Comparison**: Limited `admin/data-comparison` and its settings to the `superadmin`, `admin` and `developer` groups. A `user` account could overwrite any entry through `admin/data-comparison/update` (64e7b10).
+- **Data Comparison**: Limited `admin/data-comparison` and its settings to the `superadmin`, `admin` and `developer` groups. A `user` account could overwrite any entry there (64e7b10).
+- **Voltic**: Limited the chat to the same three groups and hid its menu item from everyone else. A `user` account could open it and ask about the site's entries, which Voltic sends to the AI service (6b6a0a9).
 - **Page editor**: Limited `admin/editor` to the same three groups. It showed any entry by its id to every signed-in account (7088bf8).
 - **Paging System settings**: Limited `admin/settings/paging-system` to `superadmin` and `developer`, the groups that see it in the menu. Any signed-in account could change which models the site reads and create the page models. An `admin` account that opened the screen by its address can no longer do so (e6e7426).
 - **New page entries**: Made `admin/ps/entries/{id}/new` check the groups of the model. Its filter read the wrong part of the address, so any signed-in account could create an entry in a restricted model. The route now also needs `superadmin`, `admin` or `developer` (74a70c1).
+- **Model groups in Voltic**: Stopped the chat from showing or creating an entry in a model the account may not open, and left those entries out of what it sends to the AI service (c0abb8b).
+- **Model groups in the editor and Data Comparison**: Made the page editor refuse to open an entry of such a model, and Data Comparison refuse to save one (de813a2, 559a8b3).
 
 ## [0.1.0-alpha.9] - 2026-12-23
 
