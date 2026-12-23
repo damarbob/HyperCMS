@@ -3,6 +3,7 @@
 namespace App\Controllers\API\v1;
 
 use App\Controllers\API\v1\ApiController;
+use App\Data\InvalidFindException;
 use App\Data\LookupException;
 
 class EntryData extends ApiController
@@ -28,7 +29,7 @@ class EntryData extends ApiController
         try {
             // The DataTables POST parameters go straight to the store.
             $output = service('entryStore')->versionsDataTable($post);
-        } catch (LookupException $e) {
+        } catch (LookupException | InvalidFindException $e) {
             return $this->response
                 ->setStatusCode(400)
                 ->setJSON(['error' => $e->getMessage()]);

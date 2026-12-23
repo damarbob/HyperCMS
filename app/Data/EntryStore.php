@@ -417,7 +417,7 @@ class EntryStore
 
         $builder = $this->modelQuery($modelId, !$trash || $trash == 'false');
 
-        $this->applyFind($builder, $find);
+        $this->applyFind($builder, $find, array_column($modelInfo['model_fields'], 'id'));
 
         // Count after the find filter and before the search, as the list screens expect.
         $totalRecords = $builder->countAllResults(false);
@@ -470,6 +470,7 @@ class EntryStore
 
         return [
             'model' => $model,
+            'model_fields' => $modelFields,
             'dateFields' => $dateFields,
             'numericFields' => $numericFields,
             'codeFields' => $codeFields,
@@ -499,11 +500,34 @@ class EntryStore
      *
      * @todo Handle several find conditions, which `likeFields()` already supports.
      */
-    protected function applyFind(&$builder, ?array $find): void
+    protected function applyFind(&$builder, ?array $find, array $fieldIds): void
     {
         if ($find && !empty($find['field']) && !empty($find['value'])) {
-            $builder->likeFields([$find]);
+            $builder->likeFields([$this->checkedFind($find, $fieldIds)]);
         }
+    }
+
+    /**
+     * Return the find filter as two strings, or refuse it.
+     *
+     * StarDust puts the field id into SQL text, so only a plain id may reach it,
+     * or an id the model really has with no quote or backslash in it.
+     *
+     * @throws InvalidFindException When the field or the value is not allowed.
+     */
+    protected function checkedFind(array $find, array $fieldIds): array
+    {
+        $field = $find['field'];
+        $value = $find['value'];
+
+        $plain = is_string($field) && preg_match('/\A[A-Za-z0-9_-]+\z/', $field) === 1;
+        $own = is_string($field) && in_array($field, $fieldIds, true) && strpbrk($field, "'\"\\") === false;
+
+        if ((!$plain && !$own) || !is_scalar($value)) {
+            throw new InvalidFindException('The find field or value is not valid.');
+        }
+
+        return ['field' => $field, 'value' => (string) $value];
     }
 
     /**
@@ -658,6 +682,8 @@ class EntryStore
         }
 
         if ($find && !empty($find['field']) && !empty($find['value'])) {
+            $find = $this->checkedFind($find, array_column($modelFields, 'id'));
+
             // The field id and the value go into a SQL string below, so escape both first.
             $db = db_connect();
             $builder->where("

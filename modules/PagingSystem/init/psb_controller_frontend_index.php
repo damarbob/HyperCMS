@@ -2,6 +2,7 @@
 
 use StarCore\Service\HyperHooks;
 use App\Controllers\API\v1\Model;
+use App\Data\InvalidFindException;
 use Masterminds\HTML5;
 
 // Frontend controller index
@@ -287,7 +288,12 @@ function pagingSystemProcessDynamicMetaTags($dom): void
 
         // Instantiate the model controller and retrieve the dynamic meta data.
         $modelController = new Model();
-        $metaData = $modelController->getModelData($postData)['data'];
+        try {
+            $metaData = $modelController->getModelData($postData)['data'];
+        } catch (InvalidFindException) {
+            // The value comes from the page address. A refused one leaves the tag as the page wrote it.
+            $metaData = [];
+        }
 
         // Assume the first matching entry contains the desired field.
         $metaValues = array_values($metaData);
