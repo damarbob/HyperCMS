@@ -13,7 +13,8 @@ $routes->group('', ['namespace' => '\PagingSystem\Controllers'], static function
 });
 
 $routes->group('admin', ['namespace' => '\PagingSystem\Controllers\Admin'], static function ($routes) {
-    $routes->get('editor', 'Editor');
+    // The editor shows any entry by its id, so it is open to the groups that may save entries.
+    $routes->get('editor', 'Editor', ['filter' => ['session', 'group:superadmin,admin,developer']]);
 
     $routes->group('ps', static function ($routes) {
         $routes->group('entries', ['filter' => 'model-user-group:entries'], static function ($routes) {
