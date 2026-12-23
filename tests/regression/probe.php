@@ -416,7 +416,8 @@ if ($made === 404) {
     $say('clear history in a trashed model, admin account', $status, ! str_ends_with($loc, '/dashboard'), 'the request was let through');
 }
 
-// The entry save and the Paging System put uploads in the web root, so neither may write a file the server would run.
+// The entry save and the Paging System put uploads in the web root, so neither may write a file that the server
+// would run or that a browser would run as a page of this site.
 $written = fn(): array => array_merge(glob("$public/uploads/probe-marker*") ?: [], glob("$public/.hyper-dev/uploads/probe-marker*") ?: []);
 $attach = function (string $path, array $fields, string $input, string $name, string $content) use ($base, &$sjar): int {
     [, $page] = web($base, $sjar, 'GET', 'admin/dashboard');
@@ -433,6 +434,18 @@ $routes = [
     'entry save'          => ['admin/entries', ['model_id' => 1, 'fields' => '{"title":"probe upload"}'], 'cover'],
     'paging system asset' => ['admin/ps/api/assets/upload', [], 'files'],
 ];
+$page = '<!DOCTYPE html><html><body><script>1</script></body></html>';
+$xml = '<?xml version="1.0"?><a/>';
+$refused = [
+    'probe-marker.php'   => '<?php echo 1;',
+    'probe-marker.html'  => $page,
+    'probe-marker.htm'   => $page,
+    'probe-marker.xhtml' => $xml,
+    'probe-marker.xml'   => $xml,
+    'probe-marker.svg'   => '<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>',
+    // The stored extension follows the content, so a page named as a picture is still a page.
+    'probe-marker.jpg'   => $page,
+];
 foreach ($routes as $label => [$path, $fields, $input]) {
     array_map('unlink', $written());
     $status = $attach($path, $fields, $input, 'probe-marker.txt', 'plain text');
@@ -440,11 +453,13 @@ foreach ($routes as $label => [$path, $fields, $input]) {
         echo "$label upload skipped, its module is not active\n";
         continue;
     }
-    // A plain file that arrives shows that the refusal below is about the name.
+    // A plain file that arrives shows that the refusals below are about the type.
     $say("$label, probe-marker.txt (legit)", $status, $written() === [], 'a plain file was not written');
-    array_map('unlink', $written());
-    $status = $attach($path, $fields, $input, 'probe-marker.php', '<?php echo 1;');
-    $say("$label, probe-marker.php", $status, $written() !== [], 'the file is on disk');
+    foreach ($refused as $name => $content) {
+        array_map('unlink', $written());
+        $status = $attach($path, $fields, $input, $name, $content);
+        $say("$label, $name", $status, $written() !== [], 'the file is on disk');
+    }
     array_map('unlink', $written());
 }
 
