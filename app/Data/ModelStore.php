@@ -531,7 +531,7 @@ class ModelStore
             'created_by'    => $this->usersColumn('c'),
             'edited_by'     => $this->usersColumn('e'),
             'deleted_by'    => $this->usersColumn('d'),
-            default         => $name,
+            default         => throw new InvalidArgumentException('Unknown list column: ' . $name),
         };
     }
 

@@ -5,6 +5,7 @@ namespace App\Data\Entries;
 use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Database\BaseConnection;
 use Config\HyperEngine;
+use InvalidArgumentException;
 
 /**
  * Builds the legacy row an entry has always been returned as, from a hyper_entries row, its model,
@@ -147,8 +148,10 @@ class EntryRows
     }
 
     /**
-     * Map a list column to the column it reads, as the old list names did. A name this does not know is
-     * passed on as written, so an unknown column is a database error as before.
+     * Map a list column to the column it reads, as the old list names did. A name this does not know is refused, so a
+     * name that came from a request never reaches the query as written.
+     *
+     * @throws InvalidArgumentException When the name is not a list column.
      */
     public function column(string $name, bool $trashed = false): string
     {
@@ -168,7 +171,7 @@ class EntryRows
             'date_modified', 'entry_data.created_at' => $trashed ? 'r.created_at' : 'e.updated_at',
             'data_id'                                => 'e.current_revision_id',
             'date_deleted'                           => 'e.deleted_at',
-            default                                  => $name,
+            default                                  => throw new InvalidArgumentException('Unknown list column: ' . $name),
         };
     }
 
