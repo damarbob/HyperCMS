@@ -6,7 +6,7 @@ All notable changes to HyperCMS are listed here. The format follows [Keep a Chan
 
 ## [0.1.0-alpha.10] - 2026-12-24
 
-This release closes an SQL injection that needed no sign-in on a site with a public model, and holes in who can read and change entries. The entry screens, which every site has, and screens of the Paging System, Data Comparison and Voltic modules let signed-in accounts do things they should not. Every earlier 0.1.0 release has the SQL injection, so upgrade soon. A module's fixes concern a site only when `star.activeModules` in its `.env` names the module. No database changes or upgrade steps are needed, but update `app/` and `modules/` together.
+This release closes an SQL injection that needed no sign-in on a site with a public model, an upload that let a signed-in staff account run its own code on the server, and holes in who can read and change entries. The entry screens, which every site has, and screens of the Paging System, Data Comparison and Voltic modules let signed-in accounts do things they should not. Every earlier 0.1.0 release has the SQL injection, so upgrade soon. A module's fixes concern a site only when `star.activeModules` in its `.env` names the module. No database changes or upgrade steps are needed, but update `app/` and `modules/` together.
 
 For the access holes, the accounts concerned are those outside the `superadmin`, `admin` and `developer` groups, such as `user` and `beta`, and staff accounts on a model whose user groups leave them out. Registration is off by default, so you have `user` accounts only if you made them or turned registration on.
 
@@ -14,6 +14,7 @@ A model with no user groups is still open to every signed-in account for reading
 
 After upgrading, check these.
 
+- Look in `public/uploads` and `public/.hyper-dev/uploads` for files ending in `.php`, `.phtml` or `.phar`. The upgrade does not remove them and the server still runs them. If you find one you did not put there, treat the server as taken over.
 - If a model is public, or any account belongs to someone you do not fully trust, treat the database as possibly read. Change passwords, and replace any key or secret you keep in entries or settings. Web server logs do not usually record what was posted, so they cannot show whether this happened. SQL errors from `api/v1/model` in `writable/logs` are a sign that someone tried.
 - Look in the trash and in the `deleter_id` column of the `entries` table for entries removed by an account that should not have removed them.
 - Look in the `entry_data` table for rows whose `creator_id` is an account that should not have saved them. A cleared history leaves no rows to look at.
@@ -25,10 +26,16 @@ After upgrading, check these.
 
 - **Access probes**: Added probes to `tests/regression/probe.php` for the entry routes, the module screens and model user groups, each with an allowed request as the control (e49d33a, 22f9384, e28ee71, 57b98b5).
 - **Search probes**: Added probes for the field search of `api/v1/model`, with and without sign-in (5f7d4cc).
+- **Upload probes**: Added probes that send a PHP file through the entry save and the Paging System upload, with a plain file as the control (02c12e5).
+
+### Fixed
+
+- **Paging System upload**: Made the upload work outside production again. Since `0.1.0-alpha.9` it answered with an error there (17e1bd5).
 
 ### Security
 
 - **SQL injection in the model feed**: Accepted only a field id as the field to search in `api/v1/model` and in the version history of an entry. The model feed passed other text into the database query as SQL. It needed no sign-in on a model marked public, and otherwise any account that could read a model could use it. It could be used to read other data in the database, including accounts and password hashes (2163e30).
+- **Uploads that run as code**: Refused runnable file names in entry saves and in the Paging System upload, with the rule File Manager already uses. A `superadmin`, `admin` or `developer` account could upload a PHP file with an entry, and any account outside the `user` group could do it through the Paging System upload. The server then ran it for anyone who asked for it (8605696).
 - **User list**: Checked the sort column of the User Management list. A `superadmin` request could put SQL into its query on a database without the `ONLY_FULL_GROUP_BY` mode, which MariaDB leaves off by default (65c8a22).
 - **Entry edit form**: Checked the model of the entry being opened. Any signed-in account could open the edit form of any entry, including one in a model limited to developers (e28e86f).
 - **Writing entries**: Checked the model of every entry before saving, creating, trashing or restoring it. An `admin` account could overwrite, create, trash or restore entries in a model limited to developers (e28e86f).
