@@ -30,6 +30,11 @@ class Model extends ApiController
             return $this->deny(403, lang('Auth.notEnoughPrivilege'));
         }
 
+        // A public mark covers live entries only, so the trash needs a group of the model.
+        if ($this->caller() !== null && ! service('modelAccess')->canOpen($this->caller(), $modelId)) {
+            unset($post['trash']);
+        }
+
         // The DataTables POST parameters go straight to the store.
         return $this->response->setJSON($this->getModelData($post));
     }

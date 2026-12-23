@@ -17,10 +17,10 @@ class EntryData extends ApiController
             return $this->response->setStatusCode(400)->setJSON(['error' => 'The entry id must be a whole number.']);
         }
 
-        // An entry's versions are as private as its model. An entry that does not exist falls through to the 400 below.
+        // An entry's versions are as private as its model, public or not. An entry that does not exist falls through to the 400 below.
         if ($entryId !== null && $entryId !== '') {
             $modelId = service('entryStore')->modelIdOf($entryId);
-            if ($modelId !== null && ! service('modelAccess')->canRead($this->caller(), $modelId)) {
+            if ($modelId !== null && ! service('modelAccess')->canOpen($this->caller(), $modelId)) {
                 return $this->deny(403, lang('Auth.notEnoughPrivilege'));
             }
         }

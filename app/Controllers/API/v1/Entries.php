@@ -15,7 +15,10 @@ class Entries extends ApiController
         }
 
         // The DataTables POST parameters go straight to the store, which leaves out the models this caller may not read.
-        $hidden = service('modelAccess')->hiddenIds($this->caller());
+        // A public mark covers live entries only, so the trash view goes by the model's groups alone.
+        $trash  = $this->request->getPost('trash');
+        $access = service('modelAccess');
+        $hidden = ! $trash || $trash == 'false' ? $access->hiddenIds($this->caller()) : $access->closedIds($this->caller());
 
         return $this->response->setJSON(service('entryStore')->dataTable($this->request->getPost(), $hidden));
     }

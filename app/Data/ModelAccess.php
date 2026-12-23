@@ -122,6 +122,16 @@ class ModelAccess
     }
 
     /**
+     * List the ids of the models this user's groups may not open. A public mark does not take a model off the list.
+     *
+     * @return list<int>
+     */
+    public function closedIds(User $user): array
+    {
+        return array_values(array_filter(array_keys($this->groups()), fn(int $id) => ! $this->canOpen($user, $id)));
+    }
+
+    /**
      * @return array<int, list<string>>
      */
     private function groups(): array
