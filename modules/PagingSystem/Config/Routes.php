@@ -28,7 +28,8 @@ $routes->group('admin', ['namespace' => '\PagingSystem\Controllers\Admin'], stat
         });
     });
 
-    $routes->group('settings', static function ($routes) {
+    // The same groups that see this screen in the menu.
+    $routes->group('settings', ['filter' => ['session', 'group:superadmin,developer']], static function ($routes) {
         $routes->get('paging-system', 'Settings');
         $routes->post('paging-system/update', 'Settings::update');
     });
