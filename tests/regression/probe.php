@@ -416,5 +416,37 @@ if ($made === 404) {
     $say('clear history in a trashed model, admin account', $status, ! str_ends_with($loc, '/dashboard'), 'the request was let through');
 }
 
+// The entry save and the Paging System put uploads in the web root, so neither may write a file the server would run.
+$written = fn(): array => array_merge(glob("$public/uploads/probe-marker*") ?: [], glob("$public/.hyper-dev/uploads/probe-marker*") ?: []);
+$attach = function (string $path, array $fields, string $input, string $name, string $content) use ($base, &$sjar): int {
+    [, $page] = web($base, $sjar, 'GET', 'admin/dashboard');
+    $t = preg_match('/"csrfHash":"([a-f0-9]+)"/', $page, $m) ? $m[1] : '';
+    $b = 'probe' . bin2hex(random_bytes(4));
+    $body = '';
+    foreach ($fields + ['hyper_csrf_token' => $t] as $key => $value) {
+        $body .= "--$b\r\nContent-Disposition: form-data; name=\"$key\"\r\n\r\n$value\r\n";
+    }
+    $body .= "--$b\r\nContent-Disposition: form-data; name=\"$input\"; filename=\"$name\"\r\nContent-Type: application/octet-stream\r\n\r\n$content\r\n--$b--\r\n";
+    return web($base, $sjar, 'POST', $path, $body, ["Content-Type: multipart/form-data; boundary=$b", 'Accept: application/json', 'X-Requested-With: XMLHttpRequest', 'X-HYPER-CSRF-TOKEN: ' . $t])[0];
+};
+$routes = [
+    'entry save'          => ['admin/entries', ['model_id' => 1, 'fields' => '{"title":"probe upload"}'], 'cover'],
+    'paging system asset' => ['admin/ps/api/assets/upload', [], 'files'],
+];
+foreach ($routes as $label => [$path, $fields, $input]) {
+    array_map('unlink', $written());
+    $status = $attach($path, $fields, $input, 'probe-marker.txt', 'plain text');
+    if ($status === 404) {
+        echo "$label upload skipped, its module is not active\n";
+        continue;
+    }
+    // A plain file that arrives shows that the refusal below is about the name.
+    $say("$label, probe-marker.txt (legit)", $status, $written() === [], 'a plain file was not written');
+    array_map('unlink', $written());
+    $status = $attach($path, $fields, $input, 'probe-marker.php', '<?php echo 1;');
+    $say("$label, probe-marker.php", $status, $written() !== [], 'the file is on disk');
+    array_map('unlink', $written());
+}
+
 echo "$exposed probes were exposed in all\n";
 exit($exposed === 0 && $blocked === 0 ? 0 : 1);
