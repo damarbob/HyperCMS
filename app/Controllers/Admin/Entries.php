@@ -533,7 +533,7 @@ class Entries extends AdminController
                             $storedName = $originalName . '-' . $randomName;
 
                             // The file lands in the web root, so only a type that neither the server nor a browser runs is kept.
-                            if (!is_safe_upload_name($storedName)) {
+                            if (!is_safe_upload($file, $storedName)) {
                                 $log['file_errors'][] = ['input_name' => $fileInputName, 'error_message' => lang('Admin.fileTypeNotAllowed')];
                                 continue;
                             }

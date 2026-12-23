@@ -43,6 +43,18 @@ class FileManager extends BaseConfig
         'bin',
     ];
 
+    /**
+     * The types in `$uploadExtensions` whose real files PHP's content detection often cannot name. For these the
+     * extension of the sent file is kept. An upload of any other type is refused when its content has no name.
+     */
+    public array $uploadExtensionsKeptByName = [
+        'txt', 'md', 'css', 'js', 'vcf',
+        'doc', 'dot', 'dotx', 'xls', 'xlt', 'xltx', 'ppt', 'pps', 'ppsx', 'potx', 'odt', 'ods', 'odp', 'odg', 'epub',
+        'heic', 'heif', 'avif', 'm4v', 'mkv', 'aac', 'flac',
+        '7z', 'gz', 'tgz', 'tar', 'bz2',
+        'woff', 'woff2', 'ttf', 'otf', 'eot',
+    ];
+
     public function __construct()
     {
         parent::__construct();
