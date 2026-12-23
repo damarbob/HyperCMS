@@ -230,7 +230,7 @@ foreach (['admin/model-data/clear-history/5' => 'clear model history', 'admin/en
 // Module screens, as an account in the `user` group. A module has routes only when `star.activeModules` in .env names it.
 [$sjar] = signIn($base, 'capture_admin@example.test', 'Capture-Admin-2026');
 [$ujar] = signIn($base, 'capture_user@example.test', 'Capture-User-2026');
-/** Send a request and return [status, whether the group filter turned it away, location]. A POST takes a fresh token first. A string is sent as a JSON body. */
+/** Send a request and return [status, whether the group filter turned it away, location, body]. A POST takes a fresh token first. A string is sent as a JSON body. */
 $send = function (array &$jar, string $method, string $path, array|string $form) use ($base): array {
     $body = null;
     $headers = [];
@@ -241,8 +241,8 @@ $send = function (array &$jar, string $method, string $path, array|string $form)
         $type = is_string($form) ? 'application/json' : 'application/x-www-form-urlencoded';
         $headers = ['Content-Type: ' . $type, 'Accept: application/json', 'X-Requested-With: XMLHttpRequest', 'X-HYPER-CSRF-TOKEN: ' . $t];
     }
-    [$status, , $loc] = web($base, $jar, $method, $path, $body, $headers);
-    return [$status, $status >= 300 && $status < 400 && str_ends_with((string) $loc, '/admin'), (string) $loc];
+    [$status, $out, $loc] = web($base, $jar, $method, $path, $body, $headers);
+    return [$status, $status >= 300 && $status < 400 && str_ends_with((string) $loc, '/admin'), (string) $loc, $out];
 };
 $screens = [
     'editor'                   => ['GET', 'admin/editor?entry_id=1', []],
@@ -299,6 +299,100 @@ if ($made === 404) {
         $refused = $status === 403 || ($status >= 300 && $status < 400 && str_ends_with($loc, '/dashboard'));
         $say("$label, closed model, admin account", $status, ! $refused, 'a restricted model was opened');
     }
+
+    // The core entry screens, against the same developer-only model. Each refusal is judged by what the request left behind.
+    $rows = function (array &$jar, int $modelId, array $extra = []) use ($send): array {
+        [$status, , , $body] = $send($jar, 'POST', 'api/v1/model', ['id' => $modelId, 'draw' => 1, 'length' => -1] + $extra);
+        return $status === 200 ? array_column(json_decode($body, true)['data'] ?? [], null, 'id') : [];
+    };
+    $versions = function (array &$jar, int $entryId) use ($send): int {
+        [, , , $body] = $send($jar, 'POST', 'api/v1/entry-data', ['id' => $entryId, 'draw' => 1, 'length' => -1]);
+        return (int) (json_decode($body, true)['recordsTotal'] ?? 0);
+    };
+    /** Stop when a request that must work did not, because the refusals beside it would prove nothing. */
+    $control = function (bool $worked, string $label): void {
+        if (! $worked) {
+            echo "$label could not run, its allowed request failed\n";
+            exit(1);
+        }
+    };
+
+    foreach ([['ujar', 'user', 'admin/model/1/43/edit'], ['ajar', 'admin', 'admin/model/1/43/edit'], ['ajar', 'admin', 'admin/entries/1/43/edit']] as [$who, $name, $path]) {
+        $jar = $$who;
+        [$status] = $send($djar, 'GET', 'admin/model/5/43/edit', []);
+        $control($status === 200, 'edit form');
+        [$status, , $loc] = $send($jar, 'GET', $path, []);
+        // An error page would hide the entry too, so only the redirect counts as a refusal.
+        $say("edit form, $path, $name account", $status, ! str_ends_with($loc, '/dashboard'), 'the request was not refused');
+    }
+    [$status] = $send($ujar, 'GET', 'admin/model/1/1/edit', []);
+    $say('edit form, open model, user account (legit)', $status, $status !== 200, 'an open entry was refused');
+
+    $control(isset($rows($sjar, 1)[2]), 'trash by a user');
+    [$status] = $send($ujar, 'POST', 'admin/model/1/2/delete', []);
+    $say('trash entry 2, user account', $status, ! isset($rows($sjar, 1)[2]), 'the entry was trashed');
+
+    // Entry 43 is named by the list routes, and slipped into the route of an open model.
+    foreach (['admin/entries/delete', 'admin/model/1/3/delete'] as $path) {
+        [$status] = $send($ajar, 'POST', $path, ['ids' => [43]]);
+        $say("trash entry 43 by $path, admin account", $status, ! isset($rows($djar, 5)[43]), 'the entry was trashed');
+    }
+    $send($djar, 'POST', 'admin/entries/delete', ['ids' => [43]]);
+    $control(! isset($rows($djar, 5)[43]), 'restore');
+    [$status] = $send($ajar, 'POST', 'admin/entries/restore', ['ids' => [43]]);
+    $say('restore entry 43, admin account', $status, isset($rows($djar, 5)[43]), 'the entry was restored');
+    $send($djar, 'POST', 'admin/entries/restore', ['ids' => [43]]);
+    $control(isset($rows($djar, 5)[43]), 'restore');
+
+    $send($djar, 'POST', 'admin/entries/43', ['fields' => '{"secret":"saved by developer"}']);
+    $control(($rows($djar, 5)[43]['secret'] ?? '') === 'saved by developer', 'save');
+    [$status] = $send($ajar, 'POST', 'admin/entries/43', ['fields' => '{"secret":"saved by admin"}']);
+    $say('save entry 43, admin account', $status, ($rows($djar, 5)[43]['secret'] ?? '') !== 'saved by developer', 'the entry was overwritten');
+
+    $count = count($rows($djar, 5));
+    $send($djar, 'POST', 'admin/entries', ['model_id' => 5, 'fields' => '{"secret":"made by developer"}']);
+    $control(count($rows($djar, 5)) === $count + 1, 'new entry');
+    [$status] = $send($ajar, 'POST', 'admin/entries', ['model_id' => 5, 'fields' => '{"secret":"made by admin"}']);
+    $say('new entry in model 5, admin account', $status, count($rows($djar, 5)) !== $count + 1, 'an entry was created');
+
+    $count = $versions($sjar, 1);
+    $control($count > 1, 'clear entry history');
+    [$status] = $send($ujar, 'POST', 'admin/entry-data/clear-history/1', []);
+    $say('clear history of entry 1, user account', $status, $versions($sjar, 1) !== $count, 'the history was cleared');
+    $count = $versions($djar, 43);
+    $control($count > 1, 'clear trashed history');
+    $send($djar, 'POST', 'admin/entries/delete', ['ids' => [43]]);
+    [$status] = $send($ajar, 'POST', 'admin/entry-data/clear-history/43', []);
+    $send($djar, 'POST', 'admin/entries/restore', ['ids' => [43]]);
+    $say('clear history of trashed entry 43, admin account', $status, $versions($djar, 43) !== $count, 'the history was cleared');
+
+    [$status, , $loc] = $send($ujar, 'POST', 'admin/model-data/clear-history/1', []);
+    $say('clear history of model 1, user account', $status, ! str_ends_with($loc, '/admin'), 'the request was let through');
+
+    // A public mark opens the live entries to anyone. It must not open the history or the trash.
+    $send($sjar, 'POST', 'admin/models/5', ['name' => 'Restricted', 'fields' => '[{"id":"secret","label":"Secret","type":"text"}]', 'user_groups' => ['developer'], 'public' => 1]);
+    $anon = [];
+    [$status] = web($base, $anon, 'POST', 'api/v1/model', 'id=5', ['Content-Type: application/x-www-form-urlencoded']);
+    $control($status === 200, 'public model');
+    $control($versions($djar, 43) > 0, 'public model history');
+    [$status] = $send($ajar, 'POST', 'api/v1/entry-data', ['id' => 43, 'draw' => 1]);
+    $say('history of a public closed model, admin account', $status, $status === 200, 'the history was read');
+
+    $send($djar, 'POST', 'admin/entries/delete', ['ids' => [43]]);
+    $control(isset($rows($djar, 5, ['trash' => 'true'])[43]), 'public model trash');
+    $say('trash of a public closed model, admin account', 200, isset($rows($ajar, 5, ['trash' => 'true'])[43]), 'a trashed entry was listed');
+    $listed = function (array &$jar) use ($send): bool {
+        [, , , $body] = $send($jar, 'POST', 'api/v1/entries', ['draw' => 1, 'length' => -1, 'trash' => 'true']);
+        return in_array(43, array_column(json_decode($body, true)['data'] ?? [], 'id'), false);
+    };
+    $control($listed($djar), 'trash list');
+    $say('trash list of all entries, admin account', 200, $listed($ajar), 'a trashed entry was listed');
+
+    // A trashed model keeps its user groups.
+    $send($sjar, 'POST', 'admin/models/delete', ['ids' => [5]]);
+    $control($versions($djar, 43) === 0, 'trashed model');
+    [$status, , $loc] = $send($ajar, 'POST', 'admin/entry-data/clear-history/43', []);
+    $say('clear history in a trashed model, admin account', $status, ! str_ends_with($loc, '/dashboard'), 'the request was let through');
 }
 
 echo "$exposed probes were exposed in all\n";
