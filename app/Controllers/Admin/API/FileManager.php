@@ -544,6 +544,7 @@ class FileManager extends ApiController
 
         // Serve the file content along with appropriate headers.
         return $this->response
+            ->setHeader('X-Content-Type-Options', 'nosniff')
             ->setHeader('Content-Type', $mimeType)
             ->setBody(file_get_contents($fullPath));
     }
