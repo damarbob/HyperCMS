@@ -272,29 +272,33 @@ foreach ($screens as $label => [$method, $path, $form]) {
 }
 
 // A model's own user groups. Model 5 is for developers, so an account in the `admin` group may not open its entry 43.
-$send($sjar, 'POST', 'admin/users/save', ['username' => 'probe_admin', 'email' => 'probe_admin@example.test', 'password' => 'Orchid-Lantern-4471', 'groups' => ['admin']]);
-[$ajar] = signIn($base, 'probe_admin@example.test', 'Orchid-Lantern-4471');
-[$djar] = signIn($base, 'capture_dev@example.test', 'Capture-Dev-2026');
-$save = fn(int $modelId, int $entryId) => ['modelId' => $modelId, 'entryId' => $entryId, 'fields' => [['id' => 'secret', 'value' => 'probed']]];
-$byModel = [
-    'editor'               => ['GET', 'admin/editor?entry_id=43', [], 'admin/editor?entry_id=1', []],
-    'data comparison save' => ['POST', 'admin/data-comparison/update', $save(5, 43), 'admin/data-comparison/update', $save(1, 1)],
-];
-foreach ($byModel as $label => [$method, $path, $form, $openPath, $openForm]) {
-    [$control] = $send($djar, $method, $path, $form);
-    if ($control === 404) {
-        echo "$label skipped, its module is not active\n";
-        continue;
+[$made] = $send($sjar, 'POST', 'admin/users/save', ['username' => 'probe_admin', 'email' => 'probe_admin@example.test', 'password' => 'Orchid-Lantern-4471', 'groups' => ['admin']]);
+if ($made === 404) {
+    echo "model group probes skipped, UserManagement is not active\n";
+} else {
+    [$ajar] = signIn($base, 'probe_admin@example.test', 'Orchid-Lantern-4471');
+    [$djar] = signIn($base, 'capture_dev@example.test', 'Capture-Dev-2026');
+    $save = fn(int $modelId, int $entryId) => ['modelId' => $modelId, 'entryId' => $entryId, 'fields' => [['id' => 'secret', 'value' => 'probed']]];
+    $byModel = [
+        'editor'               => ['GET', 'admin/editor?entry_id=43', [], 'admin/editor?entry_id=1', []],
+        'data comparison save' => ['POST', 'admin/data-comparison/update', $save(5, 43), 'admin/data-comparison/update', $save(1, 1)],
+    ];
+    foreach ($byModel as $label => [$method, $path, $form, $openPath, $openForm]) {
+        [$control] = $send($djar, $method, $path, $form);
+        if ($control === 404) {
+            echo "$label skipped, its module is not active\n";
+            continue;
+        }
+        // The developer proves the request works, and the open entry proves the admin account can use the screen.
+        [$open] = $send($ajar, $method, $openPath, $openForm);
+        if ($control !== 200 || $open !== 200) {
+            echo "$label could not run, the developer got $control and the admin got $open on an open model\n";
+            exit(1);
+        }
+        [$status, , $loc] = $send($ajar, $method, $path, $form);
+        $refused = $status === 403 || ($status >= 300 && $status < 400 && str_ends_with($loc, '/dashboard'));
+        $say("$label, closed model, admin account", $status, ! $refused, 'a restricted model was opened');
     }
-    // The developer proves the request works, and the open entry proves the admin account can use the screen.
-    [$open] = $send($ajar, $method, $openPath, $openForm);
-    if ($control !== 200 || $open !== 200) {
-        echo "$label could not run, the developer got $control and the admin got $open on an open model\n";
-        exit(1);
-    }
-    [$status, , $loc] = $send($ajar, $method, $path, $form);
-    $refused = $status === 403 || ($status >= 300 && $status < 400 && str_ends_with($loc, '/dashboard'));
-    $say("$label, closed model, admin account", $status, ! $refused, 'a restricted model was opened');
 }
 
 echo "$exposed probes were exposed in all\n";
