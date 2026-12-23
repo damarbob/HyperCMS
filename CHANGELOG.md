@@ -6,14 +6,15 @@ All notable changes to HyperCMS are listed here. The format follows [Keep a Chan
 
 ## [0.1.0-alpha.10] - 2026-12-24
 
-This release closes holes in who can read and change entries. The entry screens, which every site has, and screens of the Paging System, Data Comparison and Voltic modules let signed-in accounts do things they should not. A module's fixes concern a site only when `star.activeModules` in its `.env` names the module. No database changes or upgrade steps are needed, but update `app/` and `modules/` together.
+This release closes an SQL injection that needed no sign-in on a site with a public model, and holes in who can read and change entries. The entry screens, which every site has, and screens of the Paging System, Data Comparison and Voltic modules let signed-in accounts do things they should not. Every earlier 0.1.0 release has the SQL injection, so upgrade soon. A module's fixes concern a site only when `star.activeModules` in its `.env` names the module. No database changes or upgrade steps are needed, but update `app/` and `modules/` together.
 
-The accounts concerned are those outside the `superadmin`, `admin` and `developer` groups, such as `user` and `beta`, and staff accounts on a model whose user groups leave them out. Registration is off by default, so you have `user` accounts only if you made them or turned registration on.
+For the access holes, the accounts concerned are those outside the `superadmin`, `admin` and `developer` groups, such as `user` and `beta`, and staff accounts on a model whose user groups leave them out. Registration is off by default, so you have `user` accounts only if you made them or turned registration on.
 
 A model with no user groups is still open to every signed-in account for reading. Set user groups on the models that should not be.
 
 After upgrading, check these.
 
+- If a model is public, or any account belongs to someone you do not fully trust, treat the database as possibly read. Change passwords, and replace any key or secret you keep in entries or settings. Web server logs do not usually record what was posted, so they cannot show whether this happened. SQL errors from `api/v1/model` in `writable/logs` are a sign that someone tried.
 - Look in the trash and in the `deleter_id` column of the `entries` table for entries removed by an account that should not have removed them.
 - Look in the `entry_data` table for rows whose `creator_id` is an account that should not have saved them. A cleared history leaves no rows to look at.
 - Review the user groups of your models. Editing, saving, creating, trashing and restoring now follow them, for a `superadmin` too.
@@ -23,9 +24,12 @@ After upgrading, check these.
 ### Added
 
 - **Access probes**: Added probes to `tests/regression/probe.php` for the entry routes, the module screens and model user groups, each with an allowed request as the control (e49d33a, 22f9384, e28ee71, 57b98b5).
+- **Search probes**: Added probes for the field search of `api/v1/model`, with and without sign-in (5f7d4cc).
 
 ### Security
 
+- **SQL injection in the model feed**: Accepted only a field id as the field to search in `api/v1/model` and in the version history of an entry. The model feed passed other text into the database query as SQL. It needed no sign-in on a model marked public, and otherwise any account that could read a model could use it. It could be used to read other data in the database, including accounts and password hashes (2163e30).
+- **User list**: Checked the sort column of the User Management list. A `superadmin` request could put SQL into its query on a database without the `ONLY_FULL_GROUP_BY` mode, which MariaDB leaves off by default (65c8a22).
 - **Entry edit form**: Checked the model of the entry being opened. Any signed-in account could open the edit form of any entry, including one in a model limited to developers (e28e86f).
 - **Writing entries**: Checked the model of every entry before saving, creating, trashing or restoring it. An `admin` account could overwrite, create, trash or restore entries in a model limited to developers (e28e86f).
 - **Trashing entries**: Limited trashing from a model's list to the `superadmin`, `admin` and `developer` groups. A `user` account could trash entries (250d7c6).
