@@ -30,6 +30,11 @@ class Editor extends AdminController
             );
         }
 
+        // The id arrives in the query string, which the model group filter does not read.
+        if (! service('modelAccess')->canOpen(auth()->user(), $entry['model_id'])) {
+            return redirect()->route('dashboard')->with('error', lang('Auth.notEnoughPrivilege'));
+        }
+
         // Map entry fields for easier access, e.g., hyper_component_elements, hyper_css, etc.
         $mappedEntryFields = map_entry_fields($entry['fields']);
 
