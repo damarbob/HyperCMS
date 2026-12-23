@@ -38,6 +38,7 @@ $probes = [
     'entry-data, find field quote'     => ['api/v1/entry-data', ['draw' => 1, 'id' => 1, 'find' => ['field' => "zz'", 'value' => 'a']]],
     'entry-data, find value quote'     => ['api/v1/entry-data', ['draw' => 1, 'id' => 1, 'find' => ['field' => 'title', 'value' => "a'"]]],
     'entry-data, find normal (legit)'  => ['api/v1/entry-data', ['draw' => 1, 'id' => 1, 'find' => ['field' => 'title', 'value' => 'edited']]],
+    'model, find field quote'          => ['api/v1/model', ['draw' => 1, 'id' => 1, 'find' => ['field' => "zz'", 'value' => 'a']]],
 ];
 
 $login = (string) @file_get_contents($base . 'api/v1/auth/login', false, stream_context_create(['http' => [
@@ -136,6 +137,26 @@ foreach (['.env' => '.env', 'app/Config/App.php' => 'app/Config/App.php', 'publi
 }
 [$status] = web($base, $anon, 'GET', 'public/file-server/serve/' . bin2hex('robots.txt'));
 $say('file-server, robots.txt (legit)', $status, $status !== 200, 'a public file was refused');
+
+// The find filter of the model feed goes into a SQL string, so anything but a field id is refused.
+// Model 2 is public in the seed, so none of this signs in.
+$find = function (string $field, string|array $value) use ($base, &$anon): array {
+    $form = http_build_query(['id' => 2, 'draw' => 1, 'find' => ['field' => $field, 'value' => $value]]);
+    [$status, $body] = web($base, $anon, 'POST', 'api/v1/model', $form, ['Content-Type: application/x-www-form-urlencoded']);
+    return [$status, (int) (json_decode($body, true)['recordsFiltered'] ?? 0)];
+};
+// A find that returns rows shows that the refusals below are about the value sent.
+[$status, $count] = $find('category', 'a');
+$say('model find, category, visitor (legit)', $status, $status !== 200 || $count === 0, 'a normal find failed');
+$hostile = [
+    'a lone quote'          => ["zz'", 'a'],
+    'closing the string'    => ["a' '", 'a'],
+    'a list as the value'   => ['sku', ['a']],
+];
+foreach ($hostile as $label => [$field, $value]) {
+    [$status] = $find($field, $value);
+    $say("model find, $label, visitor", $status, $status !== 400, 'the value was not refused');
+}
 
 // File manager writes, as the superadmin. Everything happens in one folder that is removed at the end.
 [$jar, $token] = signIn($base, 'capture_admin@example.test', 'Capture-Admin-2026');
