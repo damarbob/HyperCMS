@@ -223,15 +223,16 @@ foreach (['admin/model-data/clear-history/5' => 'clear model history', 'admin/en
 // Module screens, as an account in the `user` group. A module has routes only when `star.activeModules` in .env names it.
 [$sjar] = signIn($base, 'capture_admin@example.test', 'Capture-Admin-2026');
 [$ujar] = signIn($base, 'capture_user@example.test', 'Capture-User-2026');
-/** Send a request and return [status, whether the group filter turned it away]. A POST takes a fresh token first. */
-$send = function (array &$jar, string $method, string $path, array $form) use ($base): array {
+/** Send a request and return [status, whether the group filter turned it away]. A POST takes a fresh token first. A string is sent as a JSON body. */
+$send = function (array &$jar, string $method, string $path, array|string $form) use ($base): array {
     $body = null;
     $headers = [];
     if ($method === 'POST') {
         [, $page] = web($base, $jar, 'GET', 'admin/dashboard');
         $t = preg_match('/"csrfHash":"([a-f0-9]+)"/', $page, $m) ? $m[1] : '';
-        $body = http_build_query($form + ['hyper_csrf_token' => $t]);
-        $headers = ['Content-Type: application/x-www-form-urlencoded', 'Accept: application/json', 'X-Requested-With: XMLHttpRequest', 'X-HYPER-CSRF-TOKEN: ' . $t];
+        $body = is_string($form) ? $form : http_build_query($form + ['hyper_csrf_token' => $t]);
+        $type = is_string($form) ? 'application/json' : 'application/x-www-form-urlencoded';
+        $headers = ['Content-Type: ' . $type, 'Accept: application/json', 'X-Requested-With: XMLHttpRequest', 'X-HYPER-CSRF-TOKEN: ' . $t];
     }
     [$status, , $loc] = web($base, $jar, $method, $path, $body, $headers);
     return [$status, $status >= 300 && $status < 400 && str_ends_with((string) $loc, '/admin')];
@@ -244,6 +245,9 @@ $screens = [
     'data comparison'          => ['GET', 'admin/data-comparison', []],
     'data comparison save'     => ['POST', 'admin/data-comparison/update', ['modelId' => 1, 'entryId' => 1, 'fields' => [['id' => 'title', 'value' => 'probed']]]],
     'data comparison settings' => ['GET', 'admin/settings/data-comparison', []],
+    'voltic'                   => ['GET', 'admin/voltic', []],
+    // An empty conversation is answered before anything is sent to the AI service.
+    'voltic ask'               => ['POST', 'admin/voltic/ask', '[]'],
 ];
 foreach ($screens as $label => [$method, $path, $form]) {
     [$control, $denied] = $send($sjar, $method, $path, $form);
