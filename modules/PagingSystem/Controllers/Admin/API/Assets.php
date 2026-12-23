@@ -52,21 +52,15 @@ class Assets extends ApiController
     /**
      * Constructor
      *
-     * Initializes the base directory property according to the current environment.
-     *
-     * Production: Uses FCPATH.
-     * Development: Uses ROOTPATH.
+     * Initializes the base directory property and the upload folder of the current environment.
      */
     public function __construct()
     {
         /** @var \Config\FileManager */
         $fileManagerConfig = config('fileManager');
 
-        if (ENVIRONMENT === 'production') {
-            $this->baseDir = $fileManagerConfig->productionPath;
-        } else {
-            $this->baseDir = $fileManagerConfig->nonProductionPath;
-        }
+        // One root in every environment, as File Manager has it.
+        $this->baseDir = $fileManagerConfig->productionPath;
 
         // Determine upload directory based on current environment
         if (ENVIRONMENT === 'production') {
