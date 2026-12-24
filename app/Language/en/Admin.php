@@ -119,6 +119,7 @@ return [
     'modelsSuccessfullyDeleted' => 'Models successfully deleted!',
     'modelxSuccessfullyRestored' => 'Model {x} successfully restored!',
     'modelsSuccessfullyRestored' => 'Models successfully restored!',
+    'modelFieldsNeedIdAndType' => 'Fields must be a JSON list in which every field has an "id" and a "type".',
 
     'fieldsSyntax' => 'Field syntax',
     'save' => 'Save',

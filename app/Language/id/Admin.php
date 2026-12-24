@@ -119,6 +119,7 @@ return [
     'modelsSuccessfullyDeleted' => 'Model berhasil dihapus!',
     'modelxSuccessfullyRestored' => 'Model {x} berhasil dipulihkan!',
     'modelsSuccessfullyRestored' => 'Model berhasil dipulihkan!',
+    'modelFieldsNeedIdAndType' => 'Bidang harus berupa daftar JSON, dan setiap bidang wajib memiliki "id" dan "type".',
 
     'fieldsSyntax' => 'Sintaks bidang',
     'save' => 'Simpan',

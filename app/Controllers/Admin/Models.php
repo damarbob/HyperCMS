@@ -4,6 +4,7 @@ namespace App\Controllers\Admin;
 
 use App\Controllers\AdminController;
 use CodeIgniter\Database\Exceptions\DatabaseException;
+use InvalidArgumentException;
 
 class Models extends AdminController
 {
@@ -128,6 +129,8 @@ class Models extends AdminController
         try {
             // Delegate the creation process to the service.
             $modelId = service('modelStore')->create($validData, $userId);
+        } catch (InvalidArgumentException $e) {
+            return $this->respond($e->getMessage(), statusCode: 400, success: false);
         } catch (DatabaseException $e) {
             return $this->respond(
                 message: $e->getMessage(),
@@ -172,6 +175,8 @@ class Models extends AdminController
 
         try {
             service('modelStore')->update($id, $validData, $userId);
+        } catch (InvalidArgumentException $e) {
+            return $this->respond($e->getMessage(), statusCode: 400, success: false);
         } catch (DatabaseException $e) {
             return $this->respond($e->getMessage(), withInput: true, success: false);
         }
