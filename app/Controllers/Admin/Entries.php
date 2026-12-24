@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\AdminController;
+use App\Libraries\SettingValues;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use App\Libraries\SyntaxProcessor;
@@ -238,7 +239,7 @@ class Entries extends AdminController
             // Delegate the creation process to the service
             $entryId = service('entryStore')->create($finalData, $userId);
         } catch (DatabaseException $e) {
-            return $this->respond($e->getMessage(), statusCode: 500, success: false);
+            return $this->respond(SettingValues::hide($e->getMessage()), statusCode: 500, success: false);
         }
 
         return $this->respond(lang('Admin.entryxSuccessfullyCreated', ['x' => $entryId]), 'admin/entries');
@@ -289,7 +290,7 @@ class Entries extends AdminController
             // Delegate the creation process to the service
             service('entryStore')->update($id, $finalData, $userId);
         } catch (DatabaseException $e) {
-            return $this->respond($e->getMessage(), statusCode: 500, success: false);
+            return $this->respond(SettingValues::hide($e->getMessage()), statusCode: 500, success: false);
         }
 
         return $this->respond(lang('Admin.entryxSuccessfullySaved', ['x' => $id]), 'admin/entries');
@@ -326,7 +327,7 @@ class Entries extends AdminController
             // Delete entries and data
             service('entryStore')->trash($ids, $deleterId);
         } catch (DatabaseException $e) {
-            return $this->respond($e->getMessage(), statusCode: 500, success: false);
+            return $this->respond(SettingValues::hide($e->getMessage()), statusCode: 500, success: false);
         }
 
         /* End of action */
@@ -364,7 +365,7 @@ class Entries extends AdminController
         try {
             service('entryStore')->emptyTrash();
         } catch (DatabaseException $e) {
-            return $this->respond($e->getMessage(), statusCode: 500, success: false);
+            return $this->respond(SettingValues::hide($e->getMessage()), statusCode: 500, success: false);
         }
 
         /* End of action */
@@ -429,7 +430,7 @@ class Entries extends AdminController
         try {
             service('entryStore')->restore($ids);
         } catch (DatabaseException $e) {
-            return $this->respond($e->getMessage(), statusCode: 500, success: false);
+            return $this->respond(SettingValues::hide($e->getMessage()), statusCode: 500, success: false);
         }
 
         /* End of action */

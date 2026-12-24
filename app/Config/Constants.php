@@ -17,6 +17,16 @@ defined('APP_NAMESPACE') || define('APP_NAMESPACE', 'App');
 
 /*
  | --------------------------------------------------------------------------
+ | Stack traces
+ | --------------------------------------------------------------------------
+ |
+ | A trace must not record what each function was called with. Those values include
+ | the settings from `.env`, passwords among them, and a trace can reach a visitor.
+ */
+ini_set('zend.exception_ignore_args', '1');
+
+/*
+ | --------------------------------------------------------------------------
  | Composer Path
  | --------------------------------------------------------------------------
  |

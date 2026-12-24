@@ -4,6 +4,7 @@ namespace App\Controllers\API\v1;
 
 use App\Controllers\API\v1\ApiController;
 use App\Data\InvalidFindException;
+use App\Libraries\SettingValues;
 
 class Model extends ApiController
 {
@@ -40,7 +41,7 @@ class Model extends ApiController
         try {
             return $this->response->setJSON($this->getModelData($post));
         } catch (InvalidFindException $e) {
-            return $this->deny(400, $e->getMessage());
+            return $this->deny(400, SettingValues::hide($e->getMessage()));
         }
     }
 

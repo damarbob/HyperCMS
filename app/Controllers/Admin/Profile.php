@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\AdminController;
+use App\Libraries\SettingValues;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 
 class Profile extends AdminController
@@ -83,7 +84,7 @@ class Profile extends AdminController
             $users->save($user);
         } catch (DatabaseException $e) {
             return $this->respond(
-                message: $e->getMessage(),
+                message: SettingValues::hide($e->getMessage()),
                 statusCode: 500,
                 withInput: true,
                 success: false,

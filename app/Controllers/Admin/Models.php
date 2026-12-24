@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\AdminController;
+use App\Libraries\SettingValues;
 use CodeIgniter\Database\Exceptions\DatabaseException;
 use InvalidArgumentException;
 
@@ -130,10 +131,10 @@ class Models extends AdminController
             // Delegate the creation process to the service.
             $modelId = service('modelStore')->create($validData, $userId);
         } catch (InvalidArgumentException $e) {
-            return $this->respond($e->getMessage(), statusCode: 400, success: false);
+            return $this->respond(SettingValues::hide($e->getMessage()), statusCode: 400, success: false);
         } catch (DatabaseException $e) {
             return $this->respond(
-                message: $e->getMessage(),
+                message: SettingValues::hide($e->getMessage()),
                 success: false
             );
         }
@@ -176,9 +177,9 @@ class Models extends AdminController
         try {
             service('modelStore')->update($id, $validData, $userId);
         } catch (InvalidArgumentException $e) {
-            return $this->respond($e->getMessage(), statusCode: 400, success: false);
+            return $this->respond(SettingValues::hide($e->getMessage()), statusCode: 400, success: false);
         } catch (DatabaseException $e) {
-            return $this->respond($e->getMessage(), withInput: true, success: false);
+            return $this->respond(SettingValues::hide($e->getMessage()), withInput: true, success: false);
         }
 
         service('modelAccess')->setPublic((int) $id, (bool) $this->request->getPost('public'));
@@ -197,7 +198,7 @@ class Models extends AdminController
         try {
             service('modelStore')->trash($ids, auth()->user()->id);
         } catch (DatabaseException $e) {
-            return $this->respond($e->getMessage(), 'admin/models', 500, false, false);
+            return $this->respond(SettingValues::hide($e->getMessage()), 'admin/models', 500, false, false);
         }
 
         $deletedModels = service('modelStore')->trashed($ids);
@@ -221,7 +222,7 @@ class Models extends AdminController
         try {
             service('modelStore')->emptyTrash();
         } catch (DatabaseException $e) {
-            return $this->respond("{$e->getMessage()} {$e->getTraceAsString()}", statusCode: 500, success: false);
+            return $this->respond(SettingValues::hide($e->getMessage()), statusCode: 500, success: false);
         }
 
         service('modelAccess')->forgetMissing();
@@ -240,7 +241,7 @@ class Models extends AdminController
         try {
             service('modelStore')->restore($ids);
         } catch (DatabaseException $e) {
-            return $this->respond($e->getMessage(), statusCode: 500);
+            return $this->respond(SettingValues::hide($e->getMessage()), statusCode: 500);
         }
 
         return $this->respond(lang('Admin.modelsSuccessfullyRestored'), 200);
