@@ -6,7 +6,7 @@ All notable changes to HyperCMS are listed here. The format follows [Keep a Chan
 
 ## [0.1.0-alpha.10] - 2026-12-24
 
-This release closes an SQL injection that needed no sign-in on a site with a public model, uploads that let a signed-in account run its own code on the server or put script on the site, and holes in who can read and change entries. The entry screens, which every site has, and screens of the Paging System, Data Comparison and Voltic modules let signed-in accounts do things they should not. Every earlier 0.1.0 release has the SQL injection, so upgrade soon. A module's fixes concern a site only when `star.activeModules` in its `.env` names the module. No database changes or upgrade steps are needed, but update `app/`, `modules/` and `public/.htaccess` together.
+This release closes an SQL injection that needed no sign-in on a site with a public model, uploads that let a signed-in account run its own code on the server or put script on the site, and holes in who can read and change entries. The entry screens, which every site has, and screens of the Paging System, Data Comparison and Voltic modules let signed-in accounts do things they should not. Every earlier 0.1.0 release has the SQL injection, so upgrade soon. A module's fixes concern a site only when `star.activeModules` in its `.env` names the module. No database changes or `hyper:upgrade` run are needed, but update `app/`, `modules/`, `public/.htaccess` and `composer.lock` together, then run `composer install`.
 
 For the access holes, the accounts concerned are those outside the `superadmin`, `admin` and `developer` groups, such as `user` and `beta`, and staff accounts on a model whose user groups leave them out. Registration is off by default, so you have `user` accounts only if you made them or turned registration on.
 
@@ -27,18 +27,22 @@ After upgrading, check these.
 - **Access probes**: Added probes to `tests/regression/probe.php` for the entry routes, the module screens and model user groups, each with an allowed request as the control (e49d33a, 22f9384, e28ee71, 57b98b5).
 - **Search probes**: Added probes for the field search of `api/v1/model`, with and without sign-in (5f7d4cc).
 - **Upload probes**: Added probes that send a PHP file through the entry save and the Paging System upload, with a plain file as the control, and then HTML, SVG and XML files (02c12e5, fead081, 0b719c4).
+- **Upgrade and model checks**: Made the upgrade test compare the reported sort columns with the database, and added write flows that save a model field with no `id` or `type` (42a928a, 3854901).
 
 ### Changed
 
 - **Upload types**: Limited a file uploaded with an entry or from the page editor to the types in `Config\FileManager::$uploadExtensions`, which covers pictures, sound, video, documents, archives, fonts, styles and scripts. HTML, SVG and XML are no longer accepted there. Add a type to `$uploadExtensions` if your site needs another, and if you changed `app/Config/FileManager.php`, merge `$uploadExtensions` and `$uploadExtensionsKeptByName` into your copy (fb5f512, 90de707).
+- **Model fields**: Refused to save a model unless its fields are a JSON list in which every field has an `id` and a `type`, and showed why. A model saved earlier without one needs it added before its next save (d08310b).
 
 ### Fixed
 
 - **Paging System upload**: Made the upload work outside production again. Since `0.1.0-alpha.9` it answered with an error there (17e1bd5).
+- **Models trash**: Kept the trashed entries of other models when the models trash is emptied. Emptying it also removed them, and left their versions behind in the `entry_data` table (23a9a23).
 
 ### Security
 
 - **SQL injection in the model feed**: Accepted only a field id as the field to search in `api/v1/model` and in the version history of an entry. The model feed passed other text into the database query as SQL. It needed no sign-in on a model marked public, and otherwise any account that could read a model could use it. It could be used to read other data in the database, including accounts and password hashes (2163e30).
+- **HTML parser**: Updated `masterminds/html5` to 2.12.0. The old version split a quoted attribute value at a form feed character, so escaped text could become a new attribute such as `onfocus`, and every admin screen goes through this parser (2ff8ff5).
 - **Uploads that run as code**: Refused runnable file names in entry saves and in the Paging System upload, with the rule File Manager already uses. A `superadmin`, `admin` or `developer` account could upload a PHP file with an entry, and any account outside the `user` group could do it through the Paging System upload. The server then ran it for anyone who asked for it (8605696).
 - **Uploads that run in the browser**: Refused HTML, SVG and XML files in the same two uploads. The same accounts could upload one, also under the name of a picture, and its script then ran as part of the site for anyone who opened it, a signed-in `superadmin` included. File Manager still takes these types, since it manages the files of a site, so give it only to accounts you trust with that (fb5f512).
 - **Uploads of unknown content**: Refused an upload in the same two places when PHP cannot tell what its content is, unless its type is one whose real files often look that way, such as scripts, Markdown, fonts and archives. Before, the ending the sender typed was kept for any type (90de707).
