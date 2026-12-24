@@ -6,7 +6,19 @@ All notable changes to HyperCMS are listed here. The format follows [Keep a Chan
 
 ## [0.1.0-alpha.11] - 2026-12-24
 
-This release updates CodeIgniter Shield, the library that handles signing in, from 1.1.0 to 1.5.0. Every earlier 0.1.0 release ships 1.1.0, where the emailed sign-in link signs a person in without asking for the two-factor code. Two-factor sign-in is off unless you set a `login` action in `app/Config/Auth.php`, so a site that never did is not affected by that. No database changes or `hyper:upgrade` run are needed, but update `app/`, `composer.json` and `composer.lock` together, then run `composer install`. If you changed a file in `app/Views/auth`, merge the new `esc()` calls into your copy.
+This release stops error answers from showing the site's settings, and updates CodeIgniter Shield, the library that handles signing in, from 1.1.0 to 1.5.0.
+
+Every earlier 0.1.0 release exposes a site that runs in development mode, meaning `CI_ENVIRONMENT` is set to `development` (or `testing`) in `.env` or in the server's environment. Its error page lists every value in `.env`, the database password included, to whoever caused the error. On 0.1.0-alpha.10 a request to the sign-in address from someone with no account was enough to get them, as a page or as JSON. If that is your site, do the following.
+
+- Set `CI_ENVIRONMENT = production` now, before you upgrade. This release takes the settings out of error answers, but development mode still shows file paths and code, and its debug toolbar lets any visitor read what other people sent, their passwords included.
+- If others could reach the site, change the database password, the mail password, `encryption.key` and any API key in `.env`. Then have users change their passwords and replace their API access tokens.
+- If you use Voltic, change its API key wherever you set it. Releases 0.1.0-alpha.5 to alpha.10 also wrote it to `writable/logs` in development mode, so delete those logs.
+
+A site in production mode showed none of this on its error pages. A message from a failed action could still hold a setting, such as the database name, and reach a signed-in user or an API client. Those are hidden too now.
+
+Every earlier 0.1.0 release also ships Shield 1.1.0, where the emailed sign-in link signs a person in without asking for the two-factor code. Two-factor sign-in is off unless you set a `login` action in `app/Config/Auth.php`, so a site that never did is not affected by that.
+
+No database changes or `hyper:upgrade` run are needed. Update `app/`, `modules/`, `composer.json` and `composer.lock` together, then run `composer install`. If you changed `app/Config/Constants.php`, `app/Config/Exceptions.php` or a file in `app/Views/auth` or `app/Views/errors`, merge the changes into your copy.
 
 This release leaves two things about two-factor as they were.
 
@@ -24,6 +36,11 @@ The `auth_logins` table lists sign-ins by link under the `id_type` `magic-link`,
 
 ### Security
 
+- **Settings in error answers**:
+  - Stopped stack traces from recording what each function was called with, which on 0.1.0-alpha.10 put every `.env` value into a JSON error answer (1c248be).
+  - Removed the tab of the development error page that listed `$_SERVER`, the session and the constants (1c248be).
+  - Replaced setting values of four characters or more with `[hidden]` in error messages sent to a browser or an API client (1c248be).
+- **Voltic API key**: Stopped writing the key to the log (6a512ad).
 - **Sign-in link and two-factor**: Updated `codeigniter4/shield` to 1.5.0, where the sign-in link asks for the two-factor code too (4ad2b1e).
 - **Code guessing**: Updated past advisory GHSA-5j45-j4v6-34wj (rated high), about guessing the emailed two-factor and activation codes, so `composer audit` no longer reports it. Its fix is a limit of 10 requests a minute per address on the code pages, which HyperCMS already applied to everything under `auth/` in `app/Config/Filters.php` (4ad2b1e).
 
