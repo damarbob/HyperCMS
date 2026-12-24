@@ -18,7 +18,7 @@
     }
   ],
   "require": {
-    "php": "^8.1",
+    "php": "^8.2",
     "codeigniter4/framework": "^4.0",
     "codeigniter4/queue": "dev-develop",
     "codeigniter4/shield": "^1.1",
