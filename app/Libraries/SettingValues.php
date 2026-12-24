@@ -50,7 +50,8 @@ class SettingValues
 
         $settings = $file + $environment;
         unset($settings['CI_ENVIRONMENT']);
-        $settings = array_filter($settings, static fn (string $name): bool => ! str_ends_with($name, 'DBDriver'), ARRAY_FILTER_USE_KEY);
+        // A driver, table or column name is no secret, and `users` or `username` would be hidden in ordinary sentences.
+        $settings = array_filter($settings, static fn (string $name): bool => preg_match('/(DBDriver|Table|Column)$/', $name) !== 1, ARRAY_FILTER_USE_KEY);
 
         $database = config('Database')->default;
         $email    = config('Email');

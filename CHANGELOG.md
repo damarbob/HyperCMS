@@ -4,6 +4,29 @@ All notable changes to HyperCMS are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [0.1.0-alpha.12] - 2026-12-24
+
+This release updates TinyMCE, the editor for rich text fields, from 8.0.1 to 8.12.0.
+
+No database changes or `hyper:upgrade` run are needed.
+
+- Update `app/`, `composer.lock`, `package.json` and `package-lock.json` together.
+- Run `composer install` and `npm install`.
+- Run `php spark hyper:vendor-publish tinymce --nodejs --force`, or your browsers keep loading the old editor files. A Docker install that is rebuilt and recreated publishes them itself.
+
+### Changed
+
+- **TinyMCE licence**: TinyMCE 8.12.0 is offered under GPL 2 or later, or under Tiny's own terms. HyperCMS uses it under the GPL (3369fe0).
+- **StarCore**: Moved to the published 0.2.0 from 0.2.0-alpha.2 (ff68bbd).
+
+### Fixed
+
+- **Error messages**: Left table and column names readable, so a setting such as `stardust.usersTable = users` no longer turns every "users" into `[hidden]` (951c948).
+
+### Security
+
+- **Rich text editor**: Updated TinyMCE past three cross-site scripting advisories rated high, which were fixed by 8.5.1 (3369fe0).
+
 ## [0.1.0-alpha.11] - 2026-12-24
 
 This release stops error answers from showing the site's settings, and updates CodeIgniter Shield, the library that handles signing in, from 1.1.0 to 1.5.0.
