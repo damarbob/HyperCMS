@@ -3,6 +3,7 @@
 namespace App\Data;
 
 use App\Libraries\SortColumn;
+use CodeIgniter\Database\Exceptions\DatabaseException;
 use StarDust\Models\ModelDataModel;
 use StarDust\Models\ModelsModel;
 use StarDust\Services\ModelsManager;
@@ -73,11 +74,32 @@ class ModelStore
     }
 
     /**
-     * Delete the trashed models for good.
+     * Delete every trashed model for good, with its entries and all saved versions.
+     *
+     * StarDust's own purge is not used. From 0.2.0-alpha.4 it skips a model that has entries, trashed ones
+     * included, and takes 100 models at a time. Before that it also removed the trashed entries of live models.
      */
     public function emptyTrash(): void
     {
-        $this->manager->purgeDeleted();
+        $ids = array_column($this->models->onlyDeleted()->select('id')->findAll(), 'id');
+        if ($ids === []) {
+            return;
+        }
+
+        $db      = $this->models->db;
+        $entries = $db->table('entries')->select('id')->whereIn('model_id', $ids)->getCompiledSelect();
+
+        $db->transStart();
+        $db->table('entry_data')->where("entry_id IN ($entries)", null, false)->delete();
+        $db->table('entries')->whereIn('model_id', $ids)->delete();
+        $db->table('model_data')->whereIn('model_id', $ids)->delete();
+        $db->table('models')->whereIn('id', $ids)->delete();
+        $db->transComplete();
+
+        // Without DBDebug a failed query does not throw, and the screen must not report success.
+        if ($db->transStatus() === false) {
+            throw new DatabaseException($db->error()['message'] ?: 'The models trash could not be emptied.');
+        }
     }
 
     /**
