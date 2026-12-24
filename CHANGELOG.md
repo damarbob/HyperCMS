@@ -4,6 +4,29 @@ All notable changes to HyperCMS are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [0.1.0-alpha.11] - 2026-12-24
+
+This release updates CodeIgniter Shield, the library that handles signing in, from 1.1.0 to 1.5.0. Every earlier 0.1.0 release ships 1.1.0, where the emailed sign-in link signs a person in without asking for the two-factor code. Two-factor sign-in is off unless you set a `login` action in `app/Config/Auth.php`, so a site that never did is not affected by that. No database changes or `hyper:upgrade` run are needed, but update `app/`, `composer.json` and `composer.lock` together, then run `composer install`. If you changed a file in `app/Views/auth`, merge the new `esc()` calls into your copy.
+
+This release leaves two things about two-factor as they were.
+
+- With two-factor on, the sign-in link and the code arrive in the same mailbox, so someone who can read that mailbox can still sign in without the password. To require the password every time, set `$allowMagicLinkLogins` to `false` in `app/Config/Auth.php`. Someone with access to the server or to User Management then has to set a new password for anyone who forgets theirs.
+- `api/v1/auth/login` still gives an access token for an email and password alone, with no code.
+
+The `auth_logins` table lists sign-ins by link under the `id_type` `magic-link`, so with two-factor on, look there for any you did not expect.
+
+### Changed
+
+- **Shield version**: Required `codeigniter4/shield` 1.5 or newer, so no install can resolve an older one (4ad2b1e).
+- **Sign-in messages**: Gave a wrong password the same message as an unknown email on the password form (4ad2b1e).
+- **Account emails**: Added the username to the sign-in link, two-factor and activation emails (4ad2b1e).
+- **Sign-in pages**: Escaped the messages on the sign-in, registration and sign-in link pages. Shield now puts the typed email address into one of them, which these pages printed as it was (b1b2f44).
+
+### Security
+
+- **Sign-in link and two-factor**: Updated `codeigniter4/shield` to 1.5.0, where the sign-in link asks for the two-factor code too (4ad2b1e).
+- **Code guessing**: Updated past advisory GHSA-5j45-j4v6-34wj (rated high), about guessing the emailed two-factor and activation codes, so `composer audit` no longer reports it. Its fix is a limit of 10 requests a minute per address on the code pages, which HyperCMS already applied to everything under `auth/` in `app/Config/Filters.php` (4ad2b1e).
+
 ## [0.1.0-alpha.10] - 2026-12-24
 
 This release closes an SQL injection that needed no sign-in on a site with a public model, uploads that let a signed-in account run its own code on the server or put script on the site, and holes in who can read and change entries. The entry screens, which every site has, and screens of the Paging System, Data Comparison and Voltic modules let signed-in accounts do things they should not. Every earlier 0.1.0 release has the SQL injection, so upgrade soon. A module's fixes concern a site only when `star.activeModules` in its `.env` names the module. It now needs PHP 8.2 or newer, so check your server first. No database changes or `hyper:upgrade` run are needed, but update `app/`, `modules/`, `public/index.php`, `public/.htaccess`, `spark`, `composer.json` and `composer.lock` together, then run `composer install`.
