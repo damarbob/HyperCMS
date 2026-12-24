@@ -78,7 +78,11 @@ class EntryStore
      */
     public function emptyTrash(): void
     {
-        $this->manager->purgeDeleted();
+        // StarDust 0.2.0-alpha.4 purges 100 entries a call and returns how many. Earlier versions purge
+        // everything at once and return nothing.
+        do {
+            $purged = $this->manager->purgeDeleted();
+        } while ($purged > 0);
     }
 
     /**
