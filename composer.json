@@ -23,7 +23,7 @@
     "codeigniter4/queue": "dev-develop",
     "codeigniter4/shield": "^1.1",
     "damarbob/starcore": "^0.2.0",
-    "damarbob/stardust": "^0.2.0-alpha.2",
+    "damarbob/stardust": "^0.2.0-alpha.4",
     "masterminds/html5": "^2.9"
   },
   "require-dev": {

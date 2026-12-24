@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "47d2c65d05210aef0928a30aa3dd2913",
+    "content-hash": "d4c0e8319f14deff71953db54d8d0643",
     "packages": [
         {
             "name": "codeigniter4/framework",
@@ -321,16 +321,16 @@
         },
         {
             "name": "damarbob/stardust",
-            "version": "v0.2.0-alpha.2",
+            "version": "v0.2.0-alpha.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/damarbob/StarDust.git",
-                "reference": "18677efb3c83f77b2514ba9854193c03b72fe7a8"
+                "reference": "39a9f4fcd73aded805dd5b83f74fea5d3ae8ce07"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/damarbob/StarDust/zipball/18677efb3c83f77b2514ba9854193c03b72fe7a8",
-                "reference": "18677efb3c83f77b2514ba9854193c03b72fe7a8",
+                "url": "https://api.github.com/repos/damarbob/StarDust/zipball/39a9f4fcd73aded805dd5b83f74fea5d3ae8ce07",
+                "reference": "39a9f4fcd73aded805dd5b83f74fea5d3ae8ce07",
                 "shasum": ""
             },
             "require": {
@@ -360,9 +360,9 @@
             "description": "The EAV-over-JSON Library for CodeIgniter 4",
             "support": {
                 "issues": "https://github.com/damarbob/StarDust/issues",
-                "source": "https://github.com/damarbob/StarDust/tree/v0.2.0-alpha.2"
+                "source": "https://github.com/damarbob/StarDust/tree/v0.2.0-alpha.4"
             },
-            "time": "2026-01-11T13:50:28+00:00"
+            "time": "2026-12-24T04:08:43+00:00"
         },
         {
             "name": "laminas/laminas-escaper",
