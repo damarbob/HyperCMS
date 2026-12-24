@@ -97,7 +97,7 @@ use Config\Hyper;
             // The title is localized using lang("Admin.info").
             <?php if (session()->getFlashdata('info')) : ?>
                 window.hyper.factory.swal.info("<?= lang("Admin.info") ?>", {
-                    text: "<?= session()->getFlashdata('info') ?>" // Notification detail text
+                    text: "<?= esc(session()->getFlashdata('info'), 'js') ?>" // Notification detail text
                 });
             <?php endif; ?>
 
@@ -109,7 +109,7 @@ use Config\Hyper;
             // The title is localized using lang("Admin.success").
             <?php if (session()->getFlashdata('success')) : ?>
                 window.hyper.factory.swal.success("<?= lang("Admin.success") ?>", {
-                    text: "<?= session()->getFlashdata('success') ?>" // Notification detail text
+                    text: "<?= esc(session()->getFlashdata('success'), 'js') ?>" // Notification detail text
                 });
             <?php endif; ?>
 
@@ -123,7 +123,7 @@ use Config\Hyper;
             <?php if (session()->getFlashdata('error')) : ?>
 
                 window.hyper.factory.swal.error("<?= lang("Admin.error") ?>", {
-                    text: "<?= session()->getFlashdata('error') ?>",
+                    text: "<?= esc(session()->getFlashdata('error'), 'js') ?>",
                     confirmButtonColor: "var(--bulma-primary)",
                     showConfirmButton: true,
                     timer: false,

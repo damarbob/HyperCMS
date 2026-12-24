@@ -24,22 +24,22 @@ use Config\Hyper;
                 <div class="card-content">
                     <!-- Error Notifications -->
                     <?php if (session('error') !== null) : ?>
-                        <div class="notification is-danger"><?= session('error') ?></div>
+                        <div class="notification is-danger"><?= esc(session('error')) ?></div>
                     <?php elseif (session('errors') !== null) : ?>
                         <div class="notification is-danger">
                             <?php if (is_array(session('errors'))) : ?>
                                 <?php foreach (session('errors') as $error) : ?>
-                                    <?= $error ?><br>
+                                    <?= esc($error) ?><br>
                                 <?php endforeach ?>
                             <?php else : ?>
-                                <?= session('errors') ?>
+                                <?= esc(session('errors')) ?>
                             <?php endif ?>
                         </div>
                     <?php endif ?>
 
                     <!-- Success Notification -->
                     <?php if (session('message') !== null) : ?>
-                        <div class="notification is-success"><?= session('message') ?></div>
+                        <div class="notification is-success"><?= esc(session('message')) ?></div>
                     <?php endif ?>
 
                     <!-- Login Form -->
