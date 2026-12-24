@@ -3,6 +3,7 @@
 namespace App\Controllers\API\v1;
 
 use App\Controllers\API\v1\ApiController;
+use App\Data\InvalidFindException;
 use App\Data\LookupException;
 
 class EntryData extends ApiController
@@ -17,10 +18,10 @@ class EntryData extends ApiController
             return $this->response->setStatusCode(400)->setJSON(['error' => 'The entry id must be a whole number.']);
         }
 
-        // An entry's versions are as private as its model. An entry that does not exist falls through to the 400 below.
+        // An entry's versions are as private as its model, public or not. An entry that does not exist falls through to the 400 below.
         if ($entryId !== null && $entryId !== '') {
             $modelId = service('entryStore')->modelIdOf($entryId);
-            if ($modelId !== null && ! service('modelAccess')->canRead($this->caller(), $modelId)) {
+            if ($modelId !== null && ! service('modelAccess')->canOpen($this->caller(), $modelId)) {
                 return $this->deny(403, lang('Auth.notEnoughPrivilege'));
             }
         }
@@ -28,7 +29,7 @@ class EntryData extends ApiController
         try {
             // The DataTables POST parameters go straight to the store.
             $output = service('entryStore')->versionsDataTable($post);
-        } catch (LookupException $e) {
+        } catch (LookupException | InvalidFindException $e) {
             return $this->response
                 ->setStatusCode(400)
                 ->setJSON(['error' => $e->getMessage()]);

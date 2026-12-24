@@ -52,21 +52,15 @@ class Assets extends ApiController
     /**
      * Constructor
      *
-     * Initializes the base directory property according to the current environment.
-     *
-     * Production: Uses FCPATH.
-     * Development: Uses ROOTPATH.
+     * Initializes the base directory property and the upload folder of the current environment.
      */
     public function __construct()
     {
         /** @var \Config\FileManager */
         $fileManagerConfig = config('fileManager');
 
-        if (ENVIRONMENT === 'production') {
-            $this->baseDir = $fileManagerConfig->productionPath;
-        } else {
-            $this->baseDir = $fileManagerConfig->nonProductionPath;
-        }
+        // One root in every environment, as File Manager has it.
+        $this->baseDir = $fileManagerConfig->productionPath;
 
         // Determine upload directory based on current environment
         if (ENVIRONMENT === 'production') {
@@ -139,15 +133,22 @@ class Assets extends ApiController
                             // Use a slugified original name and a random name component.
                             $originalName = url_title(pathinfo($file->getClientName(), PATHINFO_FILENAME), '-', false);
                             $randomName = $file->getRandomName();
+                            $storedName = $originalName . '-' . $randomName;
+
+                            // The file lands in the web root, so only a type that neither the server nor a browser runs is kept.
+                            if (!is_safe_upload($file, $storedName)) {
+                                $log['file_errors'][] = ['input_name' => $fileInputName, 'error_message' => lang('Admin.fileTypeNotAllowed')];
+                                continue;
+                            }
 
                             // Final destination path (adjust as necessary).
                             $destination = FCPATH . $this->uploadDestination;
 
                             // Move the file.
-                            $file->move($destination, $originalName . '-' . $randomName);
+                            $file->move($destination, $storedName);
 
                             // Record the relative URL.
-                            $fileUrls[$fileInputName][] = $this->uploadDestination . $originalName . '-' . $randomName;
+                            $fileUrls[$fileInputName][] = $this->uploadDestination . $storedName;
                         } else {
                             // If the file is invalid, log the error.
                             $log['file_errors'][] = [

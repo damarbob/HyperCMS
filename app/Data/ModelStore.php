@@ -3,6 +3,8 @@
 namespace App\Data;
 
 use App\Libraries\SortColumn;
+use CodeIgniter\Database\Exceptions\DatabaseException;
+use InvalidArgumentException;
 use StarDust\Models\ModelDataModel;
 use StarDust\Models\ModelsModel;
 use StarDust\Services\ModelsManager;
@@ -34,17 +36,27 @@ class ModelStore
 
     /**
      * Create a model and return its id.
+     *
+     * @throws InvalidArgumentException When the fields are not a JSON list of fields with an `id` and a `type`.
      */
     public function create(array $data, int $userId): int
     {
+        $this->checkFields($data['fields'] ?? null);
+
         return $this->manager->create($data, $userId);
     }
 
     /**
      * Save a new version of a model.
+     *
+     * @throws InvalidArgumentException When the fields are not a JSON list of fields with an `id` and a `type`.
      */
     public function update(int $id, array $data, int $userId): void
     {
+        if (array_key_exists('fields', $data)) {
+            $this->checkFields($data['fields']);
+        }
+
         $this->manager->update($id, $data, $userId);
     }
 
@@ -73,11 +85,32 @@ class ModelStore
     }
 
     /**
-     * Delete the trashed models for good.
+     * Delete every trashed model for good, with its entries and all saved versions.
+     *
+     * StarDust's own purge is not used. From 0.2.0-alpha.4 it skips a model that has entries, trashed ones
+     * included, and takes 100 models at a time. Before that it also removed the trashed entries of live models.
      */
     public function emptyTrash(): void
     {
-        $this->manager->purgeDeleted();
+        $ids = array_column($this->models->onlyDeleted()->select('id')->findAll(), 'id');
+        if ($ids === []) {
+            return;
+        }
+
+        $db      = $this->models->db;
+        $entries = $db->table('entries')->select('id')->whereIn('model_id', $ids)->getCompiledSelect();
+
+        $db->transStart();
+        $db->table('entry_data')->where("entry_id IN ($entries)", null, false)->delete();
+        $db->table('entries')->whereIn('model_id', $ids)->delete();
+        $db->table('model_data')->whereIn('model_id', $ids)->delete();
+        $db->table('models')->whereIn('id', $ids)->delete();
+        $db->transComplete();
+
+        // Without DBDebug a failed query does not throw, and the screen must not report success.
+        if ($db->transStatus() === false) {
+            throw new DatabaseException($db->error()['message'] ?: 'The models trash could not be emptied.');
+        }
     }
 
     /**
@@ -175,6 +208,24 @@ class ModelStore
     public function find(int|string $id): ?object
     {
         return $this->models->stardust()->withLegacyAliases(true)->where('id', $id)->get()->getRow();
+    }
+
+    /**
+     * Refuse fields that StarDust cannot use. From 0.2.0-alpha.4 it throws on them, and earlier versions
+     * saved them and failed later, when the columns were built.
+     */
+    private function checkFields(mixed $json): void
+    {
+        $fields = json_decode((string) $json, true);
+        $usable = is_array($fields);
+
+        foreach ($usable ? $fields : [] as $field) {
+            $usable = $usable && is_array($field) && is_scalar($field['id'] ?? null) && is_scalar($field['type'] ?? null);
+        }
+
+        if (! $usable) {
+            throw new InvalidArgumentException(lang('Admin.modelFieldsNeedIdAndType'));
+        }
     }
 
     /**

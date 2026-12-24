@@ -21,6 +21,7 @@ HyperHooks::getInstance()->register(hook('Backend.controller:menu:data'), functi
         'hint' => lang('Voltic.moduleDescription'),
         'tooltip_content' => lang('Voltic.moduleName'),
         'tooltip_placement' => 'right',
+        'groups' => 'superadmin,admin,developer',
     ];
     // dd($additionalMenu);
     return $additionalMenu;

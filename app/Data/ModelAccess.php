@@ -89,10 +89,16 @@ class ModelAccess
             return true;
         }
 
-        if ($user === null) {
-            return false;
-        }
+        return $user !== null && $this->canOpen($user, $modelId);
+    }
 
+    /**
+     * Tell whether this user's groups may open this model, as the admin entry screens decide it.
+     *
+     * The public mark is left out. It lets anyone read a model and says nothing about who may write to it.
+     */
+    public function canOpen(User $user, int|string $modelId): bool
+    {
         $groups = $this->groups()[(int) $modelId] ?? [];
 
         return $groups === [] || array_intersect($groups, $user->getGroups()) !== [];
@@ -113,6 +119,16 @@ class ModelAccess
         }
 
         return $hidden;
+    }
+
+    /**
+     * List the ids of the models this user's groups may not open. A public mark does not take a model off the list.
+     *
+     * @return list<int>
+     */
+    public function closedIds(User $user): array
+    {
+        return array_values(array_filter(array_keys($this->groups()), fn(int $id) => ! $this->canOpen($user, $id)));
     }
 
     /**

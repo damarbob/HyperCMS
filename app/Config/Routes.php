@@ -40,7 +40,8 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin'], static functio
                 $routes->get('/', 'Model::index/$1');
                 $routes->get('new', 'Entries::new/$1');
                 $routes->get('(:num)/edit', 'Entries::edit/$1/$2');
-                $routes->post('(:num)/delete', 'Entries::delete/$1/$2');
+                // Trashing is a write, so it also takes a group that may save entries.
+                $routes->post('(:num)/delete', 'Entries::delete/$1/$2', ['filter' => ['group:superadmin,admin,developer', 'model-user-group:model']]);
             });
             $routes->addRedirect('/', 'admin/entries', 301);
         });
@@ -66,7 +67,8 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin'], static functio
             'only' => ['show'],
             'filter' => 'model-user-group:model',
         ]);
-        $routes->post('model-data/clear-history/(:num)', 'ModelData::clearHistory/$1', ['filter' => 'model-user-group:model,3']);
+        // Models are managed by the superadmin, and so is their history.
+        $routes->post('model-data/clear-history/(:num)', 'ModelData::clearHistory/$1', ['filter' => ['group:superadmin', 'model-user-group:model,3']]);
 
         // Entries
         $routes->resource('entries', [
@@ -95,7 +97,7 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin'], static functio
             'only' => ['show'],
             'filter' => 'model-user-group:entry',
         ]);
-        $routes->post('entry-data/clear-history/(:num)', 'EntryData::clearHistory/$1', ['filter' => 'model-user-group:entry,3']);
+        $routes->post('entry-data/clear-history/(:num)', 'EntryData::clearHistory/$1', ['filter' => ['group:superadmin,admin,developer', 'model-user-group:entry,3']]);
 
         // File Manager
         $routes->get('file-manager', 'FileManager', ['filter' => 'group-not:user']);

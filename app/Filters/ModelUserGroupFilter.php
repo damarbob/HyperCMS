@@ -15,15 +15,11 @@ use CodeIgniter\HTTP\ResponseInterface;
  *  - Ensure the request is authenticated. If not authenticated, redirect to the login route
  *    with an error message.
  *  - Extract a resource ID from the request URI at a configurable segment index.
- *  - Load the corresponding model record (via the modelStore service) and
- *    read its "user_groups" JSON field.
- *  - If the model defines user group restrictions, verify the current user's groups intersect
- *    with the model's allowed groups. If there is no intersection, deny access by redirecting
- *    back with an authorization error message.
+ *  - Ask the modelAccess service whether the user's groups may open that model, and redirect
+ *    with an authorization error message when they may not.
  *
  * Expected environment and conventions:
  *  - The current user is available via auth()->user() and exposes getGroups() returning an array.
- *  - The model record stores a JSON array in the 'user_groups' column.
  *  - Redirect helpers (redirect(), route_to()) and language keys (lang('Auth.notEnoughPrivilege')) are used.
  *
  * How to configure via filter arguments:
@@ -42,7 +38,6 @@ use CodeIgniter\HTTP\ResponseInterface;
  *
  * Notes & caveats:
  *  - The filter silently allows the request to continue if the ID segment is missing or non-numeric.
- *  - It decodes the model's 'user_groups' field with json_decode; ensure stored data is valid JSON.
  *  - Adjust the route/argument semantics if you expect different routing patterns or ID locations.
  */
 class ModelUserGroupFilter implements FilterInterface
@@ -61,8 +56,7 @@ class ModelUserGroupFilter implements FilterInterface
      *
      * Side effects:
      *  - Reads a URI segment to determine the resource ID.
-     *  - Loads the model through the modelStore service.
-     *  - Decodes 'user_groups' from the model and compares against $user->getGroups().
+     *  - Reads the model's user groups through the modelAccess service.
      */
     public function before(RequestInterface $request, $arguments = null)
     {
@@ -89,24 +83,17 @@ class ModelUserGroupFilter implements FilterInterface
         }
 
         // The id names an entry when the route says so, and the model is then the one that entry belongs to.
+        // A trashed entry counts, because its saved versions can still be cleared.
         if ($route === 'entry') {
-            $entry = service('entryStore')->findAliased((int) $id);
+            $entry = service('entryStore')->findAliased((int) $id) ?? (service('entryStore')->trashed([(int) $id])[0] ?? null);
             if (! $entry) {
                 return;
             }
             $id = $entry['model_id'];
         }
 
-        // Retrieve the model record, or null when there is none.
-        $model = service('modelStore')->find($id);
-
-        if (empty(json_decode($model->user_groups ?? '[]'))) {
-            return;
-        }
-
-        $isAllowed = !empty(array_intersect(json_decode($model->user_groups ?? '[]'), $user->getGroups()));
-
-        if (!$isAllowed) {
+        // A trashed model keeps its user groups, so its entries stay closed.
+        if (! service('modelAccess')->canOpen($user, $id)) {
             // User does not have permission to access this model.
             return redirect()->route('dashboard')
                 ->with('error', lang('Auth.notEnoughPrivilege'));

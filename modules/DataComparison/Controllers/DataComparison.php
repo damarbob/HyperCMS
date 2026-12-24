@@ -70,6 +70,11 @@ class DataComparison extends AdminController
             return $this->respond(lang('Admin.noEntryFound'), statusCode: 404, success: false);
         }
 
+        // Judged by the entry's own model, not by the `modelId` the browser sent.
+        if (! service('modelAccess')->canOpen(auth()->user(), $entry['model_id'])) {
+            return $this->respond(lang('Auth.notEnoughPrivilege'), statusCode: 403, success: false);
+        }
+
         $mappedEntryFields = map_entry_fields($entry['fields']);
 
         foreach ($fields as $field) {

@@ -124,6 +124,11 @@ class Entries extends AdminController
             return redirect('admin/entries')
                 ->with('error', lang('Admin.noEntryFoundWithIdx', ['x' => $id]));
 
+        // The model named in the address may be another one, so the entry's own model decides.
+        if (! service('modelAccess')->canOpen(auth()->user(), $entry['model_id'])) {
+            return redirect()->route('dashboard')->with('error', lang('Auth.notEnoughPrivilege'));
+        }
+
         /* End of entry */
 
         /* Model */
@@ -200,6 +205,15 @@ class Entries extends AdminController
         $validData = $this->validator->getValidated();
         $userId = auth()->user()->id;
 
+        $modelId = $this->wholeNumbers($validData['model_id']);
+        if ($modelId === null || count($modelId) !== 1) {
+            return $this->respond(lang('Admin.noModelFound'), statusCode: 400, success: false);
+        }
+        if (! service('modelAccess')->canOpen(auth()->user(), $modelId[0])) {
+            return $this->respond(lang('Auth.notEnoughPrivilege'), statusCode: 403, success: false);
+        }
+        $validData['model_id'] = $modelId[0];
+
         // Process file uploads. This returns an array of file URLs and a log array.
         list($fileUrls, $fileLog) = $this->processUploadedFiles();
 
@@ -232,6 +246,9 @@ class Entries extends AdminController
 
     public function update($id)
     {
+        if (! $this->mayOpenEntries([(int) $id])) {
+            return $this->respond(lang('Auth.notEnoughPrivilege'), statusCode: 403, success: false);
+        }
 
         $rules = [
             'fields' => 'required',
@@ -288,6 +305,14 @@ class Entries extends AdminController
         // If we still don't have any IDs, respond accordingly.
         if (empty($ids)) {
             return $this->respond(lang('Admin.noEntrySelected'), statusCode: 400, success: false);
+        }
+
+        $ids = $this->wholeNumbers($ids);
+        if ($ids === null) {
+            return $this->respond(lang('Admin.noEntrySelected'), statusCode: 400, success: false);
+        }
+        if (! $this->mayOpenEntries($ids)) {
+            return $this->respond(lang('Auth.notEnoughPrivilege'), statusCode: 403, success: false);
         }
 
         /* End of validation */
@@ -363,6 +388,14 @@ class Entries extends AdminController
             return $this->respond(lang('Admin.noEntrySelected'), statusCode: 400, success: false);
         }
 
+        $ids = $this->wholeNumbers($ids);
+        if ($ids === null) {
+            return $this->respond(lang('Admin.noEntrySelected'), statusCode: 400, success: false);
+        }
+        if (! $this->mayOpenEntries($ids)) {
+            return $this->respond(lang('Auth.notEnoughPrivilege'), statusCode: 403, success: false);
+        }
+
         // List all deleted entries
         $entries = service('entryStore')->trashed($ids);
 
@@ -417,6 +450,49 @@ class Entries extends AdminController
     }
 
     /**
+     * Read ids as whole numbers, or null when a value is anything else, so the id that is checked is the id that is written.
+     *
+     * @return list<int>|null
+     */
+    private function wholeNumbers(mixed $values): ?array
+    {
+        $ids = [];
+        foreach ((array) $values as $value) {
+            if (! is_int($value) && ! (is_string($value) && ctype_digit($value))) {
+                return null;
+            }
+            $ids[] = (int) $value;
+        }
+
+        return $ids;
+    }
+
+    /**
+     * Tell whether the user's groups may open the model of every one of these entries, trashed ones included.
+     *
+     * An id that names no entry is passed over, for the action itself to answer.
+     *
+     * @param list<int> $ids
+     */
+    private function mayOpenEntries(array $ids): bool
+    {
+        $entries = service('entryStore')->trashed($ids) ?: [];
+        foreach ($ids as $id) {
+            if ($live = service('entryStore')->findArray($id)) {
+                $entries[] = $live;
+            }
+        }
+
+        foreach ($entries as $entry) {
+            if (! service('modelAccess')->canOpen(auth()->user(), $entry['model_id'])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Process any uploaded files.
      *
      * Loops through the uploaded files, moves them to a designated folder, 
@@ -426,6 +502,8 @@ class Entries extends AdminController
      */
     protected function processUploadedFiles(): array
     {
+        helper('hyper_directory');
+
         $files = $this->request->getFiles();
         $fileUrls = [];
         $log = [];
@@ -452,16 +530,23 @@ class Entries extends AdminController
                             // Use a slugified original name and a random name component.
                             $originalName = url_title(pathinfo($file->getClientName(), PATHINFO_FILENAME), '-', false);
                             $randomName = $file->getRandomName();
+                            $storedName = $originalName . '-' . $randomName;
+
+                            // The file lands in the web root, so only a type that neither the server nor a browser runs is kept.
+                            if (!is_safe_upload($file, $storedName)) {
+                                $log['file_errors'][] = ['input_name' => $fileInputName, 'error_message' => lang('Admin.fileTypeNotAllowed')];
+                                continue;
+                            }
 
                             // @TODO: Make the destination path configurable.
                             // Final destination path (adjust as necessary).
                             $destination = FCPATH . $this->uploadDestination;
 
                             // Move the file.
-                            $file->move($destination, $originalName . '-' . $randomName);
+                            $file->move($destination, $storedName);
 
                             // Record the relative URL.
-                            $fileUrls[$fileInputName][] = $this->uploadDestination . $originalName . '-' . $randomName;
+                            $fileUrls[$fileInputName][] = $this->uploadDestination . $storedName;
                         } else {
                             // If the file is invalid, log the error.
                             $log['file_errors'][] = [

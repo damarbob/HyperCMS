@@ -1,6 +1,11 @@
 # Disable directory browsing
 Options -Indexes
 
+# Keep a browser to the content type the server names, so it does not guess that a file is a page. Needs mod_headers.
+<IfModule mod_headers.c>
+	Header set X-Content-Type-Options "nosniff"
+</IfModule>
+
 # ----------------------------------------------------------------------
 # Rewrite engine
 # ----------------------------------------------------------------------

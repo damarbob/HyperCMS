@@ -377,19 +377,48 @@ class Upgrade extends BaseCommand
     /**
      * Have StarDust build the sort columns for every model field, then count what the database really has.
      *
-     * StarDust logs a column it could not make and carries on, so its own numbers cannot be trusted.
+     * StarDust's own numbers are not used. Before 0.2.0-alpha.4 it counts a column it could not make, and
+     * from that version on it leaves the column out of the count, so neither tells what is missing.
      *
      * @return array{present: int, missing: int}
      */
     private function buildIndexes(BaseConnection $db): array
     {
-        $indexer  = \StarDust\Config\Services::runtimeIndexer();
-        $existing = count($indexer->getAllVirtualColumns());
-        $stats    = $indexer->indexAllModels();
+        $indexer = \StarDust\Config\Services::runtimeIndexer();
+        $indexer->indexAllModels();
 
         $db->resetDataCache();
-        $present = count($indexer->getAllVirtualColumns());
+        $present = array_map('strtolower', $indexer->getAllVirtualColumns());
 
-        return ['present' => $present, 'missing' => max(0, $existing + (int) $stats['columns_created'] - $present)];
+        return ['present' => count($present), 'missing' => count(array_diff($this->sortColumns(), $present))];
+    }
+
+    /**
+     * Name the sort column each field of a live model should have, the way StarDust's `RuntimeIndexer` does.
+     * Column names are not case sensitive, so they are compared in lower case.
+     *
+     * @return list<string>
+     */
+    private function sortColumns(): array
+    {
+        $columns = [];
+        foreach (service('modelStore')->allArray() as $model) {
+            foreach ((array) json_decode((string) $model['fields'], true) as $field) {
+                if (! isset($field['id'], $field['type'])
+                    || in_array($field['type'], ['password', 'textarea', 'checkboxes', 'file'], true)
+                    || ($field['className'] ?? '') === 'hyper-rich-text-field') {
+                    continue;
+                }
+
+                $suffix    = match ($field['type']) {
+                    'number', 'range'        => 'num',
+                    'datetime-local', 'date' => 'dt',
+                    default                  => 'str',
+                };
+                $columns[] = strtolower("v_{$field['id']}_{$suffix}");
+            }
+        }
+
+        return array_values(array_unique($columns));
     }
 }

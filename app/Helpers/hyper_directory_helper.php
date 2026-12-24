@@ -89,6 +89,29 @@ if (!function_exists('is_safe_file_name')) {
     }
 }
 
+if (!function_exists('is_safe_upload')) {
+    /**
+     * Tell whether an upload may be put in the web root under this name: a safe file name whose extension is in
+     * `Config\FileManager::$uploadExtensions`. A list of what to refuse would miss types, because a browser runs
+     * more than html and svg.
+     *
+     * The stored extension follows the content. When the content has no known type, it is the one the sender typed,
+     * so that is accepted only for the types in `Config\FileManager::$uploadExtensionsKeptByName`.
+     *
+     * @param \CodeIgniter\HTTP\Files\UploadedFile $file The uploaded file, before it is moved.
+     * @param string                               $name The name it is to be stored under, with no folder.
+     */
+    function is_safe_upload(\CodeIgniter\HTTP\Files\UploadedFile $file, string $name): bool
+    {
+        $config    = config('FileManager');
+        $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+
+        return is_safe_file_name($name)
+            && in_array($extension, $config->uploadExtensions, true)
+            && ($file->guessExtension() !== '' || in_array($extension, $config->uploadExtensionsKeptByName, true));
+    }
+}
+
 if (!function_exists('is_safe_archive_entry')) {
     /**
      * Tell whether an entry of an archive may be unpacked: a relative path with no `..` part,

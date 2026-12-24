@@ -243,6 +243,9 @@ $flows = [
     'w19_model_data_clear'    => ['admin/model-data/clear-history/1', []],
     'w20_model_public_on'     => ['admin/models/1', ['name' => 'Article', 'fields' => $articleModelFields, 'group' => 'Content', 'user_groups' => ['superadmin', 'admin'], 'icon' => 'file-text', 'public' => '1']],
     'w21_model_public_off'    => ['admin/models/1', ['name' => 'Article', 'fields' => $articleModelFields, 'group' => 'Content', 'user_groups' => ['superadmin', 'admin'], 'icon' => 'file-text']],
+    // A field with no id or no type is refused, and nothing is written.
+    'w22_model_create_no_type' => ['admin/models', ['name' => 'Untyped', 'fields' => $j([['id' => 'caption', 'label' => 'Caption']]), 'group' => 'Media', 'user_groups' => ['superadmin'], 'icon' => 'image']],
+    'w23_model_update_no_id'   => ['admin/models/1', ['name' => 'Article', 'fields' => $j([['label' => 'Title', 'type' => 'text']]), 'group' => 'Content', 'user_groups' => ['superadmin', 'admin'], 'icon' => 'file-text']],
 ];
 $prev = snapshot($pdo);
 foreach ($flows as $name => [$path, $form]) {

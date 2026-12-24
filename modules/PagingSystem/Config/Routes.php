@@ -13,10 +13,12 @@ $routes->group('', ['namespace' => '\PagingSystem\Controllers'], static function
 });
 
 $routes->group('admin', ['namespace' => '\PagingSystem\Controllers\Admin'], static function ($routes) {
-    $routes->get('editor', 'Editor');
+    // The editor shows any entry by its id, so it is open to the groups that may save entries.
+    $routes->get('editor', 'Editor', ['filter' => ['session', 'group:superadmin,admin,developer']]);
 
     $routes->group('ps', static function ($routes) {
-        $routes->group('entries', ['filter' => 'model-user-group:entries'], static function ($routes) {
+        // This creates an entry, so it takes a group that may save one. The model id is the fourth URI segment.
+        $routes->group('entries', ['filter' => ['session', 'group:superadmin,admin,developer', 'model-user-group:entries,3']], static function ($routes) {
             $routes->get('(:num)/new', 'Entries::new/$1');
         });
 
@@ -27,7 +29,8 @@ $routes->group('admin', ['namespace' => '\PagingSystem\Controllers\Admin'], stat
         });
     });
 
-    $routes->group('settings', static function ($routes) {
+    // The same groups that see this screen in the menu.
+    $routes->group('settings', ['filter' => ['session', 'group:superadmin,developer']], static function ($routes) {
         $routes->get('paging-system', 'Settings');
         $routes->post('paging-system/update', 'Settings::update');
     });

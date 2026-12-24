@@ -119,6 +119,7 @@ return [
     'modelsSuccessfullyDeleted' => 'Models successfully deleted!',
     'modelxSuccessfullyRestored' => 'Model {x} successfully restored!',
     'modelsSuccessfullyRestored' => 'Models successfully restored!',
+    'modelFieldsNeedIdAndType' => 'Fields must be a JSON list in which every field has an "id" and a "type".',
 
     'fieldsSyntax' => 'Field syntax',
     'save' => 'Save',
@@ -239,6 +240,7 @@ return [
     'noFileUploaded' => 'No file uploaded',
     'uploadFailedx' => 'Upload failed. {x}',
     'invalidFilename' => 'Invalid filename',
+    'fileTypeNotAllowed' => 'This file type is not allowed',
     'serverErrorDuringUploadx' => 'Server error during upload. {x}',
 
     // --- Settings ---

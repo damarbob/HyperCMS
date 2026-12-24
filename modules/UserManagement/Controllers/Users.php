@@ -3,6 +3,7 @@
 namespace UserManagement\Controllers;
 
 use App\Controllers\AdminController;
+use App\Libraries\SortColumn;
 use CodeIgniter\Shield\Entities\User;
 
 class Users extends AdminController
@@ -79,6 +80,10 @@ class Users extends AdminController
             $orderDir         = $order[0]['dir'];
             // Get the column name from the columns definition.
             $orderField = isset($columns[$orderColumnIndex]['data']) ? $columns[$orderColumnIndex]['data'] : 'users.id';
+            // The name comes from the request, and only a plain column name may reach the query.
+            if (!SortColumn::isSafe($orderField)) {
+                $orderField = 'users.id';
+            }
             $builder->orderBy($orderField, $orderDir);
         }
 
