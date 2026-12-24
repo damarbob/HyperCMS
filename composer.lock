@@ -280,16 +280,16 @@
         },
         {
             "name": "damarbob/starcore",
-            "version": "v0.2.0-alpha.2",
+            "version": "v0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/damarbob/StarCore.git",
-                "reference": "c6e5b60cefc4c244976a611e3d5187e85880e2ed"
+                "reference": "d408a76bdc3ed2105c52833a42a625ed10cdf00a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/damarbob/StarCore/zipball/c6e5b60cefc4c244976a611e3d5187e85880e2ed",
-                "reference": "c6e5b60cefc4c244976a611e3d5187e85880e2ed",
+                "url": "https://api.github.com/repos/damarbob/StarCore/zipball/d408a76bdc3ed2105c52833a42a625ed10cdf00a",
+                "reference": "d408a76bdc3ed2105c52833a42a625ed10cdf00a",
                 "shasum": ""
             },
             "require": {
@@ -315,9 +315,9 @@
             "description": "The HMVC and Hook Orchestration Kernel for CodeIgniter 4",
             "support": {
                 "issues": "https://github.com/damarbob/StarCore/issues",
-                "source": "https://github.com/damarbob/StarCore/tree/v0.2.0-alpha.2"
+                "source": "https://github.com/damarbob/StarCore/tree/v0.2.0"
             },
-            "time": "2025-12-11T22:35:16+00:00"
+            "time": "2025-12-24T04:15:14+00:00"
         },
         {
             "name": "damarbob/stardust",
