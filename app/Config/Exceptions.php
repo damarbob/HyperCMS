@@ -2,6 +2,7 @@
 
 namespace Config;
 
+use App\Libraries\SettingValues;
 use CodeIgniter\Config\BaseConfig;
 use CodeIgniter\Debug\ExceptionHandler;
 use CodeIgniter\Debug\ExceptionHandlerInterface;
@@ -101,6 +102,11 @@ class Exceptions extends BaseConfig
      */
     public function handler(int $statusCode, Throwable $exception): ExceptionHandlerInterface
     {
+        // The log already holds the full message. An answer over HTTP does not get the values of the settings.
+        if (! is_cli()) {
+            SettingValues::hideIn($exception);
+        }
+
         return new ExceptionHandler($this);
     }
 }

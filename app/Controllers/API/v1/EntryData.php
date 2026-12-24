@@ -5,6 +5,7 @@ namespace App\Controllers\API\v1;
 use App\Controllers\API\v1\ApiController;
 use App\Data\InvalidFindException;
 use App\Data\LookupException;
+use App\Libraries\SettingValues;
 
 class EntryData extends ApiController
 {
@@ -32,7 +33,7 @@ class EntryData extends ApiController
         } catch (LookupException | InvalidFindException $e) {
             return $this->response
                 ->setStatusCode(400)
-                ->setJSON(['error' => $e->getMessage()]);
+                ->setJSON(['error' => SettingValues::hide($e->getMessage())]);
         }
 
         return $this->response->setJSON($output);

@@ -2,6 +2,7 @@
 
 namespace Voltic\Controllers;
 
+use App\Libraries\SettingValues;
 use Exception;
 use App\Controllers\AdminController;
 use CodeIgniter\Shield\Exceptions\PermissionException;
@@ -225,7 +226,7 @@ class Voltic extends AdminController
 
                         // Append error object to the response
                         $response['error'] = [
-                            'message' => $e->getMessage(),
+                            'message' => SettingValues::hide($e->getMessage()),
                         ];
 
                         // Append error trace on environment other than production
@@ -239,7 +240,7 @@ class Voltic extends AdminController
 
             // Append error object to the response
             $response['error'] = [
-                'message' => $e->getMessage(),
+                'message' => SettingValues::hide($e->getMessage()),
                 'trace' => $e->getTraceAsString()
             ];
         }

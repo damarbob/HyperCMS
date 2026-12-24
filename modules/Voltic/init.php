@@ -10,7 +10,7 @@ HyperHooks::getInstance()->register(hook('Core.modules:init'), function () {
     /** @var \Voltic\Config\Voltic */
     $config = config('Voltic');
 
-    log_message('info', "Voltic is initialized with API key {$config->apiKey} and API endpoint {$config->apiUrl}");
+    log_message('info', "Voltic is initialized with API endpoint {$config->apiUrl}");
 });
 
 HyperHooks::getInstance()->register(hook('Backend.controller:menu:data'), function ($additionalMenu) {

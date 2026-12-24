@@ -182,6 +182,14 @@ foreach ($pages as $i => $p) {
     $save($name, ['request' => "GET $p"] + $page($r, $name));
 }
 
+// A development error answer carries a stack trace, which holds the folder of the checkout, line numbers and every value of
+// `.env`, passwords included. Only its type and message are kept.
+$answer = static function (string $body): mixed {
+    $decoded = json_decode($body, true);
+
+    return is_array($decoded) && isset($decoded['trace']) ? ['type' => $decoded['type'] ?? null, 'message' => $decoded['message'] ?? null] : $decoded;
+};
+
 // The list endpoints as the admin screens call them, with the session cookie and no token.
 $apiCalls = [
     'a01_api_models'           => ['POST', 'api/v1/models', ['draw' => 1, 'start' => 0, 'length' => 2]],
@@ -193,7 +201,7 @@ $apiCalls = [
 ];
 foreach ($apiCalls as $name => [$method, $path, $form]) {
     [$status, $body] = $c->request($method, $path, $form, true);
-    $save($name, ['request' => ['method' => $method, 'path' => $path, 'form' => $form], 'status' => $status, 'body' => json_decode($body, true)]);
+    $save($name, ['request' => ['method' => $method, 'path' => $path, 'form' => $form], 'status' => $status, 'body' => $answer($body)]);
 }
 
 // The same endpoints for a signed-in account outside the staff groups. Model 5 is restricted to developers.
@@ -209,7 +217,7 @@ $userCalls = [
 ];
 foreach ($userCalls as $name => [$method, $path, $form]) {
     [$status, $body] = $u->request($method, $path, $form, true);
-    $save($name, ['request' => ['method' => $method, 'path' => $path, 'form' => $form, 'account' => 'capture_user'], 'status' => $status, 'body' => json_decode($body, true)]);
+    $save($name, ['request' => ['method' => $method, 'path' => $path, 'form' => $form, 'account' => 'capture_user'], 'status' => $status, 'body' => $answer($body)]);
 }
 
 // write flows, each followed by the rows it changed
@@ -250,7 +258,7 @@ $flows = [
 $prev = snapshot($pdo);
 foreach ($flows as $name => [$path, $form]) {
     [$status, $body, $loc] = $c->request('POST', $path, $form, true);
-    $decoded = json_decode($body, true);
+    $decoded = $answer($body);
     $cur = snapshot($pdo);
     $save($name, [
         'request'  => ['method' => 'POST', 'path' => $path, 'form' => $form],

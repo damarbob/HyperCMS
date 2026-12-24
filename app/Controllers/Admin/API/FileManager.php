@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin\API;
 
 use App\Controllers\API\v1\ApiController;
+use App\Libraries\SettingValues;
 use Config\Services;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -271,7 +272,7 @@ class FileManager extends ApiController
             log_message('error', 'Upload failed: ' . $e->getMessage());
             return $this->response
                 ->setStatusCode(500)
-                ->setJSON(['error' => lang('Admin.serverErrorDuringUploadx', ['x' => $e->getMessage()])]);
+                ->setJSON(['error' => lang('Admin.serverErrorDuringUploadx', ['x' => SettingValues::hide($e->getMessage())])]);
         }
     }
 
@@ -743,7 +744,7 @@ class FileManager extends ApiController
                     }
                 }
             } catch (\Exception $e) {
-                return $this->response->setJSON(['error' => $e->getMessage()]);
+                return $this->response->setJSON(['error' => SettingValues::hide($e->getMessage())]);
             }
         }
 
@@ -797,7 +798,7 @@ class FileManager extends ApiController
             }
             return $this->response->setJSON(['status' => lang('Admin.fileCreatedSuccessfully')]);
         } catch (\Exception $e) {
-            return $this->response->setJSON(['error' => $e->getMessage()]);
+            return $this->response->setJSON(['error' => SettingValues::hide($e->getMessage())]);
         }
     }
 
@@ -841,7 +842,7 @@ class FileManager extends ApiController
             }
             return $this->response->setJSON(['status' => lang('Admin.folderCreatedSuccessfully')]);
         } catch (\Exception $e) {
-            return $this->response->setJSON(['error' => $e->getMessage()]);
+            return $this->response->setJSON(['error' => SettingValues::hide($e->getMessage())]);
         }
     }
 
@@ -883,7 +884,7 @@ class FileManager extends ApiController
             }
             return $this->response->setJSON(['status' => lang('Admin.fileRenamedSuccessfully')]);
         } catch (\Exception $e) {
-            return $this->response->setJSON(['error' => $e->getMessage()]);
+            return $this->response->setJSON(['error' => SettingValues::hide($e->getMessage())]);
         }
     }
 

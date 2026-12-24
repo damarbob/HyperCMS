@@ -3,6 +3,7 @@
 namespace UserManagement\Controllers;
 
 use App\Controllers\AdminController;
+use App\Libraries\SettingValues;
 use App\Libraries\SortColumn;
 use CodeIgniter\Shield\Entities\User;
 
@@ -146,7 +147,7 @@ class Users extends AdminController
         } catch (\Exception $e) {
             return $this->response->setJSON([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => SettingValues::hide($e->getMessage())
             ]);
         }
     }
@@ -164,7 +165,7 @@ class Users extends AdminController
         } catch (\Exception $e) {
             return $this->response->setJSON([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => SettingValues::hide($e->getMessage())
             ]);
         }
     }

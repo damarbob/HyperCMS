@@ -48,8 +48,6 @@ class ApiAuthFilter implements FilterInterface
     /**
      * Make an access token that this filter will accept, which means one with an expiry date.
      *
-     * Shield's own `generateAccessToken` takes no date, so the date goes on the row afterwards.
-     *
      * @param list<string> $scopes
      */
     public static function issueToken(User $user, string $name, array $scopes): AccessToken
@@ -129,14 +127,18 @@ class ApiAuthFilter implements FilterInterface
         /** @var AccessTokens $authenticator */
         $authenticator = auth('tokens')->getAuthenticator();
 
-        if (! $authenticator->attempt(['token' => $header])->isOK()) {
-            return $this->deny(ResponseInterface::HTTP_UNAUTHORIZED, lang('Auth.badToken'));
+        $attempt = $authenticator->attempt(['token' => $header]);
+        if (! $attempt->isOK()) {
+            // Shield refuses a token whose date has passed, and the caller is told that it expired, not that it is wrong.
+            $message = $attempt->reason() === lang('Auth.oldToken') ? 'Filter.tokenExpired' : 'Auth.badToken';
+
+            return $this->deny(ResponseInterface::HTTP_UNAUTHORIZED, lang($message));
         }
 
         $user = $authenticator->getUser();
 
-        // Shield stores an expiry date and never reads it, so the check is made here.
-        // A token without a date is treated as expired, whatever its name, so no token works forever.
+        // Shield lets a token without a date through. It is treated as expired here, whatever its name, so no token works
+        // forever.
         $expires = $user->currentAccessToken()?->expires;
         if ($expires === null || ! Time::now()->isBefore($expires)) {
             $authenticator->logout();
