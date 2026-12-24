@@ -1,0 +1,21 @@
+{
+    "request": {
+        "method": "POST",
+        "path": "admin/models",
+        "form": {
+            "name": "Untyped",
+            "fields": "[{\"id\":\"caption\",\"label\":\"Caption\"}]",
+            "group": "Media",
+            "user_groups": [
+                "superadmin"
+            ],
+            "icon": "image"
+        }
+    },
+    "status": 400,
+    "location": null,
+    "body": {
+        "error": "Bidang harus berupa daftar JSON, dan setiap bidang wajib memiliki \"id\" dan \"type\"."
+    },
+    "changes": []
+}
