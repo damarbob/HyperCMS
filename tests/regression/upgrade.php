@@ -133,6 +133,11 @@ $check('every version is in the new format', $newFormat);
 $check('no modified or trashed date moved', $sameDates);
 $check('the odd version is untouched', $odd !== null && $odd['raw'] === '["loose", "list"]');
 
+// MariaDB builds the sort columns and MySQL refuses them. Either way the seed has nine fields to sort by.
+$columns = count(array_filter(array_column($rows('SHOW COLUMNS FROM entry_data'), 'Field'), fn(string $name) => str_starts_with($name, 'v_')));
+preg_match('/Sort columns on entry_data: (\d+) present, (\d+) missing/', $text, $sorted);
+$check('the report counts the sort columns', $sorted !== [] && (int) $sorted[1] === $columns && $sorted[1] + $sorted[2] === 9, $sorted[0] ?? 'no line');
+
 // With the odd version gone, a second run finds nothing to do and succeeds.
 $pdo->exec("DELETE FROM entry_data WHERE id = $oddId");
 $state = fn(): array => [$versions(), $pairs('SELECT id, current_entry_data_id FROM entries ORDER BY id'), $pairs('SELECT id, current_model_data_id FROM models ORDER BY id'), $rows('SELECT class, namespace FROM migrations ORDER BY id')];
